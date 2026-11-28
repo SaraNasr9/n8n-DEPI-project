@@ -1,0 +1,43 @@
+flowchart LR
+  n0(["Webhook"])
+  n1["Prepare Chat"]
+  n2[("DB: api_chat_context")]
+  n3["Urgent Check + Route"]
+  n4{"Route"}
+  n5[("DB: api_chat_confirm")]
+  n6["Format Confirm Reply"]
+  n7[["Staff Alert (SUB-05)"]]
+  n8["Format Urgent Reply"]
+  n9["AI Agent"]
+  n10["Chat Model"]
+  n11[("Chat Memory")]
+  n12[["check_availability"]]
+  n13[["propose_appointment_change"]]
+  n14[["request_staff_handover"]]
+  n15[("DB: api_chat_get_pending")]
+  n16["Format AI Reply"]
+  n17["Format Empty/Error"]
+  n18["Respond"]
+  n10 -.->|languageModel| n9
+  n11 -.->|memory| n9
+  n12 -.->|tool| n9
+  n13 -.->|tool| n9
+  n14 -.->|tool| n9
+  n0 --> n1
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 -->|confirm| n5
+  n4 -->|urgent| n7
+  n4 -->|ai| n9
+  n4 -->|empty| n17
+  n4 -->|error| n17
+  n5 --> n6
+  n6 --> n18
+  n7 --> n8
+  n8 --> n18
+  n9 --> n15
+  n15 --> n16
+  n16 --> n18
+  n17 --> n18
+  classDef db fill:#e3f2f1,stroke:#0f6e6e

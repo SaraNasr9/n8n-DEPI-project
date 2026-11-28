@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>عيادة الرعاية المتكاملة — تأكيد حضور الموعد</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/chat.css">
+  <link rel="stylesheet" href="assets/css/confirm.css">
+</head>
+<body>
+  <main id="main" class="narrow">
+    <div class="confirm-container">
+      <div id="msg" class="msg" hidden role="alert"></div>
+
+      <div class="confirm-card" id="confirmBox" hidden>
+        <div class="confirm-icon-box">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+
+        <h1 data-i18n="confirm.title">تأكيد حضور موعد الكشف</h1>
+        <p class="muted" data-i18n="confirm.subtitle">يرجى مراجعة تفاصيل موعدك أدناه وتأكيد حضورك لتثبيت حجزك في جدول العيادة.</p>
+
+        <div class="confirm-details" id="details"></div>
+
+        <div class="confirm-actions">
+          <button class="btn primary" id="confirmActionBtn" data-i18n="confirm.actionBtn">نعم، أؤكد حضوري في الموعد</button>
+          <p class="muted text-sm" id="helperText" data-i18n="confirm.helperText">
+            إذا كنت بحاجة إلى تعديل الموعد أو إلغائه، يرجى الانتقال إلى <a href="my-appointments.html" style="text-decoration:underline;">بوابة مواعيدي</a> أو التواصل مع العيادة.
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/chat.js"></script>
+  <script src="assets/js/confirm.js"></script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+{
+  "id": "cbSub06ProposeAction",
+  "name": "SUB-06 Propose Appointment Change",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## SUB-06 Propose Appointment Change (AI tool)\nThe AI can only PROPOSE book / cancel / reschedule.\nSQL validates the proposal with the same rules as the website and stores it.\nNothing changes until the patient presses **Confirm** (WF-10 -> `api_chat_confirm`).\n`chatSessionId` is injected by WF-10 from the database, never chosen by the AI.",
+        "height": 220,
+        "width": 580
+      },
+      "id": "141150cf-2fec-53cb-9355-8d203d79e7e4",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -280
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "chatSessionId"
+            },
+            {
+              "name": "type"
+            },
+            {
+              "name": "serviceId"
+            },
+            {
+              "name": "doctorId"
+            },
+            {
+              "name": "startsAt"
+            },
+            {
+              "name": "appointmentId"
+            },
+            {
+              "name": "newStartsAt"
+            }
+          ]
+        }
+      },
+      "id": "66f81e00-0549-5a39-856a-a30b4f6c6db1",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT app.api_chat_set_pending($1::jsonb) AS r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ chatSessionId: $json.chatSessionId, action: { type: $json.type, serviceId: $json.serviceId, doctorId: $json.doctorId, startsAt: $json.startsAt, appointmentId: $json.appointmentId, newStartsAt: $json.newStartsAt } }) ] }}"
+        }
+      },
+      "id": "ff571ff1-1483-5fc7-b8bd-e1af0e4022a4",
+      "name": "DB: api_chat_set_pending",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json.r;\nconst text = r.ok\n  ? `PROPOSAL READY: \"${r.data.summary}\". Tell the patient this summary and ask them to press the Confirm button. Do not say it is booked yet.`\n  : `NOT POSSIBLE (${r.code}): ${r.message} Explain this to the patient and suggest checking availability again.`;\nreturn [{ json: { result: text } }];"
+      },
+      "id": "0d75ab91-a65e-5932-9deb-5d657b4c4d46",
+      "name": "Tool Answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "DB: api_chat_set_pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB: api_chat_set_pending": {
+      "main": [
+        [
+          {
+            "node": "Tool Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true,
+    "errorWorkflow": "cbWf24ErrorHandler"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "4a067753-37b6-5b55-9364-cc0e7c009c99",
+  "description": "AI tool: validates and stores a proposed change awaiting confirmation."
+}

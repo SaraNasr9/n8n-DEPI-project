@@ -1,0 +1,80 @@
+# =====================================================================
+# Clinic Booking System - one-server deployment (laptop for dev, VPS for demo)
+#   cp .env.example .env   (fill in the values)
+#   docker compose up -d
+# Services:
+#   postgres : PostgreSQL 17 with two databases (clinic_app, n8n_internal)
+#   n8n      : n8n 2.49.8 (pinned - the workflow JSON files were tested on this version)
+#   caddy    : serves the website and forwards ONLY /webhook/* to n8n (same origin, HTTPS)
+# The n8n editor is NOT public: it listens on 127.0.0.1:5678 (use an SSH tunnel on a VPS).
+# =====================================================================
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD}
+      APP_OWNER_PASSWORD: ${APP_OWNER_PASSWORD}
+      APP_RUNTIME_PASSWORD: ${APP_RUNTIME_PASSWORD}
+      N8N_DB_PASSWORD: ${N8N_DB_PASSWORD}
+      STAFF_PASSWORD: ${STAFF_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../02_Database:/sql:ro                                   # SQL scripts
+      - ./db-init.sh:/docker-entrypoint-initdb.d/10-db-init.sh:ro # runs ONCE on an empty volume
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 20
+    ports:
+      - "127.0.0.1:5432:5432"        # only reachable from the server itself
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.49.8
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_DATABASE: n8n_internal
+      DB_POSTGRESDB_USER: n8n_user
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}           # never change after first start (credentials are encrypted with it)
+      GENERIC_TIMEZONE: Africa/Cairo
+      TZ: Africa/Cairo
+      N8N_WEBHOOK_URL: ${PUBLIC_URL}/                       # public base for webhook URLs shown in the editor
+      N8N_PROXY_HOPS: "1"
+      N8N_SECURE_COOKIE: "false"                          # editor reached via http://localhost tunnel
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "168"                      # keep execution data (may contain personal data) 7 days
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+    volumes:
+      - n8ndata:/home/node/.n8n
+      - ../03_n8n_Workflows:/workflows:ro
+    ports:
+      - "127.0.0.1:5678:5678"        # editor: http://localhost:5678 (SSH tunnel on a VPS)
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [n8n]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "8080:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../04_Frontend:/srv:ro
+      - caddydata:/data
+
+volumes:
+  pgdata:
+  n8ndata:
+  caddydata:

@@ -1,0 +1,149 @@
+{
+  "id": "cbWf09TokenAction",
+  "name": "WF-09 API Token Action",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF-09 One-time links\n`POST /webhook/v1/public/token` body `{token, action: peek|confirm|feedback, rating, comment}`\nUsed by confirm.html (attendance confirmation from reminder e-mails) and feedback.html.\nNo login: the random single-use token is the credential.",
+        "height": 180,
+        "width": 560
+      },
+      "id": "3c68def3-39cc-5a13-8eab-b19ff1f6d286",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "v1/public/token",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "7f5e3c4d-dd29-5625-aef3-48cfef2cac73",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "43fe5040-8541-52e7-93d3-184bd82e7a18"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normalise the HTTP request. Authorization is NOT decided here (SUB-01 does it).\nconst req = $input.first().json;\nconst h = req.headers || {};\n// session token comes ONLY from the HttpOnly cookie, never from the JSON body\nconst m = /(?:^|;\\s*)cb_sid=([a-f0-9]{64})/.exec(h.cookie || '');\nconst body = (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};\nif (JSON.stringify(body).length > 20000) throw new Error('Request body too large');\nreturn [{ json: { token: m ? m[1] : '', origin: h.origin || '', requiredRole: 'any', body, query: req.query || {} } }];"
+      },
+      "id": "b5664805-42fe-53d3-804a-ce9b81f66feb",
+      "name": "Prepare Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT app.api_token_action($1::jsonb) AS r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($json.body) ] }}"
+        }
+      },
+      "id": "99e3cd1e-fa0f-5bcc-8d01-19b587e155d5",
+      "name": "DB: api_token_action",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: $json.r.ok, data: $json.r.data ?? null, error: $json.r.ok ? null : { code: $json.r.code, message: $json.r.message }, meta: { code: $json.r.code, message: $json.r.message } }) }}",
+        "options": {
+          "responseCode": "={{ $json.r.http }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "81bbbd59-0c0c-53ef-97a5-8e5b377b0d48",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        660,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Request": {
+      "main": [
+        [
+          {
+            "node": "DB: api_token_action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB: api_token_action": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true,
+    "errorWorkflow": "cbWf24ErrorHandler"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "a0399d7b-7d3a-51e7-b1d3-3cfed5f5a007",
+  "description": "Confirm attendance / submit feedback through one-time links."
+}

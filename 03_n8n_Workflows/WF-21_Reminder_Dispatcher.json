@@ -1,0 +1,214 @@
+{
+  "id": "cbWf21Reminders",
+  "name": "WF-21 Reminder Dispatcher",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF-21 Reminders (24h / confirmation request / 2h)\nEvery 5 minutes: claims due reminders. SQL skips cancelled/confirmed cases, creates one-time confirm links and, when the 2h reminder finds the patient still unconfirmed, opens a **no_response** staff task (never auto-cancels).",
+        "height": 190,
+        "width": 600
+      },
+      "id": "9ecd11fa-bdeb-5218-8913-c1f040d4536f",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "05563c52-9d68-5bf2-a6cc-003366094277",
+      "name": "Run Now (manual / CLI)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "93059571-10e3-58ba-8027-560b2a7cefb3",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT x AS r FROM app.api_reminders_claim($1::jsonb) x",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ limit: 20 }) ] }}"
+        }
+      },
+      "id": "52e00813-51c9-56a2-b9b1-260c12a2181a",
+      "name": "DB: api_reminders_claim",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(i => {\n  const x = i.json.r; const a = x.appointment;\n  const titles = { reminder_24h: 'Reminder: your appointment is tomorrow', confirmation_request: 'Please confirm your appointment',\n                   reminder_2h: 'Reminder: your appointment is in 2 hours' };\n  const confirm = x.confirmUrl ? `<p><a href=\"${x.confirmUrl}\" style=\"background:#1f6feb;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none\">Confirm I will attend</a></p>` : '<p>You have already confirmed. Thank you!</p>';\n  return { json: { to: x.patientEmail, kind: x.kind, appointmentId: a.id, meta: { reminderId: x.reminderId },\n    subject: `${x.clinicName}: ${titles[x.kind]} (${a.startsLocal})`,\n    html: `<p>Dear ${x.patientName},</p><p>${titles[x.kind]}.</p>\n      <p><b>${a.serviceName}</b> with ${a.doctorName}<br>${a.startsLocal}<br>${x.clinicAddress}</p>\n      <p><b>Preparation:</b> ${a.preparation || '-'}</p>${confirm}\n      <p>Need to change it? Use \"My appointments\" on the website or call ${x.clinicPhone}.</p>` } };\n});"
+      },
+      "id": "ad62974b-a37e-5987-bb85-a1526aba77b9",
+      "name": "Build Reminder E-mail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "cbSub02SendEmail",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "fc1042c4-e400-50cf-82e7-3d9bb7cfbf74",
+      "name": "Send (SUB-02)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT app.api_reminder_complete($1::jsonb) AS r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ reminderId: $json.meta.reminderId, ok: $json.ok, error: $json.error }) ] }}"
+        }
+      },
+      "id": "ebbd1a78-3b12-537a-aa29-b773bdbeca29",
+      "name": "DB: api_reminder_complete",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        960,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "DB: api_reminders_claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Now (manual / CLI)": {
+      "main": [
+        [
+          {
+            "node": "DB: api_reminders_claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB: api_reminders_claim": {
+      "main": [
+        [
+          {
+            "node": "Build Reminder E-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Reminder E-mail": {
+      "main": [
+        [
+          {
+            "node": "Send (SUB-02)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send (SUB-02)": {
+      "main": [
+        [
+          {
+            "node": "DB: api_reminder_complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true,
+    "errorWorkflow": "cbWf24ErrorHandler"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "1b377d93-0477-5b8c-bb1e-7dc8957d76a4",
+  "description": "Sends 24h/2h reminders and confirmation requests."
+}

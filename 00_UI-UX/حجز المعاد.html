@@ -1,0 +1,1919 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>حجز موعد — عيادة الرعاية المتكاملة</title>
+
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com" rel="preconnect" />
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "background": "#f8f9ff",
+            "surface": "#f8f9ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#eef4ff",
+            "surface-container": "#e4efff",
+            "surface-container-high": "#dbe9ff",
+            "on-surface": "#011d35",
+            "on-surface-variant": "#3e4947",
+            "outline": "#6e7977",
+            "outline-variant": "#bdc9c6",
+            "primary": "#005c55",
+            "primary-container": "#0f766e",
+            "on-primary": "#ffffff",
+            "secondary": "#006a61",
+            "secondary-container": "#86f2e4",
+            "on-secondary-fixed": "#00201d",
+            "tertiary": "#2747b6",
+            "deep-teal": "#133238",
+            "deep-teal-card": "#0f292e",
+            "deep-teal-mid": "#184047",
+            "ticket-accent": "#a8e1d9",
+            "ticket-accent-hover": "#c1ece6",
+            "ticket-muted": "#b8d0d1",
+            "error": "#ba1a1a"
+          },
+          fontFamily: {
+            "sans": ["Cairo", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    @layer base {
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: 'Cairo', sans-serif;
+        overscroll-behavior: none;
+      }
+    }
+
+    /* Hide horizontal scrollbars cleanly */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Subtle clinical dot backdrop */
+    .bg-clinical-dots {
+      background-image: radial-gradient(rgba(0, 92, 85, 0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Ticket physical perforated notches matching page background */
+    .ticket-notch-right,
+    .ticket-notch-left {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background-color: #f8f9ff;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 20;
+    }
+    .ticket-notch-right {
+      right: -11px;
+    }
+    .ticket-notch-left {
+      left: -11px;
+    }
+
+    /* Subtle reveal animation */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 220ms ease-out;
+    }
+  </style>
+</head>
+
+<body class="bg-surface text-on-surface selection:bg-secondary-container selection:text-on-secondary-fixed antialiased pb-24 lg:pb-12">
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header class="fixed top-0 inset-x-0 z-50 bg-surface-container-lowest/90 backdrop-blur-md border-b border-outline-variant/25">
+    <div class="h-20 max-w-[1200px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
+      <a href="#top" class="flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl">
+        <div class="w-10 h-10 rounded-full bg-primary-container/15 text-primary ring-2 ring-secondary-container/50 flex items-center justify-center overflow-hidden shrink-0">
+          <img
+            src="https://lh3.googleusercontent.com/aida/ALJJyrBxCd8cQwvJwjJYTiyWlQdFjmaexbULbQjwB8pPluVhUXETxf2BPsma2dpphKEFx4SEgBRpr-0KgJPv2EJdlb_GGx4hBaaglvQhpTgcxWJob_qUUJcCawrxmMMFKd_Im3zRaZ6pOTfzKme2nfKyIVM-yp8IvTZ-0UUE4xqYhX531FaVFThznEo7a59GdAFQNa3H3NOhCaKTe1DTSbX5qrRjoVGTh58OJ5j3RND3fu4"
+            alt="شعار عيادة الرعاية المتكاملة"
+            class="w-full h-full object-cover"
+            data-icon-fallback="local_hospital"
+            onerror="handleLogoError(this)"
+          />
+        </div>
+        <div class="flex flex-col">
+          <span class="text-base sm:text-lg font-extrabold text-primary leading-tight">عيادة الرعاية المتكاملة</span>
+          <span class="text-xs text-on-surface-variant hidden sm:block">نظام الحجز الإلكتروني الفوري</span>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <a href="tel:+966110000000" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container text-primary text-xs sm:text-sm font-bold transition-colors">
+          <span class="material-symbols-outlined text-lg">call</span>
+          <span dir="ltr">+966 11 000 0000</span>
+        </a>
+        <a href="index.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-outline-variant/40 bg-surface-container-lowest hover:bg-surface-container-low text-on-surface text-xs sm:text-sm font-bold transition-colors">
+          <span class="material-symbols-outlined text-lg text-primary">arrow_forward</span>
+          <span>العودة للرئيسية</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main id="top" class="relative pt-24 sm:pt-28 min-h-screen">
+    <!-- Ambient clinical dots backdrop -->
+    <div aria-hidden="true" class="absolute inset-x-0 top-0 h-80 bg-clinical-dots opacity-60 pointer-events-none [mask-image:linear-gradient(to_bottom,black,transparent)]"></div>
+
+    <div class="max-w-[1200px] mx-auto px-4 sm:px-6 relative z-10 flex flex-col gap-8">
+
+      <!-- ==================== INTRO & FULL-WIDTH STEPPER ==================== -->
+      <div class="flex flex-col gap-6 pb-7 border-b border-outline-variant/25">
+        <div class="flex flex-col gap-2 max-w-2xl">
+          <div class="inline-flex items-center gap-2 self-start text-xs sm:text-sm font-bold text-primary">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>حجز مؤكد وفوري • بدون رسوم مسبقة</span>
+          </div>
+          <h1 id="page-heading" class="text-2xl sm:text-3xl lg:text-[2.1rem] font-extrabold text-on-surface leading-tight">
+            احجز موعدك الطبي بكل يسر
+          </h1>
+          <p id="page-subheading" class="text-sm sm:text-base text-on-surface-variant leading-relaxed">
+            اختر التخصص والطبيب والوقت المناسب لك، وستظهر تفاصيل تذكرتك مباشرةً بوضوح كامل.
+          </p>
+        </div>
+
+        <!-- Full-Width Horizontal Stepper Bar aligned across the container -->
+        <nav aria-label="خطوات الحجز" class="w-full flex items-center justify-between gap-2 sm:gap-4 pt-1">
+          <!-- Step 1 -->
+          <button type="button" data-goto-step="1" id="stepper-1" class="step-pill flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 bg-primary text-on-primary shadow-sm">
+            <span class="step-num w-6 h-6 rounded-full bg-ticket-accent text-deep-teal-card text-xs font-extrabold flex items-center justify-center">1</span>
+            <span>اختيار الموعد</span>
+          </button>
+
+          <span id="stepper-line-1" class="flex-1 h-[2px] rounded-full bg-outline-variant/45 transition-colors"></span>
+
+          <!-- Step 2 -->
+          <button type="button" data-goto-step="2" id="stepper-2" class="step-pill flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 bg-surface-container-lowest/80 text-on-surface-variant border border-outline-variant/40">
+            <span class="step-num w-6 h-6 rounded-full bg-surface-container text-on-surface-variant text-xs font-extrabold flex items-center justify-center">2</span>
+            <span>بيانات المريض</span>
+          </button>
+
+          <span id="stepper-line-2" class="flex-1 h-[2px] rounded-full bg-outline-variant/45 transition-colors"></span>
+
+          <!-- Step 3 -->
+          <div id="stepper-3" class="step-pill flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 bg-surface-container-lowest/80 text-on-surface-variant border border-outline-variant/40">
+            <span class="step-num w-6 h-6 rounded-full bg-surface-container text-on-surface-variant text-xs font-extrabold flex items-center justify-center">3</span>
+            <span>التأكيد</span>
+          </div>
+        </nav>
+      </div>
+
+      <!-- ==================== INLINE TOAST / FEEDBACK BANNER ==================== -->
+      <div id="inline-feedback" class="hidden rounded-2xl border px-4 py-3 text-sm font-semibold flex items-center justify-between gap-3 animate-fade-up" role="alert">
+        <div class="flex items-center gap-2.5">
+          <span id="inline-feedback-icon" class="material-symbols-outlined text-xl">info</span>
+          <span id="inline-feedback-text"></span>
+        </div>
+        <button type="button" id="inline-feedback-close" class="w-7 h-7 rounded-lg hover:bg-black/5 flex items-center justify-center" aria-label="إغلاق التنبيه">
+          <span class="material-symbols-outlined text-base">close</span>
+        </button>
+      </div>
+
+      <!-- ==================== MAIN 12-COLUMN STAGE (STEPS 1 & 2) ==================== -->
+      <div id="booking-main-stage" class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+
+        <!-- ==================== RIGHT COLUMN: INTERACTIVE SELECTION / FORM ==================== -->
+        <div class="lg:col-span-7 xl:col-span-8 flex flex-col gap-9">
+
+          <!-- ========== STEP 1 VIEW: SERVICE + DOCTOR + SCHEDULING ========== -->
+          <div id="step-1-view" class="flex flex-col gap-9">
+
+            <!-- 1. SERVICE SELECTION (Rich Searchable Dropdown) -->
+            <section aria-labelledby="service-section-title" class="flex flex-col gap-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-7 h-7 rounded-lg bg-primary/10 text-primary text-xs font-extrabold flex items-center justify-center">01</span>
+                  <h2 id="service-section-title" class="text-base sm:text-lg font-extrabold text-on-surface">اختر الخدمة الطبية</h2>
+                </div>
+                <span class="text-xs text-on-surface-variant font-medium">5 عيادات تخصصية</span>
+              </div>
+
+              <!-- Custom Searchable Dropdown Container -->
+              <div class="relative" id="service-dropdown-wrap">
+                <button
+                  id="service-dropdown-trigger"
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded="false"
+                  class="w-full text-right bg-surface-container-lowest border-2 border-outline-variant/45 hover:border-primary/60 focus:border-primary focus:outline-none rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 shadow-[0_6px_20px_-14px_rgba(1,29,53,0.16)] transition-all flex items-center justify-between gap-3"
+                >
+                  <div class="flex items-center gap-3.5 min-w-0">
+                    <div id="trigger-service-icon-wrap" class="w-11 h-11 rounded-xl bg-secondary-container/40 text-primary flex items-center justify-center shrink-0">
+                      <span id="trigger-service-icon" class="material-symbols-outlined text-2xl">health_and_safety</span>
+                    </div>
+                    <div class="min-w-0">
+                      <span id="trigger-service-name" class="block text-sm sm:text-base font-extrabold text-on-surface truncate">طب الأسرة والطب العام</span>
+                      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-on-surface-variant mt-0.5">
+                        <span id="trigger-service-duration" class="inline-flex items-center gap-1 font-semibold">
+                          <span class="material-symbols-outlined text-[14px] text-primary">schedule</span>
+                          30 دقيقة
+                        </span>
+                        <span class="text-outline-variant">•</span>
+                        <span id="trigger-service-price" class="font-extrabold text-primary">150 ر.س</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="hidden sm:inline-block text-xs font-bold text-primary/80">تغيير</span>
+                    <span id="service-dropdown-chevron" class="material-symbols-outlined text-on-surface-variant transition-transform duration-200">expand_more</span>
+                  </div>
+                </button>
+
+                <!-- Floating Elevated Dropdown Panel -->
+                <div
+                  id="service-dropdown-panel"
+                  role="listbox"
+                  class="hidden absolute right-0 left-0 top-[calc(100%+8px)] z-40 bg-surface-container-lowest rounded-2xl border border-outline-variant/40 shadow-[0_24px_48px_-16px_rgba(1,29,53,0.22)] overflow-hidden animate-fade-up"
+                >
+                  <!-- Search Input inside Dropdown -->
+                  <div class="p-3 border-b border-outline-variant/25 bg-surface-container-low/50">
+                    <div class="relative flex items-center">
+                      <span class="material-symbols-outlined text-outline text-xl absolute right-3 pointer-events-none">search</span>
+                      <input
+                        id="service-search-input"
+                        type="text"
+                        placeholder="ابحث عن تخصص أو خدمة (مثل: أطفال، أسنان، سكري)..."
+                        class="w-full pr-10 pl-8 py-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition-colors"
+                      />
+                      <button id="service-search-clear" type="button" class="hidden absolute left-2.5 text-outline hover:text-on-surface" aria-label="مسح البحث">
+                        <span class="material-symbols-outlined text-lg">close</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Service Options List -->
+                  <div id="service-options-list" class="max-h-72 overflow-y-auto divide-y divide-outline-variant/15 p-1.5">
+                    <!-- Populated via JS -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- Progressive Disclosure: Subtle Pre-Visit Note (No heavy white box) -->
+              <div class="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-secondary-container/20 border-r-4 border-r-primary text-xs sm:text-sm text-on-surface-variant">
+                <span class="material-symbols-outlined text-primary text-lg shrink-0 mt-0.5">assignment_turned_in</span>
+                <p class="leading-relaxed">
+                  <strong class="text-primary font-bold">تعليمات ما قبل الزيارة:</strong>
+                  <span id="service-prep-note">يفضل إحضار أي سجلات طبية سابقة أو قائمة الأدوية الحالية للمعاينة.</span>
+                </p>
+              </div>
+            </section>
+
+            <!-- Soft Hairline Divider -->
+            <hr class="border-outline-variant/25" />
+
+            <!-- 2. DOCTOR SELECTION (Borderless Horizontal Avatar Chips) -->
+            <section aria-labelledby="doctor-section-title" class="flex flex-col gap-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-7 h-7 rounded-lg bg-primary/10 text-primary text-xs font-extrabold flex items-center justify-center">02</span>
+                  <h2 id="doctor-section-title" class="text-base sm:text-lg font-extrabold text-on-surface">اختر الطبيب</h2>
+                </div>
+                <span id="doctor-count-hint" class="text-xs text-on-surface-variant font-medium">متاح اختيار أقرب موعد تلقائياً</span>
+              </div>
+
+              <!-- Open Horizontal Avatar Pills directly on Canvas -->
+              <div id="doctor-chips-container" class="flex items-center gap-3 overflow-x-auto no-scrollbar pb-1.5 -mx-1 px-1">
+                <!-- Populated via JS -->
+              </div>
+            </section>
+
+            <!-- Soft Hairline Divider -->
+            <hr class="border-outline-variant/25" />
+
+            <!-- 3. UNIFIED CREATIVE SCHEDULING STAGE (14-Day Strip + Full Calendar + Period Tabs) -->
+            <section aria-labelledby="schedule-section-title" class="flex flex-col gap-5">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-7 h-7 rounded-lg bg-primary/10 text-primary text-xs font-extrabold flex items-center justify-center">03</span>
+                  <div>
+                    <h2 id="schedule-section-title" class="text-base sm:text-lg font-extrabold text-on-surface leading-tight">حدد اليوم والوقت المناسب</h2>
+                  </div>
+                </div>
+
+                <!-- Full Calendar Trigger -->
+                <button
+                  id="open-calendar-modal"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/45 hover:border-primary text-primary text-xs sm:text-sm font-bold shadow-xs transition-all"
+                >
+                  <span class="material-symbols-outlined text-lg">calendar_month</span>
+                  <span>التقويم الكامل</span>
+                </button>
+              </div>
+
+              <!-- Unified Scheduling Canvas -->
+              <div class="rounded-[24px] bg-surface-container-lowest border border-outline-variant/30 p-4 sm:p-6 shadow-[0_14px_34px_-24px_rgba(1,29,53,0.18)] flex flex-col gap-6">
+
+                <!-- A. 14-Day Smart Horizontal Date Strip -->
+                <div class="flex flex-col gap-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <span id="strip-month-label" class="text-xs sm:text-sm font-extrabold text-on-surface">نوفمبر / ديسمبر 2026</span>
+                    <div class="flex items-center gap-3 text-[11px] font-semibold text-on-surface-variant">
+                      <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>متاح</span>
+                      <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>محدود</span>
+                      <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-outline-variant"></span>إجازة</span>
+                    </div>
+                  </div>
+
+                  <div class="relative flex items-center gap-1.5">
+                    <button id="date-strip-prev" type="button" aria-label="الأيام السابقة" class="hidden sm:flex w-9 h-9 rounded-xl border border-outline-variant/35 bg-surface-container-low/60 hover:bg-surface-container text-on-surface items-center justify-center shrink-0 transition-colors">
+                      <span class="material-symbols-outlined text-lg">chevron_right</span>
+                    </button>
+
+                    <div id="date-strip-list" class="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar py-1 flex-1 scroll-smooth">
+                      <!-- 14 Day Pills populated via JS -->
+                    </div>
+
+                    <button id="date-strip-next" type="button" aria-label="الأيام التالية" class="hidden sm:flex w-9 h-9 rounded-xl border border-outline-variant/35 bg-surface-container-low/60 hover:bg-surface-container text-on-surface items-center justify-center shrink-0 transition-colors">
+                      <span class="material-symbols-outlined text-lg">chevron_left</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Divider between Date Strip & Period Slots -->
+                <div class="border-t border-outline-variant/20"></div>
+
+                <!-- B. Period Tabs (Morning / Afternoon / Evening) -->
+                <div class="flex flex-col gap-4">
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm font-extrabold text-on-surface">المواعيد المتاحة ليوم:</span>
+                      <span id="selected-date-readable" class="text-sm font-bold text-primary">—</span>
+                    </div>
+                    <span id="total-slots-badge" class="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1 rounded-full bg-surface-container-low text-primary text-xs font-bold">
+                      <span class="material-symbols-outlined text-sm">event_available</span>
+                      <span>— مواعيد متاحة</span>
+                    </span>
+                  </div>
+
+                  <!-- Segmented Tabs Bar -->
+                  <div id="period-tabs" role="tablist" aria-label="فترات المواعيد" class="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-surface-container-low/80 border border-outline-variant/25">
+                    <!-- Morning Tab -->
+                    <button type="button" role="tab" data-period="morning" aria-selected="true" class="period-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold transition-all">
+                      <span class="material-symbols-outlined text-lg period-icon">wb_sunny</span>
+                      <span>الصباحية</span>
+                      <span class="period-count px-2 py-0.5 rounded-full text-[11px] font-extrabold">0</span>
+                    </button>
+
+                    <!-- Afternoon Tab -->
+                    <button type="button" role="tab" data-period="afternoon" aria-selected="false" class="period-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold transition-all">
+                      <span class="material-symbols-outlined text-lg period-icon">light_mode</span>
+                      <span>الظهيرة</span>
+                      <span class="period-count px-2 py-0.5 rounded-full text-[11px] font-extrabold">0</span>
+                    </button>
+
+                    <!-- Evening Tab -->
+                    <button type="button" role="tab" data-period="evening" aria-selected="false" class="period-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold transition-all">
+                      <span class="material-symbols-outlined text-lg period-icon">nights_stay</span>
+                      <span>المسائية</span>
+                      <span class="period-count px-2 py-0.5 rounded-full text-[11px] font-extrabold">0</span>
+                    </button>
+                  </div>
+
+                  <!-- Time Slots Grid -->
+                  <div id="time-slots-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 min-h-[120px] content-start">
+                    <!-- Populated via JS -->
+                  </div>
+                </div>
+
+              </div>
+            </section>
+          </div>
+
+          <!-- ========== STEP 2 VIEW: PATIENT DETAILS FORM ========== -->
+          <div id="step-2-view" class="hidden flex-col gap-6 animate-fade-up">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h2 class="text-xl font-extrabold text-on-surface">بيانات المريض لتأكيد الموعد</h2>
+                <p class="text-sm text-on-surface-variant mt-0.5">أدخل بياناتك الأساسية لإرسال تذكرة الحجز والتذكير عبر رسالة نصية.</p>
+              </div>
+              <button id="back-to-step-1" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-outline-variant/45 bg-surface-container-lowest hover:bg-surface-container-low text-on-surface text-xs sm:text-sm font-bold transition-colors shrink-0">
+                <span class="material-symbols-outlined text-lg text-primary">edit_calendar</span>
+                <span>تعديل الموعد</span>
+              </button>
+            </div>
+
+            <form id="patient-form" novalidate class="rounded-[24px] bg-surface-container-lowest border border-outline-variant/30 p-5 sm:p-7 shadow-[0_14px_34px_-24px_rgba(1,29,53,0.18)] flex flex-col gap-5">
+              <!-- Visit Type Toggle -->
+              <div class="flex flex-col gap-2">
+                <span class="text-sm font-bold text-on-surface">نوع الزيارة</span>
+                <div class="grid grid-cols-2 gap-3">
+                  <button type="button" data-visit-type="كشف جديد" class="visit-type-btn py-3 px-4 rounded-xl border-2 border-primary bg-primary/5 text-primary font-bold text-sm flex items-center justify-center gap-2 transition-all">
+                    <span class="material-symbols-outlined text-lg">medical_information</span>
+                    <span>كشف جديد</span>
+                  </button>
+                  <button type="button" data-visit-type="زيارة متابعة" class="visit-type-btn py-3 px-4 rounded-xl border border-outline-variant/45 bg-surface-container-lowest text-on-surface-variant hover:border-primary/50 font-bold text-sm flex items-center justify-center gap-2 transition-all">
+                    <span class="material-symbols-outlined text-lg">history</span>
+                    <span>زيارة متابعة</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Full Name & Phone -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <label for="patient-name" class="text-sm font-bold text-on-surface">الاسم الكامل <span class="text-error">*</span></label>
+                  <input id="patient-name" name="name" type="text" required placeholder="مثال: محمد عبد الله العتيبي" class="w-full px-4 py-3 rounded-xl bg-surface border border-outline-variant/45 text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:bg-surface-container-lowest transition-colors" />
+                  <span id="err-patient-name" class="hidden text-xs font-semibold text-error">يرجى إدخال الاسم الكامل (3 أحرف على الأقل).</span>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="patient-phone" class="text-sm font-bold text-on-surface">رقم الجوال <span class="text-error">*</span></label>
+                  <input id="patient-phone" name="phone" type="tel" dir="ltr" required placeholder="05XXXXXXXX" class="w-full px-4 py-3 rounded-xl bg-surface border border-outline-variant/45 text-sm text-right text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:bg-surface-container-lowest transition-colors" />
+                  <span id="err-patient-phone" class="hidden text-xs font-semibold text-error">يرجى إدخال رقم جوال صحيح (مثال: 0551234567).</span>
+                </div>
+              </div>
+
+              <!-- Email & Insurance -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <label for="patient-email" class="text-sm font-bold text-on-surface">البريد الإلكتروني <span class="text-xs font-normal text-on-surface-variant">(اختياري)</span></label>
+                  <input id="patient-email" name="email" type="email" dir="ltr" placeholder="name@example.com" class="w-full px-4 py-3 rounded-xl bg-surface border border-outline-variant/45 text-sm text-right text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:bg-surface-container-lowest transition-colors" />
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label for="patient-insurance" class="text-sm font-bold text-on-surface">التأمين الطبي / طريقة الدفع</label>
+                  <select id="patient-insurance" name="insurance" class="w-full px-4 py-3 rounded-xl bg-surface border border-outline-variant/45 text-sm text-on-surface focus:outline-none focus:border-primary focus:bg-surface-container-lowest transition-colors">
+                    <option value="دفع مباشر بالعيادة">دفع مباشر بالعيادة (مدى / Apple Pay / نقداً)</option>
+                    <option value="تأمين بوبا العربية">تأمين بوبا العربية</option>
+                    <option value="تأمين التعاونية">تأمين التعاونية</option>
+                    <option value="تأمين ميدغلف">تأمين ميدغلف</option>
+                    <option value="شركة تأمين أخرى">شركة تأمين معتمدة أخرى</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Optional Notes -->
+              <div class="flex flex-col gap-1.5">
+                <label for="patient-notes" class="text-sm font-bold text-on-surface">ملاحظات للطبيب أو الأعراض الرئيسية <span class="text-xs font-normal text-on-surface-variant">(اختياري)</span></label>
+                <textarea id="patient-notes" name="notes" rows="3" placeholder="اكتب أي أعراض حالية أو استفسارات ترغب في مشاركتها مع الطبيب قبل الكشف..." class="w-full px-4 py-3 rounded-xl bg-surface border border-outline-variant/45 text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:bg-surface-container-lowest transition-colors resize-none"></textarea>
+              </div>
+            </form>
+          </div>
+
+        </div>
+
+        <!-- ==================== LEFT COLUMN: SOOTHING SLATE-TEAL APPOINTMENT TICKET ==================== -->
+        <aside class="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-28" id="ticket-aside">
+          <div class="relative rounded-[28px] bg-gradient-to-b from-deep-teal via-deep-teal-mid to-deep-teal-card text-slate-50 shadow-[0_22px_50px_-18px_rgba(19,50,56,0.38)] border border-white/10 overflow-hidden">
+            <!-- Soft calm ambient glow -->
+            <div aria-hidden="true" class="absolute -top-24 -left-24 w-60 h-60 rounded-full bg-ticket-accent/10 blur-3xl pointer-events-none"></div>
+
+            <!-- Ticket Upper Section -->
+            <div class="relative z-10 p-6 sm:p-7 flex flex-col gap-5">
+              <!-- Live Badge + Completion Progress -->
+              <div class="flex items-center justify-between gap-3">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.08] border border-white/12 text-slate-100 text-xs font-bold">
+                  <span class="w-2 h-2 rounded-full bg-ticket-accent"></span>
+                  <span>تذكرة الموعد الحية</span>
+                </div>
+                <span id="ticket-progress-text" class="text-xs font-semibold text-ticket-muted">اكتمل 3 من 4</span>
+              </div>
+
+              <!-- Completion Bar -->
+              <div class="w-full h-1.5 rounded-full bg-white/12 overflow-hidden">
+                <div id="ticket-progress-bar" class="h-full rounded-full bg-ticket-accent transition-all duration-300" style="width: 75%;"></div>
+              </div>
+
+              <!-- Live Details Stack -->
+              <div class="flex flex-col gap-3 pt-1">
+
+                <!-- 1. Service Row -->
+                <div id="ticket-row-service" class="flex items-start gap-3 p-3.5 rounded-2xl bg-white/[0.07] border border-white/10 transition-all">
+                  <div class="w-10 h-10 rounded-xl bg-ticket-accent/15 text-ticket-accent flex items-center justify-center shrink-0">
+                    <span id="ticket-service-icon" class="material-symbols-outlined text-xl">health_and_safety</span>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <span class="block text-[11px] text-ticket-muted font-medium">الخدمة الطبية</span>
+                    <span id="ticket-service-name" class="block text-sm font-bold text-white truncate mt-0.5">طب الأسرة والطب العام</span>
+                    <span id="ticket-service-duration" class="inline-flex items-center gap-1 text-[11px] text-slate-200/90 font-medium mt-0.5">
+                      <span class="material-symbols-outlined text-[13px] text-ticket-accent">schedule</span>
+                      مدة الجلسة: 30 دقيقة
+                    </span>
+                  </div>
+                </div>
+
+                <!-- 2. Doctor Row -->
+                <div id="ticket-row-doctor" class="flex items-center gap-3 p-3.5 rounded-2xl bg-white/[0.07] border border-white/10 transition-all">
+                  <div class="w-10 h-10 rounded-xl bg-white/10 text-ticket-accent flex items-center justify-center shrink-0 overflow-hidden" id="ticket-doctor-avatar-wrap">
+                    <span class="material-symbols-outlined text-xl">bolt</span>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <span class="block text-[11px] text-ticket-muted font-medium">الطبيب المعالج</span>
+                    <span id="ticket-doctor-name" class="block text-sm font-bold text-white truncate mt-0.5">أي طبيب متاح (أقرب موعد)</span>
+                    <span id="ticket-doctor-sub" class="block text-[11px] text-ticket-muted truncate">تحديد تلقائي حسب الوقت المختار</span>
+                  </div>
+                </div>
+
+                <!-- 3 & 4. Date & Time Split Pills -->
+                <div class="grid grid-cols-2 gap-2.5">
+                  <!-- Date -->
+                  <div id="ticket-row-date" class="p-3.5 rounded-2xl bg-white/[0.07] border border-white/10 transition-all">
+                    <div class="flex items-center gap-1.5 text-ticket-muted text-[11px] font-medium">
+                      <span class="material-symbols-outlined text-sm text-ticket-accent">calendar_today</span>
+                      <span>التاريخ</span>
+                    </div>
+                    <span id="ticket-date-value" class="block text-sm font-bold text-white mt-1 leading-snug">—</span>
+                  </div>
+
+                  <!-- Time -->
+                  <div id="ticket-row-time" class="p-3.5 rounded-2xl border border-dashed border-white/25 bg-white/[0.03] transition-all">
+                    <div class="flex items-center gap-1.5 text-ticket-muted text-[11px] font-medium">
+                      <span class="material-symbols-outlined text-sm text-ticket-accent">alarm</span>
+                      <span>الوقت</span>
+                    </div>
+                    <span id="ticket-time-value" class="block text-sm font-semibold text-slate-300/70 mt-1 leading-snug">لم يُحدد بعد</span>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- Perforated Ticket Divider with Notches -->
+            <div class="relative z-10 h-6 flex items-center">
+              <div class="ticket-notch-right"></div>
+              <div class="w-full border-t border-dashed border-white/20 mx-4"></div>
+              <div class="ticket-notch-left"></div>
+            </div>
+
+            <!-- Ticket Lower Section: Pricing & Primary CTA -->
+            <div class="relative z-10 px-6 pb-6 pt-3 sm:px-7 sm:pb-7 flex flex-col gap-5">
+              <div class="flex items-end justify-between gap-3">
+                <div>
+                  <span class="block text-xs text-slate-200 font-semibold">إجمالي تكلفة الكشف</span>
+                  <span class="block text-[11px] text-ticket-muted mt-0.5">الدفع بالعيادة أو عبر التأمين الطبي</span>
+                </div>
+                <div class="text-left">
+                  <span id="ticket-price-value" class="text-2xl sm:text-[1.7rem] font-extrabold text-white leading-none">150 ر.س</span>
+                </div>
+              </div>
+
+              <!-- Primary Action Button inside the Ticket -->
+              <button
+                id="ticket-primary-cta"
+                type="button"
+                disabled
+                class="w-full min-h-[52px] px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-2 bg-white/12 text-slate-300/75 cursor-not-allowed"
+              >
+                <span id="ticket-cta-label">اختر الوقت المتاح للمتابعة</span>
+                <span id="ticket-cta-icon" class="material-symbols-outlined text-xl">arrow_back</span>
+              </button>
+
+              <!-- Reassurance Note -->
+              <div class="flex items-center justify-center gap-1.5 text-[11px] text-ticket-muted text-center">
+                <span class="material-symbols-outlined text-sm text-ticket-accent">verified_user</span>
+                <span>إلغاء أو إعادة جدولة مجانية حتى 4 ساعات قبل الموعد</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+
+      <!-- ==================== STEP 3 VIEW: CONFIRMED APPOINTMENT PASS ==================== -->
+      <section id="step-3-view" class="hidden max-w-3xl mx-auto w-full flex-col gap-6 animate-fade-up">
+        <!-- Success Banner -->
+        <div class="flex flex-col items-center text-center gap-3">
+          <div class="w-16 h-16 rounded-2xl bg-emerald-500/15 text-emerald-700 border border-emerald-500/25 flex items-center justify-center">
+            <span class="material-symbols-outlined text-4xl" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-on-surface">تم تأكيد موعدك الطبي بنجاح!</h2>
+          <p class="text-sm sm:text-base text-on-surface-variant max-w-lg">
+            أرسلنا تفاصيل الحجز وتذكيراً بالموعد إلى جوالك. يرجى إبراز رمز الاستقبال أدناه عند وصولك للعيادة قبل الموعد بـ 10 دقائق.
+          </p>
+        </div>
+
+        <!-- Final Digital Confirmed Ticket -->
+        <div class="relative rounded-[28px] bg-gradient-to-br from-deep-teal via-deep-teal-mid to-deep-teal-card text-slate-50 shadow-[0_24px_55px_-20px_rgba(19,50,56,0.42)] border border-white/12 overflow-hidden">
+          <div aria-hidden="true" class="absolute -top-24 -left-24 w-64 h-64 rounded-full bg-ticket-accent/10 blur-3xl pointer-events-none"></div>
+
+          <div class="relative z-10 p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
+            <div class="sm:col-span-8 flex flex-col gap-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/12">
+                <div>
+                  <span class="text-xs text-ticket-muted block">رقم المرجع الطبي</span>
+                  <div class="flex items-center gap-2 mt-0.5">
+                    <span id="conf-booking-code" class="text-xl font-extrabold text-ticket-accent tracking-wider" dir="ltr">#IC-8492</span>
+                    <button id="copy-code-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-colors">
+                      <span class="material-symbols-outlined text-sm">content_copy</span>
+                      <span id="copy-code-label">نسخ</span>
+                    </button>
+                  </div>
+                </div>
+                <span id="conf-visit-type" class="px-3 py-1 rounded-full bg-ticket-accent/15 border border-ticket-accent/35 text-ticket-accent text-xs font-bold">كشف جديد</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span class="text-xs text-ticket-muted block">اسم المريض</span>
+                  <span id="conf-patient" class="font-bold text-white mt-0.5 block"></span>
+                </div>
+                <div>
+                  <span class="text-xs text-ticket-muted block">طريقة الدفع / التأمين</span>
+                  <span id="conf-insurance" class="font-bold text-white mt-0.5 block"></span>
+                </div>
+                <div>
+                  <span class="text-xs text-ticket-muted block">العيادة / الخدمة</span>
+                  <span id="conf-service" class="font-bold text-white mt-0.5 block"></span>
+                </div>
+                <div>
+                  <span class="text-xs text-ticket-muted block">الطبيب المعالج</span>
+                  <span id="conf-doctor" class="font-bold text-white mt-0.5 block"></span>
+                </div>
+                <div>
+                  <span class="text-xs text-ticket-muted block">تاريخ الموعد</span>
+                  <span id="conf-date" class="font-bold text-ticket-accent mt-0.5 block"></span>
+                </div>
+                <div>
+                  <span class="text-xs text-ticket-muted block">الوقت والمدة</span>
+                  <span id="conf-time" class="font-bold text-ticket-accent mt-0.5 block"></span>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-white/12 flex flex-wrap items-center justify-between gap-3 text-xs text-ticket-muted">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-base text-ticket-accent">location_on</span>
+                  الرياض، حي السليمانية، طريق العروبة
+                </span>
+                <span id="conf-price" class="text-base font-extrabold text-white"></span>
+              </div>
+            </div>
+
+            <!-- Reception QR Pass Block -->
+            <div class="sm:col-span-4 flex flex-col items-center justify-center gap-3 p-5 rounded-2xl bg-white/[0.06] border border-white/12 text-center">
+              <div class="w-32 h-32 rounded-2xl bg-white p-2.5 flex items-center justify-center shadow-inner">
+                <!-- Clean Inline SVG QR Emblem -->
+                <svg viewBox="0 0 100 100" class="w-full h-full text-deep-teal-card" fill="currentColor" aria-label="رمز الاستقبال السريع">
+                  <rect x="6" y="6" width="26" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="6"/>
+                  <rect x="14" y="14" width="10" height="10" rx="1.5"/>
+                  <rect x="68" y="6" width="26" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="6"/>
+                  <rect x="76" y="14" width="10" height="10" rx="1.5"/>
+                  <rect x="6" y="68" width="26" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="6"/>
+                  <rect x="14" y="76" width="10" height="10" rx="1.5"/>
+                  <rect x="42" y="8" width="8" height="8" rx="1.5"/>
+                  <rect x="54" y="16" width="8" height="8" rx="1.5"/>
+                  <rect x="42" y="28" width="14" height="8" rx="1.5"/>
+                  <rect x="10" y="42" width="12" height="8" rx="1.5"/>
+                  <rect x="28" y="42" width="10" height="16" rx="1.5"/>
+                  <rect x="44" y="44" width="12" height="12" rx="2" fill="#0f766e"/>
+                  <rect x="62" y="42" width="10" height="12" rx="1.5"/>
+                  <rect x="78" y="42" width="14" height="8" rx="1.5"/>
+                  <rect x="44" y="64" width="10" height="10" rx="1.5"/>
+                  <rect x="60" y="62" width="14" height="8" rx="1.5"/>
+                  <rect x="80" y="60" width="12" height="14" rx="1.5"/>
+                  <rect x="44" y="80" width="16" height="12" rx="1.5"/>
+                  <rect x="66" y="78" width="10" height="14" rx="1.5"/>
+                  <rect x="82" y="82" width="10" height="10" rx="1.5"/>
+                </svg>
+              </div>
+              <span class="text-xs font-bold text-white">بطاقة الدخول السريع</span>
+              <span class="text-[11px] text-ticket-muted leading-snug">امسح الرمز عند جهاز الاستقبال الذاتي</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Confirmation Actions -->
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button id="print-ticket-btn" type="button" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-surface-container-lowest border border-outline-variant/45 hover:border-primary text-on-surface text-sm font-bold transition-colors">
+            <span class="material-symbols-outlined text-lg text-primary">print</span>
+            <span>طباعة التذكرة</span>
+          </button>
+          <button id="book-another-btn" type="button" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-sm font-bold shadow-sm transition-colors">
+            <span class="material-symbols-outlined text-lg">add_circle</span>
+            <span>حجز موعد آخر</span>
+          </button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ==================== FULL MONTHLY CALENDAR MODAL ==================== -->
+  <div id="calendar-modal" class="hidden fixed inset-0 z-50 bg-on-surface/45 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="calendar-modal-title">
+    <div class="w-full max-w-md rounded-3xl bg-surface-container-lowest border border-outline-variant/30 shadow-2xl overflow-hidden animate-fade-up">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 bg-surface-container-low/70 border-b border-outline-variant/25 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary">calendar_month</span>
+          <h3 id="calendar-modal-title" class="text-base font-extrabold text-on-surface">اختر تاريخ الموعد</h3>
+        </div>
+        <button id="close-calendar-modal" type="button" aria-label="إغلاق التقويم" class="w-8 h-8 rounded-xl hover:bg-outline-variant/20 text-on-surface-variant flex items-center justify-center transition-colors">
+          <span class="material-symbols-outlined text-xl">close</span>
+        </button>
+      </div>
+
+      <!-- Month Navigator -->
+      <div class="px-5 pt-4 pb-2 flex items-center justify-between">
+        <button id="cal-prev-month" type="button" aria-label="الشهر السابق" class="w-9 h-9 rounded-xl border border-outline-variant/35 hover:border-primary hover:text-primary flex items-center justify-center transition-colors">
+          <span class="material-symbols-outlined">chevron_right</span>
+        </button>
+        <span id="cal-month-title" class="text-sm sm:text-base font-extrabold text-on-surface">—</span>
+        <button id="cal-next-month" type="button" aria-label="الشهر التالي" class="w-9 h-9 rounded-xl border border-outline-variant/35 hover:border-primary hover:text-primary flex items-center justify-center transition-colors">
+          <span class="material-symbols-outlined">chevron_left</span>
+        </button>
+      </div>
+
+      <!-- Weekday Headers -->
+      <div class="px-5 py-2 grid grid-cols-7 text-center text-[11px] font-bold text-on-surface-variant">
+        <span>أحد</span>
+        <span>اثنين</span>
+        <span>ثلاثاء</span>
+        <span>أربعاء</span>
+        <span>خميس</span>
+        <span>جمعة</span>
+        <span>سبت</span>
+      </div>
+
+      <!-- Calendar Days Grid -->
+      <div id="cal-days-grid" class="px-5 pb-5 grid grid-cols-7 gap-1.5">
+        <!-- Populated via JS -->
+      </div>
+
+      <!-- Legend Footer -->
+      <div class="px-5 py-3 bg-surface-container-low/50 border-t border-outline-variant/20 flex items-center justify-between text-[11px] font-semibold text-on-surface-variant">
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>مواعيد متوفرة</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>محدودة</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-outline-variant"></span>الجمعة إجازة</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MOBILE STICKY BOTTOM ACTION BAR ==================== -->
+  <div id="mobile-bottom-bar" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-deep-teal text-slate-50 border-t border-white/12 px-4 py-3 shadow-[0_-10px_28px_rgba(19,50,56,0.3)]">
+    <div class="max-w-[640px] mx-auto flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span id="mobile-bar-price" class="text-base font-extrabold text-white">150 ر.س</span>
+          <span class="text-white/30">•</span>
+          <span id="mobile-bar-status" class="text-xs text-ticket-muted truncate">اختر الوقت للمتابعة</span>
+        </div>
+        <span id="mobile-bar-service" class="block text-[11px] text-slate-300/75 truncate">طب الأسرة والطب العام</span>
+      </div>
+      <button
+        id="mobile-bar-cta"
+        type="button"
+        disabled
+        class="shrink-0 min-h-[44px] px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-white/12 text-slate-300/75 cursor-not-allowed transition-all flex items-center gap-1.5"
+      >
+        <span id="mobile-cta-label">اختر وقتاً</span>
+        <span class="material-symbols-outlined text-base">arrow_back</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    /**
+     * Safe global image fallback handlers — eliminates nested quotes inside HTML attributes
+     * to prevent SyntaxError when external images fail to load.
+     */
+    window.handleAvatarError = function (imgEl) {
+      try {
+        const parent = imgEl && imgEl.parentElement;
+        if (!parent) return;
+        const initials = imgEl.getAttribute('data-initials') || 'د';
+        const fallbackClass = imgEl.getAttribute('data-fallback-class') || 'text-xs font-extrabold text-primary';
+        parent.textContent = '';
+        const span = document.createElement('span');
+        span.className = fallbackClass;
+        span.textContent = initials;
+        parent.appendChild(span);
+      } catch (err) {
+        console.error('Avatar fallback error:', err);
+      }
+    };
+
+    window.handleLogoError = function (imgEl) {
+      try {
+        const parent = imgEl && imgEl.parentElement;
+        if (!parent) return;
+        const iconName = imgEl.getAttribute('data-icon-fallback') || 'local_hospital';
+        parent.textContent = '';
+        const span = document.createElement('span');
+        span.className = 'material-symbols-outlined text-xl text-primary';
+        span.textContent = iconName;
+        parent.appendChild(span);
+      } catch (err) {
+        console.error('Logo fallback error:', err);
+      }
+    };
+
+    (function initBookingApp() {
+      try {
+        /* ==================== DATA CATALOG ==================== */
+        const SERVICES = [
+          {
+            id: 'family',
+            name: 'طب الأسرة والطب العام',
+            shortDesc: 'فحص وقائي شامل ومتابعة الحالات الشائعة والمزمنة',
+            icon: 'health_and_safety',
+            duration: '30 دقيقة',
+            price: 150,
+            prepNote: 'يفضل إحضار أي سجلات طبية سابقة أو قائمة الأدوية الحالية للمعاينة.'
+          },
+          {
+            id: 'pediatrics',
+            name: 'استشارات طب الأطفال',
+            shortDesc: 'متابعة النمو، التطعيمات، وفحص حديثي الولادة',
+            icon: 'child_care',
+            duration: '30 دقيقة',
+            price: 200,
+            prepNote: 'يرجى إحضار كارت التطعيمات ودفتر المتابعة الخاص بالطفل لتحديث السجل.'
+          },
+          {
+            id: 'internal',
+            name: 'عيادة الباطنية والسكري',
+            shortDesc: 'ضبط السكر التراكمي والضغط وفحوصات القلب الدورية',
+            icon: 'vital_signs',
+            duration: '45 دقيقة',
+            price: 250,
+            prepNote: 'يفضل الصيام 8 ساعات في حال الحاجة لتحاليل السكر التراكمي ووظائف الدهون.'
+          },
+          {
+            id: 'dermatology',
+            name: 'الأمراض الجلدية والعناية',
+            shortDesc: 'تشخيص وعلاج مشكلات البشرة والشعر والحساسية الجلدية',
+            icon: 'dermatology',
+            duration: '30 دقيقة',
+            price: 220,
+            prepNote: 'يفضل الحضور بدون مستحضرات تجميل على المنطقة المراد فحصها لتقييم أدق.'
+          },
+          {
+            id: 'dental',
+            name: 'طب الأسنان العلاجي',
+            shortDesc: 'فحص شامل، تنظيف احترافي، حشوات دقيقة وعلاج الجذور',
+            icon: 'dentistry',
+            duration: '45 دقيقة',
+            price: 180,
+            prepNote: 'يرجى إبلاغ الطبيب مسبقاً في حال وجود حساسية تجاه التخدير أو تناول مميعات الدم.'
+          }
+        ];
+
+        const DOCTORS = [
+          {
+            id: 'doc-fahad',
+            name: 'د. عبد الرحمن الفهد',
+            shortName: 'د. عبد الرحمن',
+            title: 'استشاري طب الأسرة',
+            serviceId: 'family',
+            initials: 'ع ف',
+            avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBx-fpctcyQb1lCoCMb1GELDv2K6Tz8W9vtYoWQvkI2cCHSL2n5cB-FZZMI4b6qJ2BIAnnZZGKA9QawyzcH813gmN7c0v0zi3iFt6epUWrhLbKHqgo7cnWaYkhadADDXBrNCtw7LiqGDRYIt4v98dXGqgvg_tzp4qpjLU2FE0wCcmv5RVl2SR165Wc-gkVyobO7Y07DedtZcaeI19UFyBihjXCb-mhTw2FDJVGrrNA'
+          },
+          {
+            id: 'doc-maha',
+            name: 'د. مها السبيعي',
+            shortName: 'د. مها السبيعي',
+            title: 'أخصائية طب الأسرة',
+            serviceId: 'family',
+            initials: 'م س',
+            avatar: ''
+          },
+          {
+            id: 'doc-sara',
+            name: 'د. سارة الأحمد',
+            shortName: 'د. سارة الأحمد',
+            title: 'أخصائية طب الأطفال وحديثي الولادة',
+            serviceId: 'pediatrics',
+            initials: 'س أ',
+            avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuB7hWEEhLP6ED7XK4o0gliFFXj3xGFLTXoeTgTk5zTxmX3c8nMealORV5voW31HEk_KLAUM-78UvI7ndU2UI1Rlwpgfw0FLDGeWfXg7hlHfjUfTfofaQX9sBtLezierYQHsM_-2D8IdQQKPnXTZEzLbETglzc5Yv9b3ThlgX0vsZGC19xaVY_D0L3S9pM1cyifa92lzYKwGGdxXyRnpOyZzQm89mAPIy_UZWzuC2a0'
+          },
+          {
+            id: 'doc-youssef',
+            name: 'د. يوسف الدوسري',
+            shortName: 'د. يوسف الدوسري',
+            title: 'استشاري طب الأطفال',
+            serviceId: 'pediatrics',
+            initials: 'ي د',
+            avatar: ''
+          },
+          {
+            id: 'doc-tariq',
+            name: 'د. طارق المنصوري',
+            shortName: 'د. طارق المنصوري',
+            title: 'استشاري الباطنية وأمراض القلب',
+            serviceId: 'internal',
+            initials: 'ط م',
+            avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBllSgYSsBl25Wz9a5-JXYHgdOohoM55z_kF1G2qXj-g8k6H-bBU5EZU7xwIhpOqJZ3rU9WHV12mA1ZEbgRIuvMJWAvHV2C59zq2LKkhHw5Vn9JOJejnsKpnzKEJ8pan8q75rPg5ofZArdvYtTFYnBWgyEyLFb8Xq2iShTNsFWrajvh5VKiCWUKNRAyle6NyJ5IHlIhQFJ6pwsUzbYAD_6visJ6aTuUnQp3-z9dj7E'
+          },
+          {
+            id: 'doc-noura',
+            name: 'د. نورة العتيبي',
+            shortName: 'د. نورة العتيبي',
+            title: 'استشارية الأمراض الجلدية',
+            serviceId: 'dermatology',
+            initials: 'ن ع',
+            avatar: ''
+          },
+          {
+            id: 'doc-khalid',
+            name: 'د. خالد الزهراني',
+            shortName: 'د. خالد الزهراني',
+            title: 'أخصائي علاج الجذور والأسنان',
+            serviceId: 'dental',
+            initials: 'خ ز',
+            avatar: ''
+          }
+        ];
+
+        const PERIOD_META = {
+          morning: { label: 'الصباحية', range: '8:30 ص – 11:30 ص' },
+          afternoon: { label: 'الظهيرة', range: '1:00 م – 4:00 م' },
+          evening: { label: 'المسائية', range: '5:30 م – 9:00 م' }
+        };
+
+        const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+        const AR_MONTHS = [
+          'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+          'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+        ];
+
+        /* ==================== DATE UTILITIES ==================== */
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        function toDateKey(dateObj) {
+          const y = dateObj.getFullYear();
+          const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+          const d = String(dateObj.getDate()).padStart(2, '0');
+          return `${y}-${m}-${d}`;
+        }
+
+        function fromDateKey(key) {
+          const parts = key.split('-').map(Number);
+          return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+
+        function addDays(baseDate, days) {
+          const d = new Date(baseDate.getTime());
+          d.setDate(d.getDate() + days);
+          return d;
+        }
+
+        function isFriday(dateObj) {
+          return dateObj.getDay() === 5;
+        }
+
+        function formatShortArabicDate(dateObj) {
+          const key = toDateKey(dateObj);
+          const todayKey = toDateKey(today);
+          const tomorrowKey = toDateKey(addDays(today, 1));
+          const dayNum = dateObj.getDate();
+          const monthName = AR_MONTHS[dateObj.getMonth()];
+
+          if (key === todayKey) return `اليوم، ${dayNum} ${monthName}`;
+          if (key === tomorrowKey) return `غداً، ${dayNum} ${monthName}`;
+          return `${AR_DAYS[dateObj.getDay()]}، ${dayNum} ${monthName}`;
+        }
+
+        function formatFullArabicDate(dateObj) {
+          return `${AR_DAYS[dateObj.getDay()]}، ${dateObj.getDate()} ${AR_MONTHS[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
+        }
+
+        /* ==================== DETERMINISTIC SLOT GENERATOR ==================== */
+        const SLOT_TEMPLATES = {
+          morning: ['08:30 ص', '09:00 ص', '09:30 ص', '10:00 ص', '10:30 ص', '11:00 ص'],
+          afternoon: ['01:00 م', '01:30 م', '02:00 م', '02:30 م', '03:00 م', '03:30 م'],
+          evening: ['05:30 م', '06:00 م', '06:30 م', '07:00 م', '07:30 م', '08:30 م']
+        };
+
+        function hashString(str) {
+          let h = 0;
+          for (let i = 0; i < str.length; i++) {
+            h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+          }
+          return Math.abs(h);
+        }
+
+        function getAvailableSlots(dateKey, serviceId, doctorId) {
+          const dateObj = fromDateKey(dateKey);
+          if (isFriday(dateObj)) return [];
+
+          const serviceDoctors = DOCTORS.filter(d => d.serviceId === serviceId);
+          const targetDoctors = doctorId === 'any'
+            ? serviceDoctors
+            : serviceDoctors.filter(d => d.id === doctorId);
+
+          if (!targetDoctors.length) return [];
+
+          const slots = [];
+          const periods = ['morning', 'afternoon', 'evening'];
+
+          periods.forEach(period => {
+            SLOT_TEMPLATES[period].forEach((timeLabel, idx) => {
+              const seed = hashString(`${dateKey}-${serviceId}-${doctorId}-${period}-${idx}`);
+              // Make ~55% of slots available so schedule looks natural and varied
+              if (seed % 10 < 5) {
+                const assignedDoc = targetDoctors[seed % targetDoctors.length];
+                slots.push({
+                  id: `${dateKey}_${period}_${idx}_${assignedDoc.id}`,
+                  time: timeLabel,
+                  period: period,
+                  doctorId: assignedDoc.id,
+                  doctorName: assignedDoc.name,
+                  doctorShortName: assignedDoc.shortName
+                });
+              }
+            });
+          });
+
+          return slots;
+        }
+
+        function getDayDensity(dateKey, serviceId, doctorId) {
+          const dateObj = fromDateKey(dateKey);
+          if (isFriday(dateObj)) return 'off';
+          const slots = getAvailableSlots(dateKey, serviceId, doctorId);
+          if (slots.length === 0) return 'off';
+          if (slots.length <= 5) return 'limited';
+          return 'open';
+        }
+
+        /* ==================== APPLICATION STATE ==================== */
+        // Start on today, or tomorrow if today is Friday
+        const initialDate = isFriday(today) ? addDays(today, 1) : today;
+
+        const state = {
+          step: 1,
+          serviceId: SERVICES[0].id,
+          doctorId: 'any',
+          dateKey: toDateKey(initialDate),
+          period: 'morning',
+          selectedSlot: null,
+          visitType: 'كشف جديد',
+          dropdownOpen: false,
+          searchQuery: '',
+          calendarViewMonth: new Date(initialDate.getFullYear(), initialDate.getMonth(), 1)
+        };
+
+        /* ==================== DOM REFERENCES ==================== */
+        const dropdownWrap = document.getElementById('service-dropdown-wrap');
+        const dropdownTrigger = document.getElementById('service-dropdown-trigger');
+        const dropdownPanel = document.getElementById('service-dropdown-panel');
+        const dropdownChevron = document.getElementById('service-dropdown-chevron');
+        const serviceSearchInput = document.getElementById('service-search-input');
+        const serviceSearchClear = document.getElementById('service-search-clear');
+        const serviceOptionsList = document.getElementById('service-options-list');
+        const doctorChipsContainer = document.getElementById('doctor-chips-container');
+        const dateStripList = document.getElementById('date-strip-list');
+        const timeSlotsGrid = document.getElementById('time-slots-grid');
+        const ticketPrimaryCta = document.getElementById('ticket-primary-cta');
+        const mobileBarCta = document.getElementById('mobile-bar-cta');
+        const calendarModal = document.getElementById('calendar-modal');
+        const inlineFeedback = document.getElementById('inline-feedback');
+
+        /* ==================== FEEDBACK BANNER ==================== */
+        function showFeedback(message, type) {
+          const icon = document.getElementById('inline-feedback-icon');
+          const text = document.getElementById('inline-feedback-text');
+          text.textContent = message;
+
+          if (type === 'error') {
+            inlineFeedback.className = 'rounded-2xl border border-error/30 bg-red-50 text-error px-4 py-3 text-sm font-semibold flex items-center justify-between gap-3 animate-fade-up';
+            icon.textContent = 'error';
+          } else {
+            inlineFeedback.className = 'rounded-2xl border border-primary/25 bg-secondary-container/25 text-on-secondary-fixed px-4 py-3 text-sm font-semibold flex items-center justify-between gap-3 animate-fade-up';
+            icon.textContent = 'check_circle';
+          }
+        }
+
+        function hideFeedback() {
+          inlineFeedback.classList.add('hidden');
+        }
+
+        document.getElementById('inline-feedback-close').addEventListener('click', hideFeedback);
+
+        /* ==================== RENDER: SERVICE DROPDOWN ==================== */
+        function getSelectedService() {
+          return SERVICES.find(s => s.id === state.serviceId) || SERVICES[0];
+        }
+
+        function renderServiceTrigger() {
+          const svc = getSelectedService();
+          document.getElementById('trigger-service-icon').textContent = svc.icon;
+          document.getElementById('trigger-service-name').textContent = svc.name;
+          document.getElementById('trigger-service-duration').innerHTML = `
+            <span class="material-symbols-outlined text-[14px] text-primary">schedule</span>
+            ${svc.duration}
+          `;
+          document.getElementById('trigger-service-price').textContent = `${svc.price} ر.س`;
+          document.getElementById('service-prep-note').textContent = svc.prepNote;
+        }
+
+        function renderServiceOptions() {
+          const q = state.searchQuery.trim();
+          const filtered = q
+            ? SERVICES.filter(s => s.name.includes(q) || s.shortDesc.includes(q))
+            : SERVICES;
+
+          serviceSearchClear.classList.toggle('hidden', q.length === 0);
+
+          if (filtered.length === 0) {
+            serviceOptionsList.innerHTML = `
+              <div class="py-8 px-4 text-center text-sm text-on-surface-variant">
+                <span class="material-symbols-outlined text-3xl text-outline block mb-1">search_off</span>
+                لا توجد خدمة مطابقة لـ "${q}"
+              </div>
+            `;
+            return;
+          }
+
+          serviceOptionsList.innerHTML = filtered.map(svc => {
+            const isSelected = svc.id === state.serviceId;
+            return `
+              <button
+                type="button"
+                role="option"
+                aria-selected="${isSelected}"
+                data-service-option="${svc.id}"
+                class="w-full text-right p-3 rounded-xl flex items-center justify-between gap-3 transition-colors ${isSelected ? 'bg-secondary-container/25' : 'hover:bg-surface-container-low'}"
+              >
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isSelected ? 'bg-primary text-on-primary' : 'bg-surface-container text-primary'}">
+                    <span class="material-symbols-outlined text-xl">${svc.icon}</span>
+                  </div>
+                  <div class="min-w-0">
+                    <span class="block text-sm font-extrabold text-on-surface truncate">${svc.name}</span>
+                    <span class="block text-xs text-on-surface-variant truncate mt-0.5">${svc.shortDesc}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <div class="text-left">
+                    <span class="block text-xs sm:text-sm font-extrabold text-primary">${svc.price} ر.س</span>
+                    <span class="block text-[11px] text-on-surface-variant">${svc.duration}</span>
+                  </div>
+                  <span class="material-symbols-outlined text-xl ${isSelected ? 'text-primary' : 'text-transparent'}">check_circle</span>
+                </div>
+              </button>
+            `;
+          }).join('');
+
+          serviceOptionsList.querySelectorAll('[data-service-option]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const nextId = btn.getAttribute('data-service-option');
+              if (nextId !== state.serviceId) {
+                state.serviceId = nextId;
+                state.doctorId = 'any';
+                state.selectedSlot = null;
+                autoPickAvailablePeriod();
+              }
+              closeDropdown();
+              renderAll();
+            });
+          });
+        }
+
+        function openDropdown() {
+          state.dropdownOpen = true;
+          dropdownPanel.classList.remove('hidden');
+          dropdownTrigger.setAttribute('aria-expanded', 'true');
+          dropdownChevron.classList.add('rotate-180');
+          renderServiceOptions();
+          setTimeout(() => serviceSearchInput.focus(), 40);
+        }
+
+        function closeDropdown() {
+          state.dropdownOpen = false;
+          dropdownPanel.classList.add('hidden');
+          dropdownTrigger.setAttribute('aria-expanded', 'false');
+          dropdownChevron.classList.remove('rotate-180');
+        }
+
+        dropdownTrigger.addEventListener('click', () => {
+          state.dropdownOpen ? closeDropdown() : openDropdown();
+        });
+
+        serviceSearchInput.addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          renderServiceOptions();
+        });
+
+        serviceSearchClear.addEventListener('click', () => {
+          state.searchQuery = '';
+          serviceSearchInput.value = '';
+          renderServiceOptions();
+          serviceSearchInput.focus();
+        });
+
+        document.addEventListener('click', (e) => {
+          if (state.dropdownOpen && !dropdownWrap.contains(e.target)) {
+            closeDropdown();
+          }
+        });
+
+        /* ==================== RENDER: DOCTOR AVATAR CHIPS ==================== */
+        function renderDoctorChips() {
+          const docs = DOCTORS.filter(d => d.serviceId === state.serviceId);
+          const anyActive = state.doctorId === 'any';
+
+          let html = `
+            <button
+              type="button"
+              data-doctor-chip="any"
+              class="shrink-0 flex items-center gap-3 pl-4 pr-2.5 py-2 rounded-full border-2 transition-all ${
+                anyActive
+                  ? 'bg-primary text-on-primary border-primary shadow-sm'
+                  : 'bg-surface-container-lowest/90 text-on-surface border-outline-variant/40 hover:border-primary/50'
+              }"
+            >
+              <span class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+                anyActive ? 'bg-ticket-accent text-deep-teal-card' : 'bg-secondary-container/40 text-primary'
+              }">
+                <span class="material-symbols-outlined text-lg">bolt</span>
+              </span>
+              <div class="text-right">
+                <span class="block text-xs sm:text-sm font-extrabold leading-tight">أي طبيب متاح</span>
+                <span class="block text-[11px] ${anyActive ? 'text-ticket-accent' : 'text-on-surface-variant'}">أقرب موعد تلقائياً</span>
+              </div>
+            </button>
+          `;
+
+          docs.forEach(doc => {
+            const isActive = state.doctorId === doc.id;
+            const avatarContent = doc.avatar
+              ? `<img src="${doc.avatar}" alt="${doc.name}" class="w-full h-full object-cover object-top" data-initials="${doc.initials}" data-fallback-class="text-xs font-extrabold ${isActive ? 'text-deep-teal-card' : 'text-primary'}" onerror="handleAvatarError(this)" />`
+              : `<span class="text-xs font-extrabold ${isActive ? 'text-deep-teal-card' : 'text-primary'}">${doc.initials}</span>`;
+
+            html += `
+              <button
+                type="button"
+                data-doctor-chip="${doc.id}"
+                class="shrink-0 flex items-center gap-3 pl-4 pr-2.5 py-2 rounded-full border-2 transition-all ${
+                  isActive
+                    ? 'bg-primary text-on-primary border-primary shadow-sm'
+                    : 'bg-surface-container-lowest/90 text-on-surface border-outline-variant/40 hover:border-primary/50'
+                }"
+              >
+                <span class="relative w-9 h-9 rounded-full overflow-hidden flex items-center justify-center shrink-0 ${
+                  isActive ? 'bg-ticket-accent' : 'bg-surface-container'
+                }">
+                  ${avatarContent}
+                  <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ${isActive ? 'ring-primary' : 'ring-white'}"></span>
+                </span>
+                <div class="text-right">
+                  <span class="block text-xs sm:text-sm font-extrabold leading-tight">${doc.name}</span>
+                  <span class="block text-[11px] ${isActive ? 'text-ticket-accent' : 'text-on-surface-variant'}">${doc.title}</span>
+                </div>
+              </button>
+            `;
+          });
+
+          doctorChipsContainer.innerHTML = html;
+
+          doctorChipsContainer.querySelectorAll('[data-doctor-chip]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const nextDoc = btn.getAttribute('data-doctor-chip');
+              if (nextDoc !== state.doctorId) {
+                state.doctorId = nextDoc;
+                state.selectedSlot = null;
+                autoPickAvailablePeriod();
+                renderAll();
+              }
+            });
+          });
+        }
+
+        /* ==================== RENDER: 14-DAY SMART DATE STRIP ==================== */
+        function renderDateStrip() {
+          const days = [];
+          for (let i = 0; i < 14; i++) {
+            days.push(addDays(today, i));
+          }
+
+          // If user picked a far date from the calendar modal, include it cleanly at the start of strip
+          const selectedDateObj = fromDateKey(state.dateKey);
+          const inStrip = days.some(d => toDateKey(d) === state.dateKey);
+          if (!inStrip) {
+            days.unshift(selectedDateObj);
+          }
+
+          // Month range header
+          const firstMonth = AR_MONTHS[days[0].getMonth()];
+          const lastMonth = AR_MONTHS[days[days.length - 1].getMonth()];
+          const year = days[0].getFullYear();
+          document.getElementById('strip-month-label').textContent =
+            firstMonth === lastMonth ? `${firstMonth} ${year}` : `${firstMonth} / ${lastMonth} ${year}`;
+
+          dateStripList.innerHTML = days.map((d, idx) => {
+            const key = toDateKey(d);
+            const density = getDayDensity(key, state.serviceId, state.doctorId);
+            const isSelected = key === state.dateKey;
+            const isOff = density === 'off';
+
+            const dayLabel = key === toDateKey(today)
+              ? 'اليوم'
+              : key === toDateKey(addDays(today, 1))
+                ? 'غداً'
+                : AR_DAYS[d.getDay()];
+
+            const dotClass = density === 'open'
+              ? (isSelected ? 'bg-ticket-accent' : 'bg-emerald-500')
+              : density === 'limited'
+                ? 'bg-amber-400'
+                : 'bg-outline-variant/70';
+
+            return `
+              <button
+                type="button"
+                data-date-key="${key}"
+                ${isOff ? 'disabled' : ''}
+                class="shrink-0 w-[68px] sm:w-[74px] py-2.5 px-2 rounded-2xl border-2 flex flex-col items-center justify-between gap-1 transition-all ${
+                  isOff
+                    ? 'bg-surface-container-low/40 border-transparent text-outline opacity-60 cursor-not-allowed'
+                    : isSelected
+                      ? 'bg-primary text-on-primary border-primary shadow-md scale-[1.02]'
+                      : 'bg-surface border-outline-variant/30 hover:border-primary/50 text-on-surface cursor-pointer'
+                }"
+              >
+                <span class="text-[11px] font-bold ${isSelected ? 'text-ticket-accent' : 'text-on-surface-variant'}">${dayLabel}</span>
+                <span class="text-lg font-extrabold leading-none">${d.getDate()}</span>
+                <span class="text-[10px] font-semibold ${isSelected ? 'text-white/85' : 'text-outline'}">${AR_MONTHS[d.getMonth()]}</span>
+                <span class="w-2 h-2 rounded-full mt-0.5 ${dotClass}"></span>
+              </button>
+            `;
+          }).join('');
+
+          dateStripList.querySelectorAll('[data-date-key]:not([disabled])').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const nextDateKey = btn.getAttribute('data-date-key');
+              if (nextDateKey !== state.dateKey) {
+                state.dateKey = nextDateKey;
+                state.selectedSlot = null;
+                autoPickAvailablePeriod();
+                renderAll();
+              }
+            });
+          });
+        }
+
+        document.getElementById('date-strip-prev').addEventListener('click', () => {
+          dateStripList.scrollBy({ left: 260, behavior: 'smooth' });
+        });
+        document.getElementById('date-strip-next').addEventListener('click', () => {
+          dateStripList.scrollBy({ left: -260, behavior: 'smooth' });
+        });
+
+        /* ==================== RENDER: PERIOD TABS & TIME SLOTS ==================== */
+        function autoPickAvailablePeriod() {
+          const allSlots = getAvailableSlots(state.dateKey, state.serviceId, state.doctorId);
+          const currentHas = allSlots.some(s => s.period === state.period);
+          if (!currentHas && allSlots.length > 0) {
+            state.period = allSlots[0].period;
+          }
+        }
+
+        function renderPeriodTabsAndSlots() {
+          const allSlots = getAvailableSlots(state.dateKey, state.serviceId, state.doctorId);
+          const earliestSlotId = allSlots.length > 0 ? allSlots[0].id : null;
+
+          document.getElementById('selected-date-readable').textContent = formatShortArabicDate(fromDateKey(state.dateKey));
+          document.getElementById('total-slots-badge').innerHTML = `
+            <span class="material-symbols-outlined text-sm">event_available</span>
+            <span>${allSlots.length} مواعيد متاحة</span>
+          `;
+
+          // Update Tab Badges & Active State
+          document.querySelectorAll('.period-tab').forEach(tab => {
+            const p = tab.getAttribute('data-period');
+            const count = allSlots.filter(s => s.period === p).length;
+            const isActive = state.period === p;
+
+            tab.setAttribute('aria-selected', String(isActive));
+            tab.className = `period-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              isActive
+                ? 'bg-surface-container-lowest text-primary shadow-sm ring-1 ring-primary/20'
+                : 'text-on-surface-variant hover:text-on-surface hover:bg-white/50'
+            }`;
+
+            const countEl = tab.querySelector('.period-count');
+            if (countEl) {
+              countEl.textContent = count;
+              countEl.className = `period-count px-2 py-0.5 rounded-full text-[11px] font-extrabold ${
+                isActive
+                  ? 'bg-primary text-on-primary'
+                  : count > 0
+                    ? 'bg-surface-container text-primary'
+                    : 'bg-outline-variant/30 text-outline'
+              }`;
+            }
+          });
+
+          // Render Active Period Slots
+          const periodSlots = allSlots.filter(s => s.period === state.period);
+
+          if (periodSlots.length === 0) {
+            const alternative = allSlots.length > 0 ? allSlots[0].period : null;
+            timeSlotsGrid.innerHTML = `
+              <div class="col-span-full py-7 px-4 rounded-2xl bg-surface-container-low/50 border border-dashed border-outline-variant/45 text-center flex flex-col items-center gap-2.5">
+                <span class="material-symbols-outlined text-3xl text-outline">event_busy</span>
+                <p class="text-sm font-bold text-on-surface">لا توجد مواعيد متاحة في الفترة ${PERIOD_META[state.period].label} لهذا اليوم</p>
+                ${alternative ? `
+                  <button type="button" id="jump-to-alt-period" data-alt-period="${alternative}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary-container transition-colors">
+                    <span>عرض مواعيد الفترة ${PERIOD_META[alternative].label}</span>
+                    <span class="material-symbols-outlined text-base">arrow_back</span>
+                  </button>
+                ` : `
+                  <span class="text-xs text-on-surface-variant">يرجى اختيار يوم آخر من الشريط أعلاه أو من التقويم الكامل.</span>
+                `}
+              </div>
+            `;
+
+            const altBtn = document.getElementById('jump-to-alt-period');
+            if (altBtn) {
+              altBtn.addEventListener('click', () => {
+                state.period = altBtn.getAttribute('data-alt-period');
+                renderPeriodTabsAndSlots();
+              });
+            }
+            return;
+          }
+
+          timeSlotsGrid.innerHTML = periodSlots.map(slot => {
+            const isSelected = state.selectedSlot && state.selectedSlot.id === slot.id;
+            const isEarliest = slot.id === earliestSlotId;
+
+            return `
+              <button
+                type="button"
+                data-slot-id="${slot.id}"
+                class="relative p-3 rounded-2xl border-2 text-center transition-all flex flex-col items-center justify-center gap-1 min-h-[64px] cursor-pointer ${
+                  isSelected
+                    ? 'bg-primary text-on-primary border-primary shadow-md'
+                    : 'bg-surface hover:bg-surface-container-low border-outline-variant/35 hover:border-primary/60 text-on-surface'
+                }"
+              >
+                ${isEarliest ? `
+                  <span class="absolute -top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold shadow-xs ${
+                    isSelected ? 'bg-ticket-accent text-deep-teal-card' : 'bg-secondary-container text-on-secondary-fixed'
+                  }">⚡ الأقرب</span>
+                ` : ''}
+                <span class="text-sm sm:text-base font-extrabold tracking-tight" dir="ltr">${slot.time}</span>
+                ${state.doctorId === 'any' ? `
+                  <span class="text-[11px] font-semibold truncate max-w-full ${isSelected ? 'text-ticket-accent' : 'text-on-surface-variant'}">${slot.doctorShortName}</span>
+                ` : ''}
+              </button>
+            `;
+          }).join('');
+
+          timeSlotsGrid.querySelectorAll('[data-slot-id]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const slotId = btn.getAttribute('data-slot-id');
+              const found = periodSlots.find(s => s.id === slotId);
+              if (found) {
+                state.selectedSlot = found;
+                hideFeedback();
+                renderPeriodTabsAndSlots();
+                renderLiveTicket();
+              }
+            });
+          });
+        }
+
+        document.querySelectorAll('.period-tab').forEach(tab => {
+          tab.addEventListener('click', () => {
+            state.period = tab.getAttribute('data-period');
+            renderPeriodTabsAndSlots();
+          });
+        });
+
+        /* ==================== RENDER: FULL CALENDAR MODAL ==================== */
+        function renderCalendarModal() {
+          const year = state.calendarViewMonth.getFullYear();
+          const month = state.calendarViewMonth.getMonth();
+          document.getElementById('cal-month-title').textContent = `${AR_MONTHS[month]} ${year}`;
+
+          const firstDayOfMonth = new Date(year, month, 1).getDay();
+          const daysInMonth = new Date(year, month + 1, 0).getDate();
+          const grid = document.getElementById('cal-days-grid');
+
+          let cells = '';
+          for (let i = 0; i < firstDayOfMonth; i++) {
+            cells += '<div></div>';
+          }
+
+          for (let day = 1; day <= daysInMonth; day++) {
+            const d = new Date(year, month, day);
+            const key = toDateKey(d);
+            const isPast = d.getTime() < today.getTime();
+            const density = isPast ? 'off' : getDayDensity(key, state.serviceId, state.doctorId);
+            const isDisabled = isPast || density === 'off';
+            const isSelected = key === state.dateKey;
+
+            const dotHtml = isPast
+              ? ''
+              : density === 'open'
+                ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-ticket-accent' : 'bg-emerald-500'}"></span>`
+                : density === 'limited'
+                  ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>'
+                  : '<span class="w-1.5 h-1.5 rounded-full bg-outline-variant/60"></span>';
+
+            cells += `
+              <button
+                type="button"
+                data-cal-date="${key}"
+                ${isDisabled ? 'disabled' : ''}
+                class="h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 text-sm font-bold transition-all ${
+                  isDisabled
+                    ? 'text-outline/45 cursor-not-allowed'
+                    : isSelected
+                      ? 'bg-primary text-on-primary shadow-sm'
+                      : 'hover:bg-surface-container-low text-on-surface cursor-pointer'
+                }"
+              >
+                <span class="leading-none">${day}</span>
+                ${dotHtml}
+              </button>
+            `;
+          }
+
+          grid.innerHTML = cells;
+
+          grid.querySelectorAll('[data-cal-date]:not([disabled])').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.dateKey = btn.getAttribute('data-cal-date');
+              state.selectedSlot = null;
+              autoPickAvailablePeriod();
+              calendarModal.classList.add('hidden');
+              renderAll();
+            });
+          });
+        }
+
+        document.getElementById('open-calendar-modal').addEventListener('click', () => {
+          const cur = fromDateKey(state.dateKey);
+          state.calendarViewMonth = new Date(cur.getFullYear(), cur.getMonth(), 1);
+          renderCalendarModal();
+          calendarModal.classList.remove('hidden');
+        });
+
+        document.getElementById('close-calendar-modal').addEventListener('click', () => {
+          calendarModal.classList.add('hidden');
+        });
+
+        calendarModal.addEventListener('click', (e) => {
+          if (e.target === calendarModal) {
+            calendarModal.classList.add('hidden');
+          }
+        });
+
+        document.getElementById('cal-prev-month').addEventListener('click', () => {
+          const prev = new Date(state.calendarViewMonth.getFullYear(), state.calendarViewMonth.getMonth() - 1, 1);
+          const minMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+          if (prev >= minMonth) {
+            state.calendarViewMonth = prev;
+            renderCalendarModal();
+          }
+        });
+
+        document.getElementById('cal-next-month').addEventListener('click', () => {
+          state.calendarViewMonth = new Date(state.calendarViewMonth.getFullYear(), state.calendarViewMonth.getMonth() + 1, 1);
+          renderCalendarModal();
+        });
+
+        /* ==================== RENDER: SOOTHING SLATE-TEAL LIVE TICKET ==================== */
+        function renderLiveTicket() {
+          const service = getSelectedService();
+          let chosenDoc = null;
+
+          if (state.doctorId !== 'any') {
+            chosenDoc = DOCTORS.find(d => d.id === state.doctorId) || null;
+          } else if (state.selectedSlot) {
+            chosenDoc = DOCTORS.find(d => d.id === state.selectedSlot.doctorId) || null;
+          }
+
+          // Progress Meter (Service + Doctor/Any + Date + Time = 4)
+          const completedSteps = state.selectedSlot ? 4 : 3;
+          document.getElementById('ticket-progress-text').textContent = `اكتمل ${completedSteps} من 4`;
+          document.getElementById('ticket-progress-bar').style.width = `${(completedSteps / 4) * 100}%`;
+
+          // Service Row
+          document.getElementById('ticket-service-icon').textContent = service.icon;
+          document.getElementById('ticket-service-name').textContent = service.name;
+          document.getElementById('ticket-service-duration').innerHTML = `
+            <span class="material-symbols-outlined text-[13px] text-ticket-accent">schedule</span>
+            مدة الجلسة: ${service.duration}
+          `;
+
+          // Doctor Row (Safe DOM / Fallback — Zero Nested Quotes)
+          const docAvatarWrap = document.getElementById('ticket-doctor-avatar-wrap');
+          if (chosenDoc) {
+            document.getElementById('ticket-doctor-name').textContent = chosenDoc.name;
+            document.getElementById('ticket-doctor-sub').textContent = chosenDoc.title;
+            if (chosenDoc.avatar) {
+              docAvatarWrap.innerHTML = `<img src="${chosenDoc.avatar}" alt="${chosenDoc.name}" class="w-full h-full object-cover object-top" data-initials="${chosenDoc.initials}" data-fallback-class="text-xs font-extrabold text-ticket-accent" onerror="handleAvatarError(this)" />`;
+            } else {
+              docAvatarWrap.innerHTML = `<span class="text-xs font-extrabold text-ticket-accent">${chosenDoc.initials}</span>`;
+            }
+          } else {
+            document.getElementById('ticket-doctor-name').textContent = 'أي طبيب متاح (أقرب موعد)';
+            document.getElementById('ticket-doctor-sub').textContent = 'تحديد تلقائي حسب الوقت المختار';
+            docAvatarWrap.innerHTML = '<span class="material-symbols-outlined text-xl">bolt</span>';
+          }
+
+          // Date Row
+          document.getElementById('ticket-date-value').textContent = formatShortArabicDate(fromDateKey(state.dateKey));
+
+          // Time Row
+          const timeRow = document.getElementById('ticket-row-time');
+          const timeVal = document.getElementById('ticket-time-value');
+          if (state.selectedSlot) {
+            timeRow.className = 'p-3.5 rounded-2xl bg-ticket-accent/15 border border-ticket-accent/40 transition-all';
+            timeVal.className = 'block text-sm font-bold text-white mt-1 leading-snug';
+            timeVal.textContent = `${state.selectedSlot.time} (${PERIOD_META[state.selectedSlot.period].label})`;
+          } else {
+            timeRow.className = 'p-3.5 rounded-2xl border border-dashed border-white/25 bg-white/[0.03] transition-all';
+            timeVal.className = 'block text-sm font-semibold text-slate-300/70 mt-1 leading-snug';
+            timeVal.textContent = 'لم يُحدد بعد';
+          }
+
+          // Price
+          const priceStr = `${service.price} ر.س`;
+          document.getElementById('ticket-price-value').textContent = priceStr;
+
+          // Primary Ticket CTA & Mobile Bar CTA
+          const isReady = Boolean(state.selectedSlot);
+          const ctaLabel = document.getElementById('ticket-cta-label');
+          const mobileCtaLabel = document.getElementById('mobile-cta-label');
+          const mobileStatus = document.getElementById('mobile-bar-status');
+
+          document.getElementById('mobile-bar-price').textContent = priceStr;
+          document.getElementById('mobile-bar-service').textContent = service.name;
+
+          if (state.step === 1) {
+            if (isReady) {
+              ticketPrimaryCta.disabled = false;
+              ticketPrimaryCta.className = 'w-full min-h-[52px] px-6 py-3.5 rounded-2xl font-extrabold text-sm sm:text-base transition-all flex items-center justify-center gap-2 bg-ticket-accent hover:bg-ticket-accent-hover text-deep-teal-card shadow-[0_10px_24px_-8px_rgba(168,225,217,0.4)] cursor-pointer group';
+              ctaLabel.textContent = 'متابعة لإدخال البيانات';
+
+              mobileBarCta.disabled = false;
+              mobileBarCta.className = 'shrink-0 min-h-[44px] px-5 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm bg-ticket-accent text-deep-teal-card shadow-md transition-all flex items-center gap-1.5 cursor-pointer';
+              mobileCtaLabel.textContent = 'متابعة';
+              mobileStatus.textContent = `${formatShortArabicDate(fromDateKey(state.dateKey))} • ${state.selectedSlot.time}`;
+            } else {
+              ticketPrimaryCta.disabled = true;
+              ticketPrimaryCta.className = 'w-full min-h-[52px] px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-2 bg-white/12 text-slate-300/75 cursor-not-allowed';
+              ctaLabel.textContent = 'اختر الوقت المتاح للمتابعة';
+
+              mobileBarCta.disabled = true;
+              mobileBarCta.className = 'shrink-0 min-h-[44px] px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-white/12 text-slate-300/75 cursor-not-allowed transition-all flex items-center gap-1.5';
+              mobileCtaLabel.textContent = 'اختر وقتاً';
+              mobileStatus.textContent = 'اختر الوقت المتاح للمتابعة';
+            }
+          } else if (state.step === 2) {
+            ticketPrimaryCta.disabled = false;
+            ticketPrimaryCta.className = 'w-full min-h-[52px] px-6 py-3.5 rounded-2xl font-extrabold text-sm sm:text-base transition-all flex items-center justify-center gap-2 bg-ticket-accent hover:bg-ticket-accent-hover text-deep-teal-card shadow-[0_10px_24px_-8px_rgba(168,225,217,0.4)] cursor-pointer';
+            ctaLabel.textContent = 'تأكيد الحجز الآن';
+
+            mobileBarCta.disabled = false;
+            mobileBarCta.className = 'shrink-0 min-h-[44px] px-5 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm bg-ticket-accent text-deep-teal-card shadow-md transition-all flex items-center gap-1.5 cursor-pointer';
+            mobileCtaLabel.textContent = 'تأكيد الحجز';
+            mobileStatus.textContent = `${state.selectedSlot.time} • جاهز للتأكيد`;
+          }
+        }
+
+        /* ==================== STEP NAVIGATION & VALIDATION ==================== */
+        function setStep(nextStep) {
+          state.step = nextStep;
+          hideFeedback();
+
+          const mainStage = document.getElementById('booking-main-stage');
+          const step1View = document.getElementById('step-1-view');
+          const step2View = document.getElementById('step-2-view');
+          const step3View = document.getElementById('step-3-view');
+          const mobileBar = document.getElementById('mobile-bottom-bar');
+
+          // Update Full-Width Stepper Pills
+          const s1 = document.getElementById('stepper-1');
+          const s2 = document.getElementById('stepper-2');
+          const s3 = document.getElementById('stepper-3');
+          const l1 = document.getElementById('stepper-line-1');
+          const l2 = document.getElementById('stepper-line-2');
+
+          const activeCls = 'step-pill flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 bg-primary text-on-primary shadow-sm';
+          const doneCls = 'step-pill flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 bg-secondary-container/45 text-on-secondary-fixed border border-primary/20 cursor-pointer';
+          const idleCls = 'step-pill flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 bg-surface-container-lowest/80 text-on-surface-variant border border-outline-variant/40';
+
+          s1.className = nextStep === 1 ? activeCls : doneCls;
+          s2.className = nextStep === 2 ? activeCls : nextStep > 2 ? doneCls : idleCls;
+          s3.className = nextStep === 3 ? activeCls : idleCls;
+
+          l1.className = `flex-1 h-[2px] rounded-full transition-colors ${nextStep >= 2 ? 'bg-primary' : 'bg-outline-variant/45'}`;
+          l2.className = `flex-1 h-[2px] rounded-full transition-colors ${nextStep >= 3 ? 'bg-primary' : 'bg-outline-variant/45'}`;
+
+          // Toggle Views
+          if (nextStep === 1) {
+            mainStage.classList.remove('hidden');
+            step1View.classList.remove('hidden');
+            step2View.classList.add('hidden');
+            step2View.classList.remove('flex');
+            step3View.classList.add('hidden');
+            step3View.classList.remove('flex');
+            mobileBar.classList.remove('hidden');
+          } else if (nextStep === 2) {
+            mainStage.classList.remove('hidden');
+            step1View.classList.add('hidden');
+            step2View.classList.remove('hidden');
+            step2View.classList.add('flex');
+            step3View.classList.add('hidden');
+            step3View.classList.remove('flex');
+            mobileBar.classList.remove('hidden');
+          } else if (nextStep === 3) {
+            mainStage.classList.add('hidden');
+            step3View.classList.remove('hidden');
+            step3View.classList.add('flex');
+            mobileBar.classList.add('hidden');
+            populateConfirmationTicket();
+          }
+
+          renderLiveTicket();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function validatePatientForm() {
+          const nameInput = document.getElementById('patient-name');
+          const phoneInput = document.getElementById('patient-phone');
+          const nameErr = document.getElementById('err-patient-name');
+          const phoneErr = document.getElementById('err-patient-phone');
+
+          const cleanName = nameInput.value.trim();
+          const cleanPhone = phoneInput.value.replace(/\s+/g, '');
+          const phoneValid = /^(05\d{8}|(\+?966)?5\d{8}|01\d{9})$/.test(cleanPhone);
+
+          let valid = true;
+
+          if (cleanName.length < 3) {
+            nameErr.classList.remove('hidden');
+            nameInput.classList.add('border-error');
+            valid = false;
+          } else {
+            nameErr.classList.add('hidden');
+            nameInput.classList.remove('border-error');
+          }
+
+          if (!phoneValid) {
+            phoneErr.classList.remove('hidden');
+            phoneInput.classList.add('border-error');
+            valid = false;
+          } else {
+            phoneErr.classList.add('hidden');
+            phoneInput.classList.remove('border-error');
+          }
+
+          if (!valid) {
+            showFeedback('يرجى التأكد من تعبئة الاسم الكامل ورقم الجوال بشكل صحيح للمتابعة.', 'error');
+          }
+
+          return valid;
+        }
+
+        function populateConfirmationTicket() {
+          const service = getSelectedService();
+          const chosenDoc = state.selectedSlot
+            ? DOCTORS.find(d => d.id === state.selectedSlot.doctorId)
+            : DOCTORS.find(d => d.id === state.doctorId);
+
+          const randomNum = Math.floor(1000 + Math.random() * 9000);
+          document.getElementById('conf-booking-code').textContent = `#IC-${randomNum}`;
+          document.getElementById('conf-visit-type').textContent = state.visitType;
+          document.getElementById('conf-patient').textContent = document.getElementById('patient-name').value.trim();
+          document.getElementById('conf-insurance').textContent = document.getElementById('patient-insurance').value;
+          document.getElementById('conf-service').textContent = service.name;
+          document.getElementById('conf-doctor').textContent = chosenDoc ? chosenDoc.name : 'الطبيب المناوب';
+          document.getElementById('conf-date').textContent = formatFullArabicDate(fromDateKey(state.dateKey));
+          document.getElementById('conf-time').textContent = `${state.selectedSlot.time} • ${service.duration}`;
+          document.getElementById('conf-price').textContent = `${service.price} ر.س`;
+        }
+
+        function handlePrimaryAction() {
+          if (state.step === 1) {
+            if (!state.selectedSlot) {
+              showFeedback('يرجى اختيار وقت متاح أولاً قبل المتابعة.', 'error');
+              return;
+            }
+            setStep(2);
+          } else if (state.step === 2) {
+            if (validatePatientForm()) {
+              setStep(3);
+            }
+          }
+        }
+
+        ticketPrimaryCta.addEventListener('click', handlePrimaryAction);
+        mobileBarCta.addEventListener('click', handlePrimaryAction);
+
+        document.getElementById('back-to-step-1').addEventListener('click', () => setStep(1));
+
+        document.querySelectorAll('[data-goto-step]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = Number(btn.getAttribute('data-goto-step'));
+            if (target === 1 && state.step !== 3) {
+              setStep(1);
+            } else if (target === 2 && state.step === 1 && state.selectedSlot) {
+              setStep(2);
+            }
+          });
+        });
+
+        // Visit Type Toggle Buttons
+        document.querySelectorAll('.visit-type-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.visitType = btn.getAttribute('data-visit-type');
+            document.querySelectorAll('.visit-type-btn').forEach(b => {
+              const active = b === btn;
+              b.className = active
+                ? 'visit-type-btn py-3 px-4 rounded-xl border-2 border-primary bg-primary/5 text-primary font-bold text-sm flex items-center justify-center gap-2 transition-all'
+                : 'visit-type-btn py-3 px-4 rounded-xl border border-outline-variant/45 bg-surface-container-lowest text-on-surface-variant hover:border-primary/50 font-bold text-sm flex items-center justify-center gap-2 transition-all';
+            });
+          });
+        });
+
+        // Copy Booking Code (iframe-safe execCommand fallback)
+        document.getElementById('copy-code-btn').addEventListener('click', () => {
+          const code = document.getElementById('conf-booking-code').textContent.trim();
+          const label = document.getElementById('copy-code-label');
+          try {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = code;
+            tempInput.style.position = 'fixed';
+            tempInput.style.opacity = '0';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            label.textContent = 'تم النسخ!';
+            setTimeout(() => {
+              label.textContent = 'نسخ';
+            }, 1800);
+          } catch (err) {
+            console.error('Copy failed:', err);
+          }
+        });
+
+        document.getElementById('print-ticket-btn').addEventListener('click', () => {
+          window.print();
+        });
+
+        document.getElementById('book-another-btn').addEventListener('click', () => {
+          state.selectedSlot = null;
+          document.getElementById('patient-form').reset();
+          setStep(1);
+          renderAll();
+        });
+
+        /* ==================== INITIAL RENDER ==================== */
+        function renderAll() {
+          renderServiceTrigger();
+          renderDoctorChips();
+          renderDateStrip();
+          renderPeriodTabsAndSlots();
+          renderLiveTicket();
+        }
+
+        autoPickAvailablePeriod();
+        renderAll();
+      } catch (err) {
+        console.error('Booking app initialization error:', err);
+      }
+    })();
+  </script>
+</body>
+</html>

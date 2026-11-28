@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>عيادة الرعاية المتكاملة — تقييم الزيارة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/chat.css">
+  <link rel="stylesheet" href="assets/css/feedback.css">
+</head>
+<body>
+  <main id="main" class="narrow">
+    <div class="feedback-container">
+      <div id="msg" class="msg" hidden role="alert"></div>
+
+      <div class="feedback-card">
+        <div class="feedback-header">
+          <div class="feedback-icon-box">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </div>
+          <h1 data-i18n="feedback.title">كيف كانت تجربتك في العيادة؟</h1>
+          <p class="muted" data-i18n="feedback.subtitle">رأيك يهمنا ويساعدنا في التطوير المستمر للرعاية الطبية والخدمات المقدمة.</p>
+        </div>
+
+        <form id="feedbackForm" hidden>
+          <div class="feedback-context-box" id="feedbackContext"></div>
+
+          <div class="form-group" style="text-align:center;">
+            <label data-i18n="feedback.ratePrompt">اختر تقييمك العام للزيارة</label>
+            <div class="rating-stars-row" id="stars" role="radiogroup"></div>
+            <div class="rating-feedback-label" id="ratingLabel"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="commentInput" data-i18n="feedback.commentLabel">ملاحظاتك الإضافية (اختياري)</label>
+            <textarea id="commentInput" rows="4" maxlength="1000" placeholder="اكتب انطباعك أو أي اقتراحات..."></textarea>
+            <p class="muted text-xs" style="margin-block-start:4px;" data-i18n="feedback.privacyNotice">يرجى عدم تضمين أي معلومات أو تفاصيل طبية خاصة أو تشخيصية في الملاحظات.</p>
+          </div>
+
+          <button type="submit" class="btn primary" id="sendFeedbackBtn" disabled style="width:100%;" data-i18n="feedback.submitBtn">إرسال التقييم</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/chat.js"></script>
+  <script src="assets/js/feedback.js"></script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+[
+ {
+  "id": "API-01",
+  "title": "public info returns services/doctors/faqs",
+  "pass": true,
+  "info": "200"
+ },
+ {
+  "id": "API-02",
+  "title": "availability returns free slots",
+  "pass": true,
+  "info": "2026-11-29"
+ },
+ {
+  "id": "API-03",
+  "title": "availability rejects past date (422)",
+  "pass": true,
+  "info": "422"
+ },
+ {
+  "id": "API-04",
+  "title": "availability rejects bad date format (422)",
+  "pass": true,
+  "info": "422"
+ },
+ {
+  "id": "AUTH-01",
+  "title": "register -> 201 + HttpOnly cookie, role forced patient, no token in JSON",
+  "pass": true,
+  "info": "201"
+ },
+ {
+  "id": "AUTH-02",
+  "title": "duplicate e-mail -> 409",
+  "pass": true,
+  "info": "409"
+ },
+ {
+  "id": "AUTH-03",
+  "title": "weak password -> 400",
+  "pass": true,
+  "info": "400"
+ },
+ {
+  "id": "AUTH-04",
+  "title": "wrong password -> 401 generic message",
+  "pass": true,
+  "info": "401"
+ },
+ {
+  "id": "AUTH-05",
+  "title": "unknown e-mail -> same 401 (no account enumeration)",
+  "pass": true,
+  "info": "401"
+ },
+ {
+  "id": "AUTH-06",
+  "title": "foreign Origin -> 403",
+  "pass": true,
+  "info": "403"
+ },
+ {
+  "id": "AUTH-07",
+  "title": "GET own profile with session -> 200",
+  "pass": true,
+  "info": "200"
+ },
+ {
+  "id": "AUTH-08",
+  "title": "profile without session -> 401",
+  "pass": true,
+  "info": "401"
+ },
+ {
+  "id": "AUTH-09",
+  "title": "patient calling admin -> 403",
+  "pass": true,
+  "info": "403"
+ },
+ {
+  "id": "AUTH-10",
+  "title": "userId in body is ignored (still own profile)",
+  "pass": true,
+  "info": "200"
+ },
+ {
+  "id": "BOOK-01",
+  "title": "book valid slot -> 202 pending_calendar_sync",
+  "pass": true,
+  "info": "202"
+ },
+ {
+  "id": "BOOK-02",
+  "title": "same idempotency key + same body -> same appointment (no duplicate)",
+  "pass": true,
+  "info": "202"
+ },
+ {
+  "id": "BOOK-03",
+  "title": "same key + different body -> 409 IDEMPOTENCY_CONFLICT",
+  "pass": true,
+  "info": "409"
+ },
+ {
+  "id": "BOOK-04",
+  "title": "other patient, same doctor+time -> 409 SLOT_UNAVAILABLE",
+  "pass": true,
+  "info": "409"
+ },
+ {
+  "id": "BOOK-05",
+  "title": "past date -> 422 DATE_IN_PAST",
+  "pass": true,
+  "info": "422"
+ },
+ {
+  "id": "BOOK-06",
+  "title": "garbage date -> 422 INVALID_DATE",
+  "pass": true,
+  "info": "422"
+ },
+ {
+  "id": "BOOK-07",
+  "title": "outside working hours -> 422",
+  "pass": true,
+  "info": "422"
+ },
+ {
+  "id": "BOOK-08",
+  "title": "missing idempotency key -> 400",
+  "pass": true,
+  "info": "400"
+ },
+ {
+  "id": "BOOK-09",
+  "title": "booking without login -> 401",
+  "pass": true,
+  "info": "401"
+ },
+ {
+  "id": "BOOK-10",
+  "title": "reschedule onto taken slot -> 409, original unchanged",
+  "pass": true,
+  "info": "409"
+ },
+ {
+  "id": "BOOK-11",
+  "title": "original time kept after failed reschedule",
+  "pass": true,
+  "info": "2026-11-29T07:00:00Z"
+ },
+ {
+  "id": "BOOK-12",
+  "title": "another patient cannot cancel my appointment (404)",
+  "pass": true,
+  "info": "404"
+ },
+ {
+  "id": "BOOK-13",
+  "title": "reschedule to free slot -> 202",
+  "pass": true,
+  "info": "202"
+ },
+ {
+  "id": "BOOK-14",
+  "title": "cancel own appointment -> 202 cancelled",
+  "pass": true,
+  "info": "202"
+ },
+ {
+  "id": "BOOK-15",
+  "title": "confirm attendance from portal -> 200",
+  "pass": true,
+  "info": "200"
+ },
+ {
+  "id": "ADM-01",
+  "title": "staff login -> 200 role staff",
+  "pass": true,
+  "info": "200"
+ },
+ {
+  "id": "ADM-02",
+  "title": "admin dashboard KPIs -> 200",
+  "pass": true,
+  "info": "200"
+ },
+ {
+  "id": "ADM-03",
+  "title": "admin list appointments for a day -> 200",
+  "pass": true,
+  "info": "200"
+ },
+ {
+  "id": "ADM-04",
+  "title": "admin catalog (doctors/services) -> 200",
+  "pass": true,
+  "info": "200"
+ },
+ {
+  "id": "ADM-05",
+  "title": "admin creates a service -> 200",
+  "pass": true,
+  "info": "200"
+ },
+ {
+  "id": "ADM-06",
+  "title": "cannot mark a future appointment completed -> 422",
+  "pass": true,
+  "info": "422"
+ },
+ {
+  "id": "AUTH-11",
+  "title": "logout clears cookie",
+  "pass": true,
+  "info": "200"
+ },
+ {
+  "id": "AUTH-12",
+  "title": "old session rejected after logout (401)",
+  "pass": true,
+  "info": "401"
+ },
+ {
+  "id": "CHAT-01",
+  "title": "urgent message -> emergency text, urgent=true (before AI)",
+  "pass": true,
+  "info": "200"
+ },
+ {
+  "id": "CHAT-02",
+  "title": "urgent message in Arabic detected",
+  "pass": true,
+  "info": "200"
+ },
+ {
+  "id": "CHAT-03",
+  "title": "normal question answered by AI agent",
+  "pass": true,
+  "info": "Our opening hours are:\n- Sunday to Thursday: 09:00 - 17:00\n- Saturday: 10:00 - 14:00\n- Friday: Closed"
+ },
+ {
+  "id": "CHAT-11",
+  "title": "urgent task visible to staff in admin",
+  "pass": true,
+  "info": "['urgent_message']"
+ }
+]

@@ -1,0 +1,11 @@
+flowchart LR
+  n0(["Start"])
+  n1[("DB: api_staff_task_create")]
+  n2["Build Alert"]
+  n3[["Send Alert (SUB-02)"]]
+  n4["Output"]
+  n0 --> n1
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  classDef db fill:#e3f2f1,stroke:#0f6e6e

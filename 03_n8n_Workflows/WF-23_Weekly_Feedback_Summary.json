@@ -1,0 +1,180 @@
+{
+  "id": "cbWf23WeeklySummary",
+  "name": "WF-23 Weekly Feedback Summary",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF-23 Weekly summary for the manager\nEvery Sunday 09:00 (clinic time). Aggregates in SQL; no patient names in the report.\nTip: run it manually from the editor to test.",
+        "height": 160,
+        "width": 520
+      },
+      "id": "02008747-053a-5c14-ba52-142106c7c7e1",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "ff7f922b-c6bd-509c-9d70-7afa8aaa3283",
+      "name": "Run Now (manual / CLI)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 0"
+            }
+          ]
+        }
+      },
+      "id": "42a7d01a-e5d5-52ec-a766-0a56ffec786d",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT app.api_weekly_summary($1::jsonb) AS r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ days: 7 }) ] }}"
+        }
+      },
+      "id": "37e0ba00-cc0c-5db0-806c-3f5f384239f8",
+      "name": "DB: api_weekly_summary",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json.r.data;\nconst dist = d.distribution || {};\nconst rows = [5,4,3,2,1].map(s => `<tr><td>${'★'.repeat(s)}</td><td>${dist[s] || 0}</td></tr>`).join('');\nconst bySrv = (d.byService || []).map(x => `<tr><td>${x.service}</td><td>${x.responses}</td><td>${x.avg}</td></tr>`).join('') || '<tr><td colspan=3>No responses</td></tr>';\nconst low = (d.lowRatingComments || []).map(x => `<li>(${x.rating}★, ${x.service}) ${String(x.comment).replace(/</g,'&lt;')}</li>`).join('') || '<li>None</li>';\nconst appts = Object.entries(d.appointments || {}).map(([k,v]) => `${k}: ${v}`).join(', ') || 'none';\nreturn [{ json: { to: d.managerEmail, kind: 'weekly_summary', subject: `${d.clinicName}: weekly feedback summary ${d.from} - ${d.to}`,\n  html: `<h2>Weekly feedback summary</h2><p>${d.from} - ${d.to}</p>\n   <p><b>Responses:</b> ${d.responses} &nbsp; <b>Average rating:</b> ${d.averageRating ?? '-'} / 5</p>\n   <table border=\"1\" cellpadding=\"4\" style=\"border-collapse:collapse\">${rows}</table>\n   <h3>By service</h3><table border=\"1\" cellpadding=\"4\" style=\"border-collapse:collapse\"><tr><th>Service</th><th>Responses</th><th>Avg</th></tr>${bySrv}</table>\n   <h3>Low ratings (1-2) with comments</h3><ul>${low}</ul>\n   <h3>Appointments in the period</h3><p>${appts}</p>` } }];"
+      },
+      "id": "318bba63-7161-540c-ae80-7849ec53ecce",
+      "name": "Build Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "cbSub02SendEmail",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "862eb4f4-2ff4-53cf-9440-b0a47ced53d9",
+      "name": "Send (SUB-02)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "DB: api_weekly_summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Now (manual / CLI)": {
+      "main": [
+        [
+          {
+            "node": "DB: api_weekly_summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB: api_weekly_summary": {
+      "main": [
+        [
+          {
+            "node": "Build Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Report": {
+      "main": [
+        [
+          {
+            "node": "Send (SUB-02)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true,
+    "errorWorkflow": "cbWf24ErrorHandler"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "5d63f1e1-056c-537a-a804-87e427ed86d8",
+  "description": "Weekly manager e-mail."
+}

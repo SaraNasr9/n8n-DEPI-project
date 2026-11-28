@@ -1,0 +1,11 @@
+flowchart TB
+  B[Booking created / moved] --> R["reminders rows:<br/>24h, confirmation_request (18h), 2h"]
+  R --> S{{"WF-21 every 5 min<br/>claim due rows"}}
+  S -->|cancelled / past| SK[skipped]
+  S -->|"confirmation_request and<br/>already confirmed"| SK
+  S --> M["e-mail with one-time<br/>'Confirm I will attend' link"]
+  M --> C{Patient clicked?}
+  C -->|yes| OK["patient_confirmed_at set<br/>later requests skipped"]
+  C -->|"no, at 2h reminder"| T["staff task no_response<br/>(never auto-cancel)"]
+  T --> ST[Staff calls patient<br/>marks completed / no-show]
+  ST -->|completed| F["WF-22: feedback link<br/>after 60 min"] --> W["WF-23: weekly summary<br/>to manager"]

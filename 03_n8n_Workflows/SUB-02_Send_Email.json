@@ -1,0 +1,250 @@
+{
+  "id": "cbSub02SendEmail",
+  "name": "SUB-02 Send Email",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## SUB-02 Send Email\nCommon e-mail sender used by all notifications.\nInput: `{to, subject, html, kind, appointmentId, meta}`\nOutput: `{ok, error, meta}` (never throws: failures are returned and logged).\n**Configure:** the From address in node *Send Email* must match your SMTP account.",
+        "height": 220,
+        "width": 560
+      },
+      "id": "cc6cca76-1211-57f5-9749-dff451ebd46f",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -280
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "eb86fc4a-c85c-53e6-8b71-c90380b0720a",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const x = $input.first().json;\nif (!x.to || !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(x.to)) return [{ json: { ...x, skip: true, error: 'invalid recipient' } }];\nreturn [{ json: { ...x, skip: false } }];"
+      },
+      "id": "553a1ba3-b5d7-5260-bb12-7e4702d132d5",
+      "name": "Validate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e109fcf3-1efb-5428-bb99-16f37afbd5f1",
+              "leftValue": "={{ !$json.skip }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6352d45f-dbe7-5211-863f-8e407598389e",
+      "name": "Valid recipient?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "Clinic Notifications <CHANGE_ME_FROM@example.com>",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f31b0bb4-7ce1-56a2-a255-4445fcda3234",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        -100
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "cbSmtp",
+          "name": "Clinic SMTP"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "const inp = $('Validate').first().json;\nconst res = $input.first().json;\nconst error = res.error ? (res.error.message || String(res.error)) : (inp.skip ? inp.error : null);\nreturn [{ json: { ok: !error, error, to: inp.to, kind: inp.kind || 'other', appointmentId: inp.appointmentId || null, meta: inp.meta || null } }];"
+      },
+      "id": "63d6a196-01af-5f5c-bb7b-71a0740e9975",
+      "name": "Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT app.api_log_notification($1::jsonb) AS r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ appointmentId: $json.appointmentId, kind: $json.kind, recipient: $json.to, ok: $json.ok, error: $json.error }) ] }}"
+        }
+      },
+      "id": "33c6a253-2cd1-5ef4-a1e3-cc0662f1c73b",
+      "name": "DB: log notification",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1100,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $('Result').first().json;\nreturn [{ json: { ok: r.ok, error: r.error, meta: r.meta } }];"
+      },
+      "id": "d4354ec7-94ba-5a06-ac4e-ee84d766627b",
+      "name": "Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Validate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate": {
+      "main": [
+        [
+          {
+            "node": "Valid recipient?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid recipient?": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email": {
+      "main": [
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result": {
+      "main": [
+        [
+          {
+            "node": "DB: log notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB: log notification": {
+      "main": [
+        [
+          {
+            "node": "Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true,
+    "errorWorkflow": "cbWf24ErrorHandler"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "a27cccdf-c96f-5edf-afa0-3536d1e82e32",
+  "description": "Sends one HTML e-mail via SMTP and logs the result."
+}

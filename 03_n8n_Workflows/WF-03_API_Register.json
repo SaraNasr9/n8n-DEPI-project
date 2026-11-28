@@ -1,0 +1,230 @@
+{
+  "id": "cbWf03Register",
+  "name": "WF-03 API Register",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF-03 API Register\n`POST /webhook/v1/auth/register`\nOn success sets the HttpOnly session cookie `cb_sid`. The raw token is never returned in JSON.\nPublic registration always creates a **patient** (role in body is ignored).",
+        "height": 190,
+        "width": 520
+      },
+      "id": "73cf1522-8c8b-53a6-9624-d716000b7371",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "v1/auth/register",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "01fc8f50-e6bd-554d-bfe3-8eb2f0f406bb",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "35c29d90-13f8-5793-a7be-e500405c9e65"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normalise the HTTP request. Authorization is NOT decided here (SUB-01 does it).\nconst req = $input.first().json;\nconst h = req.headers || {};\n// session token comes ONLY from the HttpOnly cookie, never from the JSON body\nconst m = /(?:^|;\\s*)cb_sid=([a-f0-9]{64})/.exec(h.cookie || '');\nconst body = (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};\nif (JSON.stringify(body).length > 20000) throw new Error('Request body too large');\nreturn [{ json: { token: m ? m[1] : '', origin: h.origin || '', requiredRole: 'any', body, query: req.query || {} } }];"
+      },
+      "id": "ab95fdea-4c54-567c-ab85-8b28eb31023d",
+      "name": "Prepare Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT app.api_register($1::jsonb) AS r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ ...$json.body, origin: $json.origin }) ] }}"
+        }
+      },
+      "id": "f8e27572-b651-5408-af73-4320a51534e3",
+      "name": "DB: api_register",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b58a48e5-9557-5179-aaaf-4883437f7832",
+              "leftValue": "={{ $json.r.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8ecf3b2f-f14d-5f5c-a056-10cf02f2150d",
+      "name": "Success?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: $json.r.ok, data: $json.r.ok ? { user: $json.r.data.user } : null, error: $json.r.ok ? null : { code: $json.r.code, message: $json.r.message }, meta: { code: $json.r.code } }) }}",
+        "options": {
+          "responseCode": "={{ $json.r.http }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "Set-Cookie",
+                "value": "={{ 'cb_sid=' + $json.r.data.token + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800' }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "a52c18a9-d230-595b-ae40-5a3868ee714a",
+      "name": "Respond + Set-Cookie",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        900,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: $json.r.ok, data: $json.r.ok ? { user: $json.r.data.user } : null, error: $json.r.ok ? null : { code: $json.r.code, message: $json.r.message }, meta: { code: $json.r.code } }) }}",
+        "options": {
+          "responseCode": "={{ $json.r.http }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "ded2f2c3-1f43-56c8-a790-929c5f470ea9",
+      "name": "Respond Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        900,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Request": {
+      "main": [
+        [
+          {
+            "node": "DB: api_register",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB: api_register": {
+      "main": [
+        [
+          {
+            "node": "Success?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Success?": {
+      "main": [
+        [
+          {
+            "node": "Respond + Set-Cookie",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true,
+    "errorWorkflow": "cbWf24ErrorHandler"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "90a8c7a4-53d7-53ce-bd21-48990744fdb9",
+  "description": "API Register"
+}

@@ -1,0 +1,241 @@
+{
+  "id": "cbWf06Me",
+  "name": "WF-06 API Me (profile + appointments)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF-06 API Me (profile + appointments)\nBody `{op:'get'}` returns profile + own appointments; `{op:'update', fullName, phone}` updates profile.\nuserId always comes from the session.\n\n**Endpoint:** `POST /webhook/v1/me`\n**Access:** any session (cookie `cb_sid`)",
+        "height": 200,
+        "width": 520
+      },
+      "id": "c37dd7ef-62c5-552f-8733-b43f6d38a775",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "v1/me",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "be46e925-be7e-5cc3-83c5-bde29f0dba82",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "c6dfe8a2-8a88-55b4-98ba-aa09f5b3ad3f"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normalise the HTTP request. Authorization is NOT decided here (SUB-01 does it).\nconst req = $input.first().json;\nconst h = req.headers || {};\n// session token comes ONLY from the HttpOnly cookie, never from the JSON body\nconst m = /(?:^|;\\s*)cb_sid=([a-f0-9]{64})/.exec(h.cookie || '');\nconst body = (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};\nif (JSON.stringify(body).length > 20000) throw new Error('Request body too large');\nreturn [{ json: { token: m ? m[1] : '', origin: h.origin || '', requiredRole: 'any', body, query: req.query || {} } }];"
+      },
+      "id": "df612eaa-0765-537e-8c51-826bf4d4fa63",
+      "name": "Prepare Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "cbSub01Authorize",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "9fb3a347-4736-5aca-802f-dd3d19f139cb",
+      "name": "Authorize (SUB-01)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ca217218-509b-565d-a70a-b8db7632f4c1",
+              "leftValue": "={{ $json.r.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ac3069ab-333d-5216-be04-36cec66bff26",
+      "name": "Authorized?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT app.api_me($1::jsonb) AS r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ ...$('Prepare Request').first().json.body, userId: $json.r.data.userId }) ] }}"
+        }
+      },
+      "id": "b7b9506e-f2d8-5b86-9b34-acbf8d5718eb",
+      "name": "DB: api_me",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        880,
+        -100
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: $json.r.ok, data: $json.r.data ?? null, error: $json.r.ok ? null : { code: $json.r.code, message: $json.r.message }, meta: { code: $json.r.code, message: $json.r.message } }) }}",
+        "options": {
+          "responseCode": "={{ $json.r.http }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "30af099f-7eac-5e1d-b7f5-b5254da004c3",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1100,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Request": {
+      "main": [
+        [
+          {
+            "node": "Authorize (SUB-01)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authorize (SUB-01)": {
+      "main": [
+        [
+          {
+            "node": "Authorized?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authorized?": {
+      "main": [
+        [
+          {
+            "node": "DB: api_me",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB: api_me": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true,
+    "errorWorkflow": "cbWf24ErrorHandler"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "0660d65f-db88-5cf6-b94a-e80541d59534",
+  "description": "Profile and appointments."
+}

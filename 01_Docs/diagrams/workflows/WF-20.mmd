@@ -1,0 +1,9 @@
+flowchart LR
+  n0(["Run Now (manual / CLI)"])
+  n1(["Schedule"])
+  n2[("DB: api_outbox_claim")]
+  n3[["Sync Each Event (SUB-04)"]]
+  n1 --> n2
+  n0 --> n2
+  n2 --> n3
+  classDef db fill:#e3f2f1,stroke:#0f6e6e

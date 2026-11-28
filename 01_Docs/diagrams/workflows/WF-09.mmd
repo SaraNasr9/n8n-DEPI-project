@@ -1,0 +1,9 @@
+flowchart LR
+  n0(["Webhook"])
+  n1["Prepare Request"]
+  n2[("DB: api_token_action")]
+  n3["Respond"]
+  n0 --> n1
+  n1 --> n2
+  n2 --> n3
+  classDef db fill:#e3f2f1,stroke:#0f6e6e

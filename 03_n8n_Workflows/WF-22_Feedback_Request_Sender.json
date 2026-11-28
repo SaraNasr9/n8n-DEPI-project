@@ -1,0 +1,180 @@
+{
+  "id": "cbWf22FeedbackSender",
+  "name": "WF-22 Feedback Request Sender",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF-22 Post-visit feedback\nEvery 15 minutes: appointments marked *completed* by staff, after the clinic delay, get one e-mail with a single-use feedback link.",
+        "height": 160,
+        "width": 520
+      },
+      "id": "42bf0deb-0f7e-5bdc-9470-08a5086d0a80",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "99ffd230-ddc2-5c70-ac63-1edb67aa0549",
+      "name": "Run Now (manual / CLI)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "4470962f-ad77-5c75-8b69-f96e1b07eaac",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT x AS r FROM app.api_feedback_claim($1::jsonb) x",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ limit: 20 }) ] }}"
+        }
+      },
+      "id": "39fec7c7-f98c-5d61-a41f-82316a67fc2d",
+      "name": "DB: api_feedback_claim",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(i => {\n  const x = i.json.r; const a = x.appointment;\n  return { json: { to: x.patientEmail, kind: 'feedback_request', appointmentId: a.id,\n    subject: `${x.clinicName}: How was your visit?`,\n    html: `<p>Dear ${x.patientName},</p><p>Thank you for visiting us (${a.serviceName} with ${a.doctorName}).</p>\n      <p>Please rate your visit - it takes 30 seconds:</p>\n      <p><a href=\"${x.feedbackUrl}\" style=\"background:#1f6feb;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none\">Give feedback</a></p>\n      <p style=\"color:#777;font-size:12px\">The link works once and expires in 14 days.</p>` } };\n});"
+      },
+      "id": "3887f0f5-44c2-5bde-bb1e-7ffdd7ed6057",
+      "name": "Build Feedback E-mail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "cbSub02SendEmail",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b7f62e11-50d2-5564-aa7a-0f6d409675f3",
+      "name": "Send (SUB-02)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "DB: api_feedback_claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Now (manual / CLI)": {
+      "main": [
+        [
+          {
+            "node": "DB: api_feedback_claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB: api_feedback_claim": {
+      "main": [
+        [
+          {
+            "node": "Build Feedback E-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Feedback E-mail": {
+      "main": [
+        [
+          {
+            "node": "Send (SUB-02)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true,
+    "errorWorkflow": "cbWf24ErrorHandler"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "01c06291-0877-54a1-8c6b-e29bd8f0b714",
+  "description": "Sends post-visit feedback requests."
+}

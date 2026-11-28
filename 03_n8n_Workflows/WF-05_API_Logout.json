@@ -1,0 +1,153 @@
+{
+  "id": "cbWf05Logout",
+  "name": "WF-05 API Logout",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF-05 Logout\n`POST /webhook/v1/auth/logout`\nRevokes the server-side session and clears the cookie.",
+        "height": 150,
+        "width": 420
+      },
+      "id": "1b5f1d0e-cb63-5b51-93d0-a9a0c4bcd370",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "v1/auth/logout",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "5bfa3d3a-206d-5002-bac4-edd60a83fe65",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "f142ca2f-971a-56b0-9de4-cc88e3ec4caa"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normalise the HTTP request. Authorization is NOT decided here (SUB-01 does it).\nconst req = $input.first().json;\nconst h = req.headers || {};\n// session token comes ONLY from the HttpOnly cookie, never from the JSON body\nconst m = /(?:^|;\\s*)cb_sid=([a-f0-9]{64})/.exec(h.cookie || '');\nconst body = (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};\nif (JSON.stringify(body).length > 20000) throw new Error('Request body too large');\nreturn [{ json: { token: m ? m[1] : '', origin: h.origin || '', requiredRole: 'any', body, query: req.query || {} } }];"
+      },
+      "id": "18a0be45-fa5b-55f2-aba7-4f818fe7f7af",
+      "name": "Prepare Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT app.api_logout($1::jsonb) AS r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ token: $json.token }) ] }}"
+        }
+      },
+      "id": "1c27416c-c865-5c43-aa35-cbd62d47ab16",
+      "name": "DB: api_logout",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: $json.r.ok, data: $json.r.data ?? null, error: $json.r.ok ? null : { code: $json.r.code, message: $json.r.message }, meta: { code: $json.r.code, message: $json.r.message } }) }}",
+        "options": {
+          "responseCode": "={{ $json.r.http }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "Set-Cookie",
+                "value": "cb_sid=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
+              }
+            ]
+          }
+        }
+      },
+      "id": "762af53c-1d80-5ebc-afa6-1bdc14252819",
+      "name": "Respond + Clear Cookie",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        660,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Request": {
+      "main": [
+        [
+          {
+            "node": "DB: api_logout",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB: api_logout": {
+      "main": [
+        [
+          {
+            "node": "Respond + Clear Cookie",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true,
+    "errorWorkflow": "cbWf24ErrorHandler"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "3296ace6-9b77-57b4-a6f0-96d5a5cb981d",
+  "description": "Logout."
+}

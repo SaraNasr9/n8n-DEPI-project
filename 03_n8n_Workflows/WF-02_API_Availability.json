@@ -1,0 +1,166 @@
+{
+  "id": "cbWf02Availability",
+  "name": "WF-02 API Availability",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF-02 Availability\n`GET /webhook/v1/public/availability?serviceId=..&doctorId=..&date=YYYY-MM-DD`\nNo login. Calls SUB-03.",
+        "height": 160,
+        "width": 460
+      },
+      "id": "e9360afa-a36d-5cb5-8a6a-fb46f2e87a76",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "v1/public/availability",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "0113919b-f875-5d73-8dae-7f5128f495cb",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "223d52a7-92b1-52de-af10-14d4b672e5e4"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "cbSub03Availability",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "serviceId": "={{ $json.query.serviceId || '' }}",
+            "doctorId": "={{ $json.query.doctorId || '' }}",
+            "date": "={{ $json.query.date || '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "serviceId",
+              "displayName": "serviceId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "doctorId",
+              "displayName": "doctorId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "16fdc225-2265-5e51-bb49-3ff349ad9c4b",
+      "name": "Availability (SUB-03)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: $json.r.ok, data: $json.r.data ?? null, error: $json.r.ok ? null : { code: $json.r.code, message: $json.r.message }, meta: { code: $json.r.code, message: $json.r.message } }) }}",
+        "options": {
+          "responseCode": "={{ $json.r.http }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "1dd790b0-8a8e-5829-ac9f-1af95688e864",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Availability (SUB-03)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Availability (SUB-03)": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true,
+    "errorWorkflow": "cbWf24ErrorHandler"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "129a6aef-cff2-58cc-b31f-f176a52cb71a",
+  "description": "Public availability lookup."
+}

@@ -1,0 +1,14 @@
+flowchart LR
+  n0(["Webhook"])
+  n1["Prepare Request"]
+  n2[["Authorize (SUB-01)"]]
+  n3{"Authorized?"}
+  n4[("DB: api_appointment_action")]
+  n5["Respond"]
+  n0 --> n1
+  n1 --> n2
+  n2 --> n3
+  n3 -->|true| n4
+  n3 -->|false| n5
+  n4 --> n5
+  classDef db fill:#e3f2f1,stroke:#0f6e6e

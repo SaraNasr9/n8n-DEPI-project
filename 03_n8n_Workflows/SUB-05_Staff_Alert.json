@@ -1,0 +1,189 @@
+{
+  "id": "cbSub05StaffAlert",
+  "name": "SUB-05 Staff Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## SUB-05 Staff Alert / Handover\nCreates a staff task (urgent message or human handover) and e-mails the staff inbox.\nInputs: `kind` (urgent_message | handover), `details`, `chatSessionId`, `userId`.\nUsed by WF-10 (deterministic urgent check) and by the AI tool `request_staff_handover`.",
+        "height": 200,
+        "width": 560
+      },
+      "id": "e7d45d73-d562-5de7-b282-f673350845e9",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "kind"
+            },
+            {
+              "name": "details"
+            },
+            {
+              "name": "chatSessionId"
+            },
+            {
+              "name": "userId"
+            }
+          ]
+        }
+      },
+      "id": "bf288d1c-dc15-5b94-939e-3b7fced7ed68",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT app.api_staff_task_create($1::jsonb) AS r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ kind: $json.kind, details: $json.details, chatSessionId: $json.chatSessionId, userId: $json.userId || null }) ] }}"
+        }
+      },
+      "id": "7364766e-34a7-5d1d-a3d5-ac62b16414e8",
+      "name": "DB: api_staff_task_create",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json.r.data;\nconst kind = $('Start').first().json.kind;\nconst urgent = kind === 'urgent_message';\nreturn [{ json: { to: d.staffEmail, kind: urgent ? 'staff_urgent' : 'staff_handover',\n  subject: (urgent ? '[URGENT] Patient message needs immediate attention' : '[Handover] Patient asked for a staff member') + ` (task #${d.taskId})`,\n  html: `<p><b>${urgent ? 'URGENT message detected by the chat assistant.' : 'A chat user asked for a human.'}</b></p>\n         <p>Task #${d.taskId}. Open the admin dashboard: <a href=\"${d.adminUrl}\">${d.adminUrl}</a></p>\n         <p>Message / reason:</p><blockquote>${String($('Start').first().json.details || '').replace(/</g,'&lt;').slice(0, 800)}</blockquote>`,\n  meta: { taskId: d.taskId, emergencyMessage: d.emergencyMessage, emergencyNumber: d.emergencyNumber } } }];"
+      },
+      "id": "baa52ee0-8454-59a2-8532-728477acc32a",
+      "name": "Build Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "cbSub02SendEmail",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "d8a78ca4-b229-5450-b985-44211b2d1695",
+      "name": "Send Alert (SUB-02)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        680,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $('Build Alert').first().json;\nreturn [{ json: { taskId: b.meta.taskId, alertSent: $input.first().json.ok, emergencyMessage: b.meta.emergencyMessage,\n  message: 'A clinic staff member has been notified and will contact the patient.' } }];"
+      },
+      "id": "cc6ae5ab-7676-5a80-a102-d093d54a65e4",
+      "name": "Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "DB: api_staff_task_create",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB: api_staff_task_create": {
+      "main": [
+        [
+          {
+            "node": "Build Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Alert (SUB-02)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Alert (SUB-02)": {
+      "main": [
+        [
+          {
+            "node": "Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true,
+    "errorWorkflow": "cbWf24ErrorHandler"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "9929872f-24c1-5ff5-8b50-de868a585e87",
+  "description": "Creates staff task and e-mails staff (urgent/handover)."
+}

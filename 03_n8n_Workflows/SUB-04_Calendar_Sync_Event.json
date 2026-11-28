@@ -1,0 +1,534 @@
+{
+  "id": "cbSub04CalendarSync",
+  "name": "SUB-04 Calendar Sync Event",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## SUB-04 Calendar Sync (one outbox event)\nCalled by WF-20 for each claimed event.\nThe Google event ID is derived from the appointment UUID, so a retry after a timeout can never create a duplicate (Google answers 409 = already exists = success).\nErrors use the node *error output* -> classified -> `api_outbox_complete` decides retry / dead-letter.\nThen e-mails the patient (confirmed / rescheduled / cancelled) and alerts staff on final failure.",
+        "height": 260,
+        "width": 640
+      },
+      "id": "cc502520-11ec-56eb-b6a9-d4d467f869a4",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "cbb1b876-dd7c-5a8a-aad2-8beb651c7a6f",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $input.first().json.r;   // row from app.api_outbox_claim\nconst op = e.eventType.split('.')[1];  // create | update | delete\n// Google Calendar custom event IDs allow characters a-v and 0-9 -> UUID hex without dashes is valid\nconst gEventId = e.appointmentId.replace(/-/g, '');\nreturn [{ json: { ...e, op, gEventId } }];"
+      },
+      "id": "ba4bab7c-b95a-5252-9e35-5103167341b3",
+      "name": "Plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "64ef5e5c-646b-5acf-9933-a01c01ecc9bd",
+                    "leftValue": "={{ $json.op }}",
+                    "rightValue": "create",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "create"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "39254588-5fe5-591a-8cf0-847a9ff269a9",
+                    "leftValue": "={{ $json.op }}",
+                    "rightValue": "update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "update"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e1e1b7e3-22f6-5787-b104-ec1e2755aabf",
+                    "leftValue": "={{ $json.op }}",
+                    "rightValue": "delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "delete"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b4617a18-75c7-5c97-811b-d4a2cec1fb9e",
+      "name": "Operation",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $('Plan').first().json.calendarId }}",
+          "mode": "id"
+        },
+        "start": "={{ $('Plan').first().json.start }}",
+        "end": "={{ $('Plan').first().json.end }}",
+        "useDefaultReminders": true,
+        "additionalFields": {
+          "id": "={{ $('Plan').first().json.gEventId }}",
+          "summary": "={{ $('Plan').first().json.summary }}",
+          "description": "={{ $('Plan').first().json.description }}"
+        }
+      },
+      "id": "7e7ae0da-6240-526d-9c8b-76f3026826c2",
+      "name": "Create Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        700,
+        -200
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "cbGoogleCal",
+          "name": "Clinic Google Calendar"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $('Plan').first().json.calendarId }}",
+          "mode": "id"
+        },
+        "eventId": "={{ $('Plan').first().json.gEventId }}",
+        "modifyTarget": "instance",
+        "useDefaultReminders": true,
+        "updateFields": {
+          "start": "={{ $('Plan').first().json.start }}",
+          "end": "={{ $('Plan').first().json.end }}",
+          "summary": "={{ $('Plan').first().json.summary }}",
+          "description": "={{ $('Plan').first().json.description }}"
+        }
+      },
+      "id": "b9f17a90-3d59-516a-9e3e-ea6597a8d22c",
+      "name": "Update Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        700,
+        0
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "cbGoogleCal",
+          "name": "Clinic Google Calendar"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $('Plan').first().json.calendarId }}",
+          "mode": "id"
+        },
+        "eventId": "={{ $('Plan').first().json.gEventId }}",
+        "options": {}
+      },
+      "id": "685c094a-6f70-5374-ad09-2d4ee2c03aff",
+      "name": "Delete Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        700,
+        200
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "cbGoogleCal",
+          "name": "Clinic Google Calendar"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { ok: true } }];"
+      },
+      "id": "f5aca618-163e-506f-add4-e2a475f01c64",
+      "name": "Success",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Decide what a Google error means. Expected outcomes are treated as success.\nconst plan = $('Plan').first().json;\nconst err = $input.first().json.error || {};\nconst msg = String(err.message || err.description || JSON.stringify(err)).slice(0, 400);\nconst m = /\\b([45]\\d\\d)\\b/.exec(String(err.httpCode || '') + ' ' + msg);\nconst status = m ? Number(m[1]) : 0;\nif (plan.op === 'create' && status === 409) return [{ json: { ok: true, note: 'event already existed (idempotent retry)' } }];\nif (plan.op === 'delete' && (status === 404 || status === 410)) return [{ json: { ok: true, note: 'event already deleted' } }];\nif (plan.op === 'update' && (status === 404 || status === 410)) return [{ json: { ok: false, fallbackCreate: true, error: msg } }];\n// 4xx except 408/429 will not succeed on retry (bad credentials, invalid calendar...)\nconst permanent = status >= 400 && status < 500 && status !== 408 && status !== 429 && status !== 401;\nreturn [{ json: { ok: false, permanent, error: `HTTP ${status || '?'}: ${msg}` } }];"
+      },
+      "id": "4fcf44d4-2f9f-5de6-bcf7-0d1bf7f94a8c",
+      "name": "Classify Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d99ab4dd-c007-5bcb-a64c-5275e4bcc94f",
+              "leftValue": "={{ $json.fallbackCreate === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "19122dc0-0b04-51fd-9a6a-62a048ffa69e",
+      "name": "Update target missing?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1180,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT app.api_outbox_complete($1::jsonb) AS r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ eventId: $('Plan').first().json.eventId, ok: $json.ok, calendarEventId: $('Plan').first().json.gEventId, error: $json.error || null, permanent: $json.permanent || false }) ] }}"
+        }
+      },
+      "id": "e465ecc3-0524-5e70-a353-982299ee1c90",
+      "name": "DB: api_outbox_complete",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1420,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json.r.data || {};\nconst a = d.appointment || {};\nconst out = [];\nconst tpl = {\n  confirmed:   ['Appointment confirmed', 'Your appointment is <b>confirmed</b>.'],\n  rescheduled: ['Appointment moved', 'Your appointment was <b>moved</b>. New time below.'],\n  cancelled:   ['Appointment cancelled', 'Your appointment was <b>cancelled</b>.'],\n};\nif (d.notify && tpl[d.notify]) {\n  const [subject, line] = tpl[d.notify];\n  out.push({ json: { to: d.patientEmail, kind: 'appointment_' + d.notify, appointmentId: a.id,\n    subject: `${d.clinicName}: ${subject} - ${a.startsLocal}`,\n    html: `<p>Dear ${d.patientName},</p><p>${line}</p>\n      <table cellpadding=\"4\"><tr><td><b>Service</b></td><td>${a.serviceName}</td></tr>\n      <tr><td><b>Doctor</b></td><td>${a.doctorName}</td></tr><tr><td><b>Time</b></td><td>${a.startsLocal}</td></tr>\n      ${d.notify !== 'cancelled' ? `<tr><td><b>Preparation</b></td><td>${a.preparation || '-'}</td></tr>` : ''}</table>\n      <p>Manage your appointments: <a href=\"${d.portalUrl}\">${d.portalUrl}</a><br>Clinic phone: ${d.clinicPhone}</p>\n      <p style=\"color:#777;font-size:12px\">This assistant does not give medical advice. In an emergency call the emergency number.</p>` } });\n}\nif (d.staffAlert) {\n  out.push({ json: { to: d.staffEmail, kind: 'staff_calendar_failure', appointmentId: a.id,\n    subject: `[ACTION] Calendar sync failed - ${a.serviceName} ${a.startsLocal}`,\n    html: `<p>Google Calendar synchronisation failed permanently for appointment <code>${a.id}</code> (${a.serviceName}, ${a.doctorName}, ${a.startsLocal}).</p><p>Status in the database: <b>${a.status}</b>. Please check the admin dashboard (open tasks).</p>` } });\n}\nreturn out;"
+      },
+      "id": "32c2c1df-5b0a-56c6-a16d-6b6f40a89eee",
+      "name": "Build E-mails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1640,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "cbSub02SendEmail",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "680742c0-7517-5447-9a86-0ec2b4a7ff4f",
+      "name": "Send E-mails (SUB-02)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1860,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan": {
+      "main": [
+        [
+          {
+            "node": "Operation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Operation": {
+      "main": [
+        [
+          {
+            "node": "Create Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delete Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Event": {
+      "main": [
+        [
+          {
+            "node": "Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Event": {
+      "main": [
+        [
+          {
+            "node": "Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Event": {
+      "main": [
+        [
+          {
+            "node": "Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Error": {
+      "main": [
+        [
+          {
+            "node": "Update target missing?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update target missing?": {
+      "main": [
+        [
+          {
+            "node": "Create Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DB: api_outbox_complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Success": {
+      "main": [
+        [
+          {
+            "node": "DB: api_outbox_complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB: api_outbox_complete": {
+      "main": [
+        [
+          {
+            "node": "Build E-mails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build E-mails": {
+      "main": [
+        [
+          {
+            "node": "Send E-mails (SUB-02)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true,
+    "errorWorkflow": "cbWf24ErrorHandler"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "a5c0f7c8-4ef7-5fc7-9d67-d249dfc1f91a",
+  "description": "Applies one outbox event to Google Calendar idempotently."
+}

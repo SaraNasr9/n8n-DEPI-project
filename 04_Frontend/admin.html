@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>لوحة التحكم الإدارية — عيادة الرعاية المتكاملة</title>
+
+  <!-- Google Fonts: Mandatory Cairo & Material Symbols -->
+  <link href="https://fonts.googleapis.com" rel="preconnect" />
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#0F766E",
+            "primary-hover": "#0B5E58",
+            "secondary": "#0D9488",
+            "medical-blue": "#1E40AF",
+            "soft-blue": "#DBEAFE",
+            "soft-mint": "#F0FDFA",
+            "main-bg": "#F8FAFC",
+            "surface": "#FFFFFF",
+            "rail-bg": "#F1F5F9",
+            "main-text": "#102A43",
+            "secondary-text": "#64748B",
+            "border-subtle": "#E2E8F0",
+            "success": "#15803D",
+            "success-soft": "#DCFCE7",
+            "warning": "#B45309",
+            "warning-soft": "#FEF3C7",
+            "error": "#B91C1C",
+            "error-soft": "#FEE2E2",
+            "slate-teal": "#133238",
+            "slate-teal-mid": "#184047",
+            "slate-teal-deep": "#0F292E",
+            "sidebar-accent": "#A8E1D9",
+            "sidebar-muted": "#B8D0D1"
+          },
+          fontFamily: {
+            "sans": ["Cairo", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/admin.css">
+</head>
+
+<body class="bg-main-bg text-main-text antialiased min-h-screen overflow-x-hidden selection:bg-sidebar-accent selection:text-slate-teal">
+
+  <!-- ==================== TOAST NOTIFICATIONS CONTAINER ==================== -->
+  <div id="toast-container" class="fixed top-4 left-4 z-[110] flex flex-col gap-2 max-w-sm w-full pointer-events-none" aria-live="polite"></div>
+
+  <!-- ==================== UNAUTHORIZED / SESSION EXPIRED ACCESS GUARD (HTTP 401 / 403) ==================== -->
+  <div id="access-guard-screen" class="hidden fixed inset-0 z-[120] bg-main-bg/95 backdrop-blur-md flex items-center justify-center p-5" role="alertdialog" aria-modal="true" aria-labelledby="guard-title">
+    <div class="w-full max-w-md rounded-2xl bg-surface border border-border-subtle shadow-xl p-7 sm:p-8 text-center flex flex-col items-center gap-4 animate-fade-up">
+      <div id="guard-icon-wrap" class="w-14 h-14 rounded-2xl bg-error-soft text-error flex items-center justify-center">
+        <span id="guard-icon" class="material-symbols-outlined text-3xl">gpp_bad</span>
+      </div>
+      <h1 id="guard-title" class="text-xl font-extrabold text-main-text">غير مصرح بالوصول إلى لوحة الإدارة</h1>
+      <p id="guard-desc" class="text-sm text-secondary-text leading-relaxed">
+        هذه الصفحة مخصصة لموظفي العيادة المصرح لهم فقط. يرجى تسجيل الدخول بحساب موظف معتمد للمتابعة.
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2 w-full">
+        <a id="guard-primary-cta" href="auth.html" class="flex-1 min-w-[150px] min-h-[44px] px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors">
+          <span class="material-symbols-outlined text-lg">login</span>
+          <span id="guard-primary-label">تسجيل الدخول</span>
+        </a>
+        <a href="index.html" class="min-h-[44px] px-4 py-2.5 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text text-sm font-bold flex items-center justify-center transition-colors">
+          الموقع الرئيسي
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MOBILE / TABLET DRAWER BACKDROP ==================== -->
+  <div id="sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-main-text/45 backdrop-blur-[2px] lg:hidden transition-opacity" aria-hidden="true"></div>
+
+  <!-- ==================== APPLICATION SHELL ==================== -->
+  <div id="admin-app-shell" class="min-h-screen flex flex-col">
+
+    <!-- ==================== PERSISTENT CALM SLATE-TEAL SIDEBAR (RTL) ==================== -->
+    <aside
+      id="admin-sidebar"
+      aria-label="القائمة الإدارية الرئيسية"
+      class="admin-sidebar fixed top-0 bottom-0 right-0 z-50 bg-gradient-to-b from-slate-teal via-slate-teal-mid to-slate-teal-deep text-slate-50 border-l border-white/10 shadow-[0_0_40px_rgba(15,41,46,0.22)] flex flex-col justify-between translate-x-full lg:translate-x-0"
+    >
+      <!-- Sidebar Top: Clinic Brand & "لوحة الإدارة" -->
+      <div class="flex flex-col flex-1 min-h-0">
+        <div class="sidebar-brand-row h-16 px-4 border-b border-white/10 flex items-center justify-between gap-2.5 shrink-0">
+          <a href="#dashboard" class="flex items-center gap-3 min-w-0 rounded-xl focus-visible:outline-sidebar-accent">
+            <div class="w-10 h-10 rounded-xl bg-sidebar-accent/15 border border-sidebar-accent/30 text-sidebar-accent flex items-center justify-center overflow-hidden shrink-0">
+              <span class="material-symbols-outlined text-2xl text-sidebar-accent">local_hospital</span>
+            </div>
+            <div class="sidebar-brand-text flex flex-col min-w-0">
+              <span class="text-sm font-extrabold text-white leading-tight truncate">عيادة الرعاية المتكاملة</span>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sidebar-accent mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-sidebar-accent animate-pulse"></span>
+                لوحة الإدارة
+              </span>
+            </div>
+          </a>
+
+          <!-- Close button on Mobile Drawer -->
+          <button id="close-mobile-sidebar" type="button" aria-label="إغلاق القائمة" class="lg:hidden w-9 h-9 rounded-xl hover:bg-white/10 text-sidebar-muted hover:text-white flex items-center justify-center transition-colors shrink-0">
+            <span class="material-symbols-outlined text-xl">close</span>
+          </button>
+        </div>
+
+        <!-- Main Navigation (The 5 Core Tabs) -->
+        <nav aria-label="أقسام الإدارة" class="sidebar-scroll flex-1 overflow-y-auto px-3 py-5 flex flex-col gap-1.5">
+          <!-- 01 — لوحة التحكم -->
+          <a
+            href="#dashboard"
+            data-tab="dashboard"
+            title="لوحة التحكم"
+            class="sidebar-nav-link active relative flex items-center gap-3 px-3.5 py-3 rounded-xl bg-white/[0.11] text-white font-bold shadow-xs transition-all"
+          >
+            <span aria-hidden="true" class="active-indicator absolute right-0 top-2.5 bottom-2.5 w-1 rounded-l-full bg-sidebar-accent"></span>
+            <span class="material-symbols-outlined text-[22px] text-sidebar-accent shrink-0" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+            <span class="sidebar-label text-sm truncate">لوحة التحكم</span>
+          </a>
+
+          <!-- 02 — المواعيد -->
+          <a
+            href="#appointments"
+            data-tab="appointments"
+            title="المواعيد"
+            class="sidebar-nav-link relative flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span aria-hidden="true" class="active-indicator hidden absolute right-0 top-2.5 bottom-2.5 w-1 rounded-l-full bg-sidebar-accent"></span>
+            <span class="material-symbols-outlined text-[22px] shrink-0">calendar_month</span>
+            <span class="sidebar-label text-sm truncate">المواعيد</span>
+          </a>
+
+          <!-- 03 — مهام الموظفين -->
+          <a
+            href="#tasks"
+            data-tab="tasks"
+            title="مهام الموظفين"
+            class="sidebar-nav-link relative flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span aria-hidden="true" class="active-indicator hidden absolute right-0 top-2.5 bottom-2.5 w-1 rounded-l-full bg-sidebar-accent"></span>
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[22px] shrink-0">assignment</span>
+              <span class="sidebar-label text-sm truncate">مهام الموظفين</span>
+            </div>
+            <!-- Shown ONLY when real unresolved task count > 0 -->
+            <span id="sidebar-tasks-badge" class="sidebar-badge hidden px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/35 text-amber-200 text-[11px] font-extrabold tabular-nums">0</span>
+          </a>
+
+          <!-- 04 — تقييمات المرضى -->
+          <a
+            href="#feedback"
+            data-tab="feedback"
+            title="تقييمات المرضى"
+            class="sidebar-nav-link relative flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span aria-hidden="true" class="active-indicator hidden absolute right-0 top-2.5 bottom-2.5 w-1 rounded-l-full bg-sidebar-accent"></span>
+            <span class="material-symbols-outlined text-[22px] shrink-0">reviews</span>
+            <span class="sidebar-label text-sm truncate">تقييمات المرضى</span>
+          </a>
+
+          <!-- 05 — إدارة العيادة -->
+          <a
+            href="#catalog"
+            data-tab="catalog"
+            title="إدارة العيادة"
+            class="sidebar-nav-link relative flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span aria-hidden="true" class="active-indicator hidden absolute right-0 top-2.5 bottom-2.5 w-1 rounded-l-full bg-sidebar-accent"></span>
+            <span class="material-symbols-outlined text-[22px] shrink-0">stethoscope</span>
+            <span class="sidebar-label text-sm truncate">إدارة العيادة</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer: Staff Profile & Actions -->
+      <div class="p-3 border-t border-white/10 bg-slate-teal-deep/60 flex flex-col gap-2 shrink-0">
+        <div class="sidebar-footer-card flex items-center gap-3 px-2.5 py-2 rounded-xl bg-white/[0.05] border border-white/8">
+          <div id="sidebar-staff-avatar" class="w-9 h-9 rounded-full bg-sidebar-accent/20 border border-sidebar-accent/35 text-sidebar-accent text-xs font-extrabold flex items-center justify-center shrink-0">
+            م إ
+          </div>
+          <div class="sidebar-footer-meta flex flex-col min-w-0">
+            <span id="sidebar-staff-name" class="text-xs font-bold text-white truncate">موظف الإدارة</span>
+            <span id="sidebar-staff-role" class="text-[11px] text-sidebar-muted truncate">فريق إدارة العيادة</span>
+          </div>
+        </div>
+
+        <div class="sidebar-footer-nav flex flex-col gap-1">
+          <a
+            href="index.html"
+            title="الموقع الرئيسي"
+            class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-sidebar-muted hover:text-white hover:bg-white/[0.06] transition-colors"
+          >
+            <span class="material-symbols-outlined text-base">arrow_forward</span>
+            <span>العودة للموقع الرئيسي</span>
+          </a>
+          <button
+            type="button"
+            data-action="logout"
+            title="تسجيل الخروج"
+            class="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-rose-200 hover:text-white hover:bg-rose-500/20 transition-colors cursor-pointer"
+          >
+            <span class="material-symbols-outlined text-base">logout</span>
+            <span>تسجيل الخروج</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN WORKSPACE SHELL ==================== -->
+    <div class="admin-main-shell flex-1 flex flex-col min-w-0">
+
+      <!-- ==================== ADMINISTRATIVE TOPBAR ==================== -->
+      <header class="sticky top-0 z-30 h-16 bg-surface/92 backdrop-blur-md border-b border-border-subtle">
+        <div class="h-full max-w-[1450px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+
+          <!-- Right: Sidebar Controls + Breadcrumbs -->
+          <div class="flex items-center gap-3 min-w-0">
+            <!-- Mobile Drawer Button -->
+            <button
+              id="open-mobile-sidebar"
+              type="button"
+              aria-label="فتح القائمة الجانبية"
+              class="lg:hidden w-10 h-10 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              <span class="material-symbols-outlined text-xl">menu</span>
+            </button>
+
+            <!-- Desktop Sidebar Collapse/Expand Button -->
+            <button
+              id="toggle-desktop-sidebar"
+              type="button"
+              aria-label="طي أو توسيع القائمة الجانبية"
+              class="hidden lg:flex w-9 h-9 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-secondary-text hover:text-main-text items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              <span id="collapse-icon" class="material-symbols-outlined text-xl">dock_to_left</span>
+            </button>
+
+            <!-- Dynamic Breadcrumb -->
+            <nav aria-label="مسار الصفحة" class="flex items-center gap-1.5 text-xs sm:text-sm min-w-0">
+              <span id="breadcrumb-root" class="font-bold text-primary truncate cursor-pointer hover:underline">لوحة التحكم</span>
+              <span class="text-border-subtle font-bold">/</span>
+              <span id="breadcrumb-current" class="font-semibold text-secondary-text truncate">الرئيسية</span>
+            </nav>
+          </div>
+
+          <!-- Left: Clinic Date + Unresolved Tasks Indicator + Staff Dropdown -->
+          <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <!-- Dynamic Clinic-Local Date Pill -->
+            <div class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-main-bg border border-border-subtle text-xs font-semibold text-secondary-text tabular-nums">
+              <span class="material-symbols-outlined text-base text-primary">today</span>
+              <span id="topbar-date-label">—</span>
+            </div>
+
+            <!-- Real Unresolved Tasks Alert Pill -->
+            <a
+              id="topbar-tasks-indicator"
+              href="#tasks"
+              class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-warning-soft/80 border border-warning/20 text-warning hover:bg-warning-soft text-xs font-bold transition-colors"
+              title="مهام تحتاج متابعة"
+            >
+              <span class="material-symbols-outlined text-base">assignment_late</span>
+              <span id="topbar-tasks-count" class="tabular-nums">0</span>
+              <span class="hidden sm:inline">مهام مفتوحة</span>
+            </a>
+
+            <!-- Staff Profile Dropdown -->
+            <div class="relative" id="topbar-profile-wrap">
+              <button
+                id="topbar-profile-btn"
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded="false"
+                class="inline-flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-full border border-border-subtle bg-surface hover:bg-main-bg transition-colors cursor-pointer"
+              >
+                <span id="topbar-staff-avatar" class="w-8 h-8 rounded-full bg-slate-teal text-sidebar-accent text-xs font-extrabold flex items-center justify-center shrink-0">
+                  م إ
+                </span>
+                <div class="hidden sm:flex flex-col text-right leading-tight max-w-[130px]">
+                  <span id="topbar-staff-name" class="text-xs font-bold text-main-text truncate">موظف الإدارة</span>
+                  <span id="topbar-staff-role" class="text-[10px] font-medium text-secondary-text truncate">فريق إدارة العيادة</span>
+                </div>
+                <span id="topbar-profile-chevron" class="material-symbols-outlined text-lg text-secondary-text transition-transform">expand_more</span>
+              </button>
+
+              <div
+                id="topbar-profile-menu"
+                role="menu"
+                class="hidden absolute left-0 top-[calc(100%+8px)] w-56 rounded-2xl bg-surface border border-border-subtle shadow-[0_18px_38px_-14px_rgba(16,42,67,0.18)] p-2 z-50 animate-fade-up"
+              >
+                <div class="px-3 py-2 border-b border-border-subtle mb-1">
+                  <span id="menu-staff-name" class="block text-xs font-extrabold text-main-text truncate">موظف الإدارة</span>
+                  <span id="menu-staff-role" class="block text-[11px] text-secondary-text truncate mt-0.5">فريق إدارة العيادة</span>
+                </div>
+                <button
+                  type="button"
+                  data-action="refresh-active"
+                  role="menuitem"
+                  class="w-full text-right flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-main-text hover:bg-rail-bg transition-colors cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-lg text-primary">refresh</span>
+                  <span>تحديث البيانات الحالية</span>
+                </button>
+                <a
+                  href="index.html"
+                  role="menuitem"
+                  class="w-full text-right flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-main-text hover:bg-rail-bg transition-colors"
+                >
+                  <span class="material-symbols-outlined text-lg text-secondary-text">language</span>
+                  <span>الموقع العام للعيادة</span>
+                </a>
+                <div class="my-1 border-t border-border-subtle"></div>
+                <button
+                  type="button"
+                  data-action="logout"
+                  role="menuitem"
+                  class="w-full text-right flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-error hover:bg-error-soft/70 transition-colors cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-lg">logout</span>
+                  <span>تسجيل الخروج</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </header>
+
+      <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+      <main class="flex-1 w-full max-w-[1450px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 flex flex-col gap-7 lg:gap-8">
+
+        <!-- ==========================================================================
+             VIEW 01: DASHBOARD (لوحة التحكم — A01)
+             ========================================================================== -->
+        <div id="view-dashboard" class="admin-view flex flex-col gap-7 lg:gap-8">
+
+          <!-- Section Intro -->
+          <section class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-1">
+            <div class="flex flex-col gap-1.5">
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold text-primary">
+                <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+                <span>نظرة عامة على عمليات العيادة</span>
+              </span>
+              <h1 class="text-2xl sm:text-[1.95rem] font-extrabold text-main-text leading-tight">
+                مرحباً بك في لوحة إدارة العيادة
+              </h1>
+              <p class="text-sm sm:text-[0.95rem] text-secondary-text leading-relaxed max-w-2xl">
+                تابع المواعيد اليومية، مهام الفريق العاجلة، وتقييمات ورضا المرضى من مكان واحد.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface border border-border-subtle text-xs sm:text-sm font-semibold text-main-text tabular-nums">
+                <span class="material-symbols-outlined text-lg text-primary">calendar_today</span>
+                <span id="intro-date-label">اليوم: —</span>
+              </div>
+              <button
+                type="button"
+                data-action="refresh-dashboard"
+                class="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-lg">refresh</span>
+                <span>تحديث اللوحة</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Global Dashboard Alert -->
+          <div id="dashboard-global-alert" class="hidden rounded-2xl border border-error/25 bg-error-soft/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-up" role="alert">
+            <div class="flex items-start gap-3">
+              <span class="material-symbols-outlined text-error text-xl mt-0.5 shrink-0">error</span>
+              <div>
+                <p id="global-alert-title" class="text-sm font-extrabold text-error">تعذر تحميل بيانات لوحة التحكم</p>
+                <p id="global-alert-msg" class="text-xs text-main-text/80 mt-0.5">يرجى التحقق من الاتصال والمحاولة مرة أخرى.</p>
+              </div>
+            </div>
+            <button type="button" data-action="refresh-dashboard" class="self-start sm:self-center px-4 py-2 rounded-xl bg-surface border border-error/25 text-error hover:bg-error hover:text-white text-xs font-bold transition-colors cursor-pointer">
+              إعادة المحاولة
+            </button>
+          </div>
+
+          <!-- Operational KPIs: Unified Segmented Ribbon -->
+          <section aria-labelledby="sec-kpi-title" class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <h2 id="sec-kpi-title" class="text-base sm:text-lg font-bold text-main-text">مؤشرات الأداء التشغيلية</h2>
+              <span id="kpi-updated-meta" class="text-[11px] font-medium text-secondary-text tabular-nums"></span>
+            </div>
+
+            <!-- KPI Skeleton -->
+            <div id="kpi-skeleton" class="rounded-2xl bg-surface border border-border-subtle grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-border-subtle overflow-hidden">
+              <div class="p-5 animate-pulse flex flex-col gap-3">
+                <div class="w-24 h-3.5 rounded bg-rail-bg"></div>
+                <div class="w-16 h-8 rounded bg-rail-bg"></div>
+              </div>
+              <div class="p-5 animate-pulse flex flex-col gap-3">
+                <div class="w-28 h-3.5 rounded bg-rail-bg"></div>
+                <div class="w-16 h-8 rounded bg-rail-bg"></div>
+              </div>
+              <div class="p-5 animate-pulse flex flex-col gap-3">
+                <div class="w-28 h-3.5 rounded bg-rail-bg"></div>
+                <div class="w-16 h-8 rounded bg-rail-bg"></div>
+              </div>
+              <div class="p-5 animate-pulse flex flex-col gap-3">
+                <div class="w-24 h-3.5 rounded bg-rail-bg"></div>
+                <div class="w-16 h-8 rounded bg-rail-bg"></div>
+              </div>
+            </div>
+
+            <!-- KPI Populated Unified Ribbon -->
+            <div id="kpi-ribbon" class="hidden rounded-2xl bg-surface border border-border-subtle shadow-[0_2px_10px_rgba(16,42,67,0.03)] overflow-hidden">
+              <div id="kpi-ribbon-grid" class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-border-subtle">
+                <!-- Dynamically populated via JS -->
+              </div>
+            </div>
+          </section>
+
+          <!-- Quick Actions Interactive Strip -->
+          <section aria-labelledby="sec-quick-actions-title" class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 id="sec-quick-actions-title" class="text-base sm:text-lg font-bold text-main-text">الوصول السريع</h2>
+              <span class="text-xs text-secondary-text hidden sm:inline">انتقال مباشر لأقسام العمل اليومي</span>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <button type="button" data-nav="appointments" class="group text-right rounded-xl bg-surface/85 hover:bg-surface border border-border-subtle hover:border-primary/45 px-4 py-3.5 transition-all flex items-center justify-between gap-3 shadow-[0_1px_4px_rgba(16,42,67,0.02)] hover:shadow-sm cursor-pointer">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-10 h-10 rounded-xl bg-soft-mint text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                    <span class="material-symbols-outlined text-xl">calendar_month</span>
+                  </span>
+                  <div class="min-w-0">
+                    <span class="block text-sm font-bold text-main-text group-hover:text-primary transition-colors truncate">إدارة المواعيد</span>
+                    <span class="block text-[11px] sm:text-xs text-secondary-text truncate mt-0.5">تتبع المواعيد وحالاتها</span>
+                  </div>
+                </div>
+                <span class="hidden sm:inline-flex material-symbols-outlined text-lg text-secondary-text group-hover:text-primary group-hover:-translate-x-0.5 transition-all shrink-0">arrow_back</span>
+              </button>
+
+              <button type="button" data-nav="tasks" class="group text-right rounded-xl bg-surface/85 hover:bg-surface border border-border-subtle hover:border-warning/45 px-4 py-3.5 transition-all flex items-center justify-between gap-3 shadow-[0_1px_4px_rgba(16,42,67,0.02)] hover:shadow-sm cursor-pointer">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-10 h-10 rounded-xl bg-warning-soft/75 text-warning group-hover:bg-warning group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                    <span class="material-symbols-outlined text-xl">assignment</span>
+                  </span>
+                  <div class="min-w-0">
+                    <span class="block text-sm font-bold text-main-text group-hover:text-warning transition-colors truncate">مهام الموظفين</span>
+                    <span class="block text-[11px] sm:text-xs text-secondary-text truncate mt-0.5">متابعة وحل المهام العاجلة</span>
+                  </div>
+                </div>
+                <span class="hidden sm:inline-flex material-symbols-outlined text-lg text-secondary-text group-hover:text-warning group-hover:-translate-x-0.5 transition-all shrink-0">arrow_back</span>
+              </button>
+
+              <button type="button" data-nav="feedback" class="group text-right rounded-xl bg-surface/85 hover:bg-surface border border-border-subtle hover:border-medical-blue/40 px-4 py-3.5 transition-all flex items-center justify-between gap-3 shadow-[0_1px_4px_rgba(16,42,67,0.02)] hover:shadow-sm cursor-pointer">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-10 h-10 rounded-xl bg-soft-blue/70 text-medical-blue group-hover:bg-medical-blue group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                    <span class="material-symbols-outlined text-xl">reviews</span>
+                  </span>
+                  <div class="min-w-0">
+                    <span class="block text-sm font-bold text-main-text group-hover:text-medical-blue transition-colors truncate">تقييمات المرضى</span>
+                    <span class="block text-[11px] sm:text-xs text-secondary-text truncate mt-0.5">مراجعة رضا وتقييمات المرضى</span>
+                  </div>
+                </div>
+                <span class="hidden sm:inline-flex material-symbols-outlined text-lg text-secondary-text group-hover:text-medical-blue group-hover:-translate-x-0.5 transition-all shrink-0">arrow_back</span>
+              </button>
+
+              <button type="button" data-nav="catalog" class="group text-right rounded-xl bg-surface/85 hover:bg-surface border border-border-subtle hover:border-primary/45 px-4 py-3.5 transition-all flex items-center justify-between gap-3 shadow-[0_1px_4px_rgba(16,42,67,0.02)] hover:shadow-sm cursor-pointer">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-10 h-10 rounded-xl bg-rail-bg text-main-text group-hover:bg-slate-teal group-hover:text-sidebar-accent flex items-center justify-center shrink-0 transition-colors">
+                    <span class="material-symbols-outlined text-xl">stethoscope</span>
+                  </span>
+                  <div class="min-w-0">
+                    <span class="block text-sm font-bold text-main-text group-hover:text-primary transition-colors truncate">إدارة العيادة</span>
+                    <span class="block text-[11px] sm:text-xs text-secondary-text truncate mt-0.5">الخدمات الطبية والأطباء</span>
+                  </div>
+                </div>
+                <span class="hidden sm:inline-flex material-symbols-outlined text-lg text-secondary-text group-hover:text-primary group-hover:-translate-x-0.5 transition-all shrink-0">arrow_back</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Operational Split (8 Cols Appointments Overview + 4 Cols Staff Tasks Priority Rail) -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 lg:gap-7 items-start">
+
+            <!-- 8 Cols: Appointments Overview -->
+            <section aria-labelledby="sec-dash-appts-title" class="xl:col-span-8 rounded-2xl bg-surface border border-border-subtle shadow-[0_2px_12px_rgba(16,42,67,0.03)] overflow-hidden flex flex-col">
+              <div class="px-5 py-4 sm:px-6 sm:py-5 border-b border-border-subtle flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 id="sec-dash-appts-title" class="text-lg sm:text-xl font-bold text-main-text leading-snug">
+                    نظرة عامة على المواعيد
+                  </h2>
+                  <p class="text-xs sm:text-sm text-secondary-text mt-0.5">
+                    تابع جدول ومواعيد اليوم وأحدث الحالات المسجلة بالعيادة.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  data-nav="appointments"
+                  class="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl border border-primary/30 bg-soft-mint/70 hover:bg-primary text-primary hover:text-white text-xs sm:text-sm font-bold transition-colors shrink-0 cursor-pointer"
+                >
+                  <span>عرض جميع المواعيد</span>
+                  <span class="material-symbols-outlined text-base">arrow_back</span>
+                </button>
+              </div>
+
+              <div id="dash-appts-skeleton" class="p-5 sm:p-6 flex flex-col gap-3">
+                <div class="h-11 rounded-xl bg-rail-bg animate-pulse"></div>
+                <div class="h-11 rounded-xl bg-rail-bg animate-pulse"></div>
+                <div class="h-11 rounded-xl bg-rail-bg animate-pulse"></div>
+              </div>
+
+              <!-- Desktop Table -->
+              <div id="dash-appts-table-wrap" class="hidden md:block overflow-x-auto">
+                <table class="w-full text-right border-collapse">
+                  <thead>
+                    <tr class="bg-main-bg border-b border-border-subtle text-xs font-semibold text-secondary-text">
+                      <th class="py-3.5 px-5 whitespace-nowrap">الوقت والتاريخ</th>
+                      <th class="py-3.5 px-4 whitespace-nowrap">المريض</th>
+                      <th class="py-3.5 px-4 whitespace-nowrap">الخدمة / الطبيب</th>
+                      <th class="py-3.5 px-4 whitespace-nowrap">الحالة</th>
+                      <th class="py-3.5 px-5 text-left whitespace-nowrap">الإجراء</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dash-appts-table-body" class="divide-y divide-border-subtle/80 text-sm">
+                    <!-- Populated via JS -->
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Mobile Stacked Cards -->
+              <div id="dash-appts-mobile-cards" class="hidden md:hidden p-4 flex flex-col gap-3">
+                <!-- Populated via JS -->
+              </div>
+
+              <!-- Empty State -->
+              <div id="dash-appts-empty" class="hidden p-10 text-center flex-col items-center gap-2.5">
+                <span class="w-12 h-12 rounded-2xl bg-rail-bg text-secondary-text flex items-center justify-center">
+                  <span class="material-symbols-outlined text-2xl">event_available</span>
+                </span>
+                <h3 class="text-sm sm:text-base font-bold text-main-text">لا توجد مواعيد مسجلة اليوم</h3>
+                <p class="text-xs sm:text-sm text-secondary-text max-w-sm">
+                  يمكنك استعراض مواعيد الأيام القادمة أو المواعيد السابقة من صفحة إدارة المواعيد.
+                </p>
+                <button type="button" data-nav="appointments" class="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-hover transition-colors cursor-pointer">
+                  <span>فتح إدارة المواعيد</span>
+                  <span class="material-symbols-outlined text-base">arrow_back</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- 4 Cols: Staff Tasks Priority Rail -->
+            <section aria-labelledby="sec-dash-tasks-title" class="xl:col-span-4 rounded-2xl bg-rail-bg/85 border border-border-subtle p-5 flex flex-col gap-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h2 id="sec-dash-tasks-title" class="text-lg font-bold text-main-text leading-snug">
+                    مهام تحتاج متابعة
+                  </h2>
+                  <p class="text-xs text-secondary-text mt-0.5">
+                    طلبات عاجلة واستفسارات تتطلب تدخلاً من فريق العيادة.
+                  </p>
+                </div>
+                <span id="dash-tasks-count" class="hidden px-2.5 py-1 rounded-full bg-warning-soft text-warning border border-warning/20 text-xs font-extrabold tabular-nums shrink-0">0</span>
+              </div>
+
+              <div id="dash-tasks-skeleton" class="flex flex-col gap-3">
+                <div class="h-20 rounded-xl bg-surface animate-pulse border border-border-subtle"></div>
+                <div class="h-20 rounded-xl bg-surface animate-pulse border border-border-subtle"></div>
+              </div>
+
+              <!-- Tasks List Container -->
+              <div id="dash-tasks-list" class="hidden flex flex-col gap-3">
+                <!-- Populated via JS -->
+              </div>
+
+              <!-- Tasks Empty State -->
+              <div id="dash-tasks-empty" class="hidden rounded-xl bg-surface border border-border-subtle p-6 text-center flex-col items-center gap-2">
+                <span class="w-11 h-11 rounded-2xl bg-soft-mint text-primary flex items-center justify-center">
+                  <span class="material-symbols-outlined text-2xl">task_alt</span>
+                </span>
+                <h3 class="text-sm font-bold text-main-text">لا توجد مهام مفتوحة</h3>
+                <p class="text-xs text-secondary-text">تمت معالجة وحل جميع طلبات واستفسارات المرضى.</p>
+              </div>
+
+              <button
+                type="button"
+                data-nav="tasks"
+                class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs transition-colors mt-1 cursor-pointer"
+              >
+                <span>عرض جميع المهام التشغيلية</span>
+                <span class="material-symbols-outlined text-base">arrow_back</span>
+              </button>
+            </section>
+
+          </div>
+
+          <!-- Patient Feedback Overview (Soft Mint Analytical Band) -->
+          <section aria-labelledby="sec-dash-fb-title" class="rounded-2xl bg-soft-mint border border-primary/20 p-5 sm:p-6 lg:p-7 flex flex-col gap-6">
+            <div class="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-primary/12">
+              <div class="flex items-start gap-3">
+                <span class="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <span class="material-symbols-outlined text-xl">reviews</span>
+                </span>
+                <div>
+                  <h2 id="sec-dash-fb-title" class="text-lg sm:text-xl font-bold text-main-text leading-snug">
+                    ملخص تقييمات ورضا المرضى
+                  </h2>
+                  <p class="text-xs sm:text-sm text-secondary-text mt-0.5">
+                    مؤشرات الجودة وملاحظات المرضى المسجلة بعد الزيارات (آخر 30 يوماً).
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                data-nav="feedback"
+                class="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors shrink-0 cursor-pointer"
+              >
+                <span>عرض تفاصيل التقييمات</span>
+                <span class="material-symbols-outlined text-base">arrow_back</span>
+              </button>
+            </div>
+
+            <div id="dash-fb-content" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <!-- Spotlight Box (3 Cols) -->
+              <div class="lg:col-span-3 rounded-2xl bg-surface border border-primary/15 p-5 flex flex-col items-center text-center gap-2 shadow-[0_2px_8px_rgba(15,118,110,0.05)]">
+                <span class="text-xs font-semibold text-secondary-text">متوسط التقييم العام</span>
+                <div class="flex items-baseline gap-1">
+                  <span id="fb-average-value" class="text-4xl font-extrabold text-primary tabular-nums leading-none">—</span>
+                  <span class="text-sm font-bold text-secondary-text">/ 5</span>
+                </div>
+                <div id="fb-stars-row" class="flex items-center gap-0.5 text-amber-500 my-0.5" aria-hidden="true">
+                  <!-- Injected via JS -->
+                </div>
+                <span id="fb-total-responses" class="text-xs font-semibold text-secondary-text tabular-nums">بناءً على — تقييم</span>
+              </div>
+
+              <!-- Distribution Bars (4 Cols) -->
+              <div class="lg:col-span-4 flex flex-col gap-2.5 px-1">
+                <span class="text-xs font-bold text-main-text mb-0.5">توزيع التقييمات بالنجوم</span>
+                <div id="fb-distribution-bars" class="flex flex-col gap-2">
+                  <!-- Injected via JS -->
+                </div>
+              </div>
+
+              <!-- Recent Comments Box (5 Cols) -->
+              <div class="lg:col-span-5 rounded-2xl bg-surface border border-primary/15 p-4 flex flex-col gap-3">
+                <span class="text-xs font-bold text-main-text">أحدث ملاحظات المرضى</span>
+                <div id="dash-comments-list" class="flex flex-col gap-2 max-h-[160px] overflow-y-auto thin-scroll">
+                  <!-- Injected via JS -->
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- ==========================================================================
+             VIEW 02: APPOINTMENTS (المواعيد وتتبع الأطباء — A02)
+             ========================================================================== -->
+        <div id="view-appointments" class="admin-view hidden flex flex-col gap-6 lg:gap-7">
+
+          <!-- Section Header -->
+          <section class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div class="flex flex-col gap-1.5">
+              <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-primary">
+                <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+                <span>إدارة ومتابعة المواعيد</span>
+                <span class="text-border-subtle">•</span>
+                <span id="appts-header-date" class="text-secondary-text font-semibold tabular-nums">اليوم: —</span>
+              </div>
+              <h1 class="text-2xl sm:text-[2rem] font-extrabold text-main-text leading-tight">
+                جدول ومواعيد العيادة
+              </h1>
+              <p class="text-sm sm:text-[0.95rem] text-secondary-text leading-relaxed max-w-2xl">
+                استعرض كافة مواعيد المرضى، قم بالفرز حسب الطبيب، وحدث حالة الحضور ومزامنة التقويم.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                id="refresh-appts-btn"
+                data-action="refresh-appointments"
+                class="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-lg">refresh</span>
+                <span>تحديث المواعيد</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Filters Bar -->
+          <section class="rounded-2xl bg-surface border border-border-subtle p-4 sm:p-5 shadow-xs flex flex-col gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <!-- Date Filter & Quick Pills -->
+              <div class="flex flex-col gap-1.5">
+                <label for="appt-filter-date" class="text-xs font-bold text-main-text flex items-center justify-between">
+                  <span>تاريخ الموعد</span>
+                  <div class="flex items-center gap-1 text-[11px] font-semibold text-primary">
+                    <button type="button" id="quick-date-today" class="hover:underline cursor-pointer">اليوم</button>
+                    <span>|</span>
+                    <button type="button" id="quick-date-tomorrow" class="hover:underline cursor-pointer">غداً</button>
+                    <span>|</span>
+                    <button type="button" id="quick-date-all" class="hover:underline cursor-pointer">الكل</button>
+                  </div>
+                </label>
+                <div class="relative">
+                  <input
+                    type="date"
+                    id="appt-filter-date"
+                    class="w-full h-11 px-3.5 rounded-xl border border-border-subtle bg-surface text-xs sm:text-sm font-semibold text-main-text focus:outline-none focus:border-primary transition-colors cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              <!-- Doctor Filter -->
+              <div class="flex flex-col gap-1.5">
+                <label for="appt-filter-doctor" class="text-xs font-bold text-main-text">تتبع حسب الطبيب</label>
+                <div class="relative">
+                  <select
+                    id="appt-filter-doctor"
+                    class="w-full h-11 pr-3.5 pl-9 rounded-xl border border-border-subtle bg-surface text-xs sm:text-sm font-semibold text-main-text appearance-none focus:outline-none focus:border-primary transition-colors cursor-pointer"
+                  >
+                    <option value="">جميع الأطباء (عرض شامل)</option>
+                  </select>
+                  <span class="material-symbols-outlined text-lg text-secondary-text absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+                </div>
+              </div>
+
+              <!-- Status Filter -->
+              <div class="flex flex-col gap-1.5">
+                <label for="appt-filter-status" class="text-xs font-bold text-main-text">حالة الموعد</label>
+                <div class="relative">
+                  <select
+                    id="appt-filter-status"
+                    class="w-full h-11 pr-3.5 pl-9 rounded-xl border border-border-subtle bg-surface text-xs sm:text-sm font-semibold text-main-text appearance-none focus:outline-none focus:border-primary transition-colors cursor-pointer"
+                  >
+                    <option value="">جميع الحالات</option>
+                    <option value="confirmed">مؤكد (Confirmed)</option>
+                    <option value="pending_calendar_sync">قيد مزامنة التقويم</option>
+                    <option value="calendar_sync_failed">فشل مزامنة التقويم</option>
+                    <option value="completed">اكتملت الزيارة (Completed)</option>
+                    <option value="no_show">لم يحضر (No Show)</option>
+                    <option value="cancelled">ملغي (Cancelled)</option>
+                  </select>
+                  <span class="material-symbols-outlined text-lg text-secondary-text absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+                </div>
+              </div>
+
+              <!-- Actions -->
+              <div class="flex items-end gap-2">
+                <button
+                  type="button"
+                  id="appt-filter-btn"
+                  class="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-lg">filter_alt</span>
+                  <span>تطبيق الفلترة</span>
+                </button>
+                <button
+                  type="button"
+                  id="appt-reset-btn"
+                  title="إعادة ضبط الفلاتر"
+                  class="min-h-[44px] px-3.5 py-2.5 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-secondary-text hover:text-main-text text-xs sm:text-sm font-bold transition-colors flex items-center justify-center cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-lg">restart_alt</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Appointments Table Sheet -->
+          <section aria-label="جدول المواعيد" class="rounded-2xl bg-surface border border-border-subtle shadow-[0_2px_12px_rgba(16,42,67,0.03)] overflow-hidden flex flex-col">
+            <div id="appointments-skeleton" class="p-5 sm:p-6 flex flex-col gap-3">
+              <div class="h-11 rounded-xl bg-rail-bg animate-pulse"></div>
+              <div class="h-11 rounded-xl bg-rail-bg animate-pulse"></div>
+              <div class="h-11 rounded-xl bg-rail-bg animate-pulse"></div>
+            </div>
+
+            <!-- Desktop 7-Column Semantic Table -->
+            <div id="appointments-table-wrap" class="hidden md:block overflow-x-auto">
+              <table class="w-full text-right border-collapse">
+                <thead>
+                  <tr class="bg-main-bg border-b border-border-subtle text-xs font-semibold text-secondary-text">
+                    <th class="py-3.5 px-5 whitespace-nowrap">الوقت والتاريخ</th>
+                    <th class="py-3.5 px-4 whitespace-nowrap">بيانات المريض</th>
+                    <th class="py-3.5 px-4 whitespace-nowrap">الخدمة الطبية</th>
+                    <th class="py-3.5 px-4 whitespace-nowrap">الطبيب المعالج</th>
+                    <th class="py-3.5 px-4 whitespace-nowrap">الحالة ومزامنة التقويم</th>
+                    <th class="py-3.5 px-5 text-left whitespace-nowrap">إجراءات المتابعة</th>
+                  </tr>
+                </thead>
+                <tbody id="appointments-table-body" class="divide-y divide-border-subtle/80 text-sm">
+                  <!-- Injected via JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Stacked Cards -->
+            <div id="appointments-mobile-cards" class="hidden md:hidden p-4 flex flex-col gap-3">
+              <!-- Injected via JS -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="appointments-empty" class="hidden p-12 text-center flex-col items-center gap-3">
+              <span class="w-14 h-14 rounded-2xl bg-rail-bg text-secondary-text flex items-center justify-center">
+                <span class="material-symbols-outlined text-3xl">event_busy</span>
+              </span>
+              <h3 class="text-base font-bold text-main-text">لا توجد مواعيد مطابقة لخيارات الفرز الحالية</h3>
+              <p class="text-xs sm:text-sm text-secondary-text max-w-sm">
+                جرّب تغيير التاريخ أو اختيار طبيب آخر أو إعادة ضبط الفلاتر لعرض المواعيد.
+              </p>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- ==========================================================================
+             VIEW 03: TASKS (مهام ومتابعات الموظفين — A03)
+             ========================================================================== -->
+        <div id="view-tasks" class="admin-view hidden flex flex-col gap-6 lg:gap-7">
+
+          <!-- Section Header -->
+          <section class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div class="flex flex-col gap-1.5">
+              <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-primary">
+                <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+                <span>إدارة ومتابعة المهام التشغيلية</span>
+                <span class="text-border-subtle">•</span>
+                <span id="tasks-header-date" class="text-secondary-text font-semibold tabular-nums">اليوم: —</span>
+              </div>
+              <h1 class="text-2xl sm:text-[2rem] font-extrabold text-main-text leading-tight">
+                مهام الموظفين والطلبات العاجلة
+              </h1>
+              <p class="text-sm sm:text-[0.95rem] text-secondary-text leading-relaxed max-w-2xl">
+                تابع الاستفسارات المحولة، مشاكل مزامنة التقويم، والرسائل العاجلة التي تتطلب تدخل الطاقم.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                id="refresh-tasks-btn"
+                data-action="refresh-tasks"
+                class="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-lg">refresh</span>
+                <span>تحديث المهام</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Urgency Telemetry Strip -->
+          <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="rounded-xl bg-surface border border-border-subtle p-4 flex flex-col gap-1 shadow-xs">
+              <span class="text-xs font-semibold text-secondary-text">إجمالي المهام المفتوحة</span>
+              <span id="telemetry-total-tasks" class="text-2xl font-extrabold text-main-text tabular-nums">0</span>
+            </div>
+            <div class="rounded-xl bg-surface border border-border-subtle p-4 flex flex-col gap-1 shadow-xs">
+              <span class="text-xs font-semibold text-secondary-text">رسائل عاجلة</span>
+              <span id="telemetry-urgent-tasks" class="text-2xl font-extrabold text-error tabular-nums">0</span>
+            </div>
+            <div class="rounded-xl bg-surface border border-border-subtle p-4 flex flex-col gap-1 shadow-xs">
+              <span class="text-xs font-semibold text-secondary-text">طلبات تحويل لموظف</span>
+              <span id="telemetry-handover-tasks" class="text-2xl font-extrabold text-warning tabular-nums">0</span>
+            </div>
+            <div class="rounded-xl bg-surface border border-border-subtle p-4 flex flex-col gap-1 shadow-xs">
+              <span class="text-xs font-semibold text-secondary-text">فشل مزامنة التقويم</span>
+              <span id="telemetry-sync-tasks" class="text-2xl font-extrabold text-medical-blue tabular-nums">0</span>
+            </div>
+          </section>
+
+          <!-- Category Chips Filter -->
+          <section class="flex flex-wrap items-center gap-2">
+            <button type="button" class="task-chip-btn active px-3.5 py-1.5 rounded-full bg-primary text-white text-xs font-bold transition-all shadow-xs" data-task-filter="all">جميع المهام</button>
+            <button type="button" class="task-chip-btn px-3.5 py-1.5 rounded-full bg-surface border border-border-subtle text-secondary-text hover:text-main-text text-xs font-bold transition-all" data-task-filter="urgent_message">رسائل عاجلة</button>
+            <button type="button" class="task-chip-btn px-3.5 py-1.5 rounded-full bg-surface border border-border-subtle text-secondary-text hover:text-main-text text-xs font-bold transition-all" data-task-filter="handover">تحويل لموظف</button>
+            <button type="button" class="task-chip-btn px-3.5 py-1.5 rounded-full bg-surface border border-border-subtle text-secondary-text hover:text-main-text text-xs font-bold transition-all" data-task-filter="calendar_sync_failed">فشل مزامنة التقويم</button>
+            <button type="button" class="task-chip-btn px-3.5 py-1.5 rounded-full bg-surface border border-border-subtle text-secondary-text hover:text-main-text text-xs font-bold transition-all" data-task-filter="no_response">عدم تأكيد الحضور</button>
+          </section>
+
+          <!-- Tasks Triage Stream Container -->
+          <section aria-label="قائمة المهام" class="flex flex-col gap-3">
+            <div id="tasks-skeleton" class="flex flex-col gap-3">
+              <div class="h-24 rounded-2xl bg-surface animate-pulse border border-border-subtle"></div>
+              <div class="h-24 rounded-2xl bg-surface animate-pulse border border-border-subtle"></div>
+            </div>
+
+            <div id="tasks-triage-list" class="hidden flex flex-col gap-3">
+              <!-- Injected via JS -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="tasks-empty" class="hidden rounded-2xl bg-surface border border-border-subtle p-12 text-center flex-col items-center gap-3">
+              <span class="w-14 h-14 rounded-2xl bg-soft-mint text-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-3xl">task_alt</span>
+              </span>
+              <h3 class="text-base font-bold text-main-text">لا توجد مهام تحتاج إلى متابعة</h3>
+              <p class="text-xs sm:text-sm text-secondary-text max-w-sm">
+                تم حل ومعالجة جميع المهام والطلبات الحالية بنجاح.
+              </p>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- ==========================================================================
+             VIEW 04: FEEDBACK (تقييمات ورضا المرضى — A04)
+             ========================================================================== -->
+        <div id="view-feedback" class="admin-view hidden flex flex-col gap-7 lg:gap-8">
+
+          <!-- Section Header -->
+          <section class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div class="flex flex-col gap-1.5">
+              <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-primary">
+                <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+                <span>تحليل تجربة المرضى وملاحظاتهم</span>
+              </div>
+              <h1 class="text-2xl sm:text-[2rem] font-extrabold text-main-text leading-tight">
+                تقييمات ورضا المرضى
+              </h1>
+              <p class="text-sm sm:text-[0.95rem] text-secondary-text leading-relaxed max-w-2xl">
+                تعرف على آراء المرضى حول جودة الرعاية الطبية، دقة المواعيد، وحسن الاستقبال.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <div class="flex items-center gap-2">
+                <label for="period-days-select" class="text-xs font-bold text-main-text whitespace-nowrap">الفترة:</label>
+                <div class="relative">
+                  <select
+                    id="period-days-select"
+                    class="h-11 pr-3.5 pl-8 rounded-xl border border-border-subtle bg-surface text-xs sm:text-sm font-semibold text-main-text appearance-none focus:outline-none focus:border-primary transition-colors cursor-pointer"
+                  >
+                    <option value="7">آخر 7 أيام</option>
+                    <option value="30" selected>آخر 30 يوماً</option>
+                    <option value="90">آخر 90 يوماً</option>
+                    <option value="">كل الفترات</option>
+                  </select>
+                  <span class="material-symbols-outlined text-lg text-secondary-text absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                id="refresh-feedback-btn"
+                data-action="refresh-feedback"
+                class="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-lg">refresh</span>
+                <span>تحديث</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Asymmetric Stage: 5 Cols Focal Summary + 7 Cols Rating Distribution Chart -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
+
+            <!-- 5 Cols: Soft Mint Focal Summary Panel -->
+            <div class="lg:col-span-5 rounded-2xl bg-soft-mint border border-primary/20 p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-[0_2px_10px_rgba(15,118,110,0.04)]">
+              <div class="flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-bold text-main-text">متوسط التقييم العام</span>
+                  <span class="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">star</span>
+                  </span>
+                </div>
+
+                <div class="flex flex-wrap items-baseline gap-2.5">
+                  <span id="metric-avg-value" class="text-4xl sm:text-[2.6rem] font-extrabold text-primary tabular-nums leading-none">—</span>
+                  <span class="text-sm font-bold text-secondary-text tabular-nums">/ 5</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <div id="metric-avg-stars" class="flex items-center gap-0.5 text-amber-500" aria-hidden="true"></div>
+                  <span id="metric-total-responses" class="text-xs font-semibold text-secondary-text tabular-nums">بناءً على — تقييم</span>
+                </div>
+              </div>
+
+              <div class="pt-4 border-t border-primary/15 grid grid-cols-2 gap-3 text-xs">
+                <div class="rounded-xl bg-surface/80 p-3 flex flex-col gap-1">
+                  <span class="text-secondary-text">نسبة الرضا الإيجابي</span>
+                  <span id="metric-positive-percent" class="text-lg font-bold text-primary tabular-nums">—</span>
+                </div>
+                <div class="rounded-xl bg-surface/80 p-3 flex flex-col gap-1">
+                  <span class="text-secondary-text">التقييمات ذات الملاحظات</span>
+                  <span id="metric-with-comments" class="text-lg font-bold text-main-text tabular-nums">—</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 7 Cols: Pure White Sheet — Rating Distribution -->
+            <div aria-labelledby="sec-dist-heading" class="lg:col-span-7 rounded-2xl bg-surface border border-border-subtle p-5 sm:p-6 shadow-[0_2px_10px_rgba(16,42,67,0.03)] flex flex-col justify-between gap-4">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h3 id="sec-dist-heading" class="text-base sm:text-lg font-bold text-main-text">توزيع التقييمات</h3>
+                  <p class="text-xs sm:text-sm text-secondary-text mt-0.5">
+                    توزيع نسب النجوم المعطاة من المرضى لتقييم تجربتهم بالعيادة.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Horizontal Rating Distribution Bars -->
+              <div id="rating-dist-bars" class="flex flex-col gap-3 my-auto" role="list">
+                <!-- Populated via JS -->
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Low-Rating Attention Strip (Visible only when ratings < 3 exist) -->
+          <div id="low-rating-attention-strip" class="hidden rounded-2xl border border-warning/30 bg-warning-soft/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-up">
+            <div class="flex items-start gap-3">
+              <span class="w-9 h-9 rounded-xl bg-warning text-white flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-xl">priority_high</span>
+              </span>
+              <div>
+                <h4 class="text-sm font-bold text-warning leading-snug">تنبيه جودة الخدمة</h4>
+                <p id="low-rating-attention-text" class="text-xs text-main-text/80 mt-0.5">
+                  توجد ملاحظات منخفضة التقييم (أقل من 3 نجوم) تتطلب المراجعة وتحسين تجربة المريض.
+                </p>
+              </div>
+            </div>
+            <button type="button" id="filter-low-ratings-btn" class="px-4 py-2 rounded-xl bg-surface border border-warning/30 text-warning hover:bg-warning hover:text-white text-xs font-bold transition-colors shrink-0 cursor-pointer">
+              عرض التقييمات المنخفضة فقط
+            </button>
+          </div>
+
+          <!-- Patient Comments Stream -->
+          <section aria-labelledby="sec-comments-heading" class="rounded-2xl bg-surface border border-border-subtle p-5 sm:p-6 shadow-[0_2px_12px_rgba(16,42,67,0.03)] flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border-subtle">
+              <div>
+                <h3 id="sec-comments-heading" class="text-base sm:text-lg font-bold text-main-text">سجل ملاحظات وتقييمات المرضى</h3>
+                <p class="text-xs sm:text-sm text-secondary-text mt-0.5">تفاصيل آراء المرضى حول الخدمة والطبيب المعالج.</p>
+              </div>
+
+              <!-- Local Comments Filter -->
+              <div class="flex items-center gap-2">
+                <div class="relative min-w-[180px]">
+                  <input
+                    type="search"
+                    id="feedback-search-input"
+                    placeholder="بحث في الملاحظات أو الطبيب..."
+                    class="w-full h-10 pr-9 pl-3 rounded-xl border border-border-subtle bg-main-bg text-xs font-semibold text-main-text focus:outline-none focus:border-primary transition-colors"
+                  />
+                  <span class="material-symbols-outlined text-base text-secondary-text absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="feedback-comments-list" class="flex flex-col gap-3">
+              <!-- Populated via JS -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="feedback-empty" class="hidden p-10 text-center flex-col items-center gap-2.5">
+              <span class="w-12 h-12 rounded-2xl bg-rail-bg text-secondary-text flex items-center justify-center">
+                <span class="material-symbols-outlined text-2xl">rate_review</span>
+              </span>
+              <h4 class="text-sm font-bold text-main-text">لم يتم استلام أي تقييمات خلال الفترة المحددة</h4>
+              <p class="text-xs text-secondary-text">ستظهر ملاحظات المرضى هنا فور إرسالهم استبيان الرضا بعد الزيارة.</p>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- ==========================================================================
+             VIEW 05: CATALOG (إدارة العيادة — الخدمات والأطباء — A05)
+             ========================================================================== -->
+        <div id="view-catalog" class="admin-view hidden flex flex-col gap-6 lg:gap-7">
+
+          <!-- Section Header -->
+          <section class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div class="flex flex-col gap-1.5">
+              <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-primary">
+                <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+                <span>إدارة الخدمات والأطباء بالعيادة</span>
+              </div>
+              <h1 class="text-2xl sm:text-[2rem] font-extrabold text-main-text leading-tight">
+                إدارة العيادة والكتالوج الطبي
+              </h1>
+              <p class="text-sm sm:text-[0.95rem] text-secondary-text leading-relaxed max-w-2xl">
+                إضافة وتعديل الخدمات الطبية، تحديد الأسعار ومدة الكشف، وإدارة بيانات وجداول عمل الأطباء.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                id="refresh-catalog-btn"
+                data-action="refresh-catalog"
+                class="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-lg">refresh</span>
+                <span>تحديث الكتالوج</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Dual Tab Navigation: Services & Doctors -->
+          <section aria-label="أقسام كتالوج العيادة">
+            <div role="tablist" class="grid grid-cols-2 gap-2 sm:gap-4 p-1.5 sm:p-0 rounded-2xl sm:rounded-none bg-rail-bg sm:bg-transparent border sm:border-0 border-border-subtle">
+              <!-- Tab 01: Services -->
+              <button
+                id="tab-btn-services"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                class="group text-right rounded-xl sm:rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 transition-all flex items-center justify-between gap-3 cursor-pointer bg-surface sm:bg-soft-mint/85 border sm:border-2 border-primary/25 sm:border-primary shadow-xs"
+              >
+                <div class="flex items-center gap-3 min-w-0">
+                  <span id="tab-icon-services" class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 transition-colors">
+                    <span class="material-symbols-outlined text-xl sm:text-2xl">stethoscope</span>
+                  </span>
+                  <div class="flex flex-col min-w-0">
+                    <span class="text-xs sm:text-base font-extrabold text-primary truncate">الخدمات الطبية</span>
+                    <span class="hidden sm:block text-xs text-secondary-text truncate mt-0.5">إدارة الخدمات المتاحة للحجز والأسعار</span>
+                  </div>
+                </div>
+                <span id="tab-count-services" class="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-primary/12 text-primary text-xs font-extrabold tabular-nums shrink-0">0</span>
+              </button>
+
+              <!-- Tab 02: Doctors -->
+              <button
+                id="tab-btn-doctors"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="group text-right rounded-xl sm:rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 transition-all flex items-center justify-between gap-3 cursor-pointer bg-transparent sm:bg-surface/85 border sm:border border-transparent sm:border-border-subtle hover:bg-surface hover:border-primary/35"
+              >
+                <div class="flex items-center gap-3 min-w-0">
+                  <span id="tab-icon-doctors" class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-surface sm:bg-rail-bg text-secondary-text group-hover:text-primary flex items-center justify-center shrink-0 transition-colors">
+                    <span class="material-symbols-outlined text-xl sm:text-2xl">person</span>
+                  </span>
+                  <div class="flex flex-col min-w-0">
+                    <span class="text-xs sm:text-base font-bold text-secondary-text group-hover:text-main-text truncate">الأطباء وجداول العمل</span>
+                    <span class="hidden sm:block text-xs text-secondary-text truncate mt-0.5">بيانات الأطباء والتخصصات وفترات الدوام</span>
+                  </div>
+                </div>
+                <span id="tab-count-doctors" class="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-rail-bg text-secondary-text text-xs font-extrabold tabular-nums shrink-0">0</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- TAB PANEL 01: SERVICES MANAGEMENT -->
+          <div id="panel-services" class="catalog-panel flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="relative flex-1 sm:max-w-xs">
+                <input
+                  type="search"
+                  id="services-search-input"
+                  placeholder="بحث في الخدمات الطبية..."
+                  class="w-full h-10 pr-9 pl-3 rounded-xl border border-border-subtle bg-surface text-xs font-semibold text-main-text focus:outline-none focus:border-primary transition-colors"
+                />
+                <span class="material-symbols-outlined text-base text-secondary-text absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+              </div>
+
+              <button
+                type="button"
+                id="open-add-service-btn"
+                class="min-h-[40px] px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-lg">add</span>
+                <span>إضافة خدمة جديدة</span>
+              </button>
+            </div>
+
+            <!-- Services Table Sheet -->
+            <div class="rounded-2xl bg-surface border border-border-subtle shadow-[0_2px_12px_rgba(16,42,67,0.03)] overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-right border-collapse">
+                  <thead>
+                    <tr class="bg-main-bg border-b border-border-subtle text-xs font-semibold text-secondary-text">
+                      <th class="py-3.5 px-5 whitespace-nowrap">اسم الخدمة</th>
+                      <th class="py-3.5 px-4 whitespace-nowrap">السعر</th>
+                      <th class="py-3.5 px-4 whitespace-nowrap">مدة الكشف</th>
+                      <th class="py-3.5 px-4 whitespace-nowrap">تعليمات التحضير</th>
+                      <th class="py-3.5 px-4 whitespace-nowrap">حالة التفعيل</th>
+                      <th class="py-3.5 px-5 text-left whitespace-nowrap">الإجراءات</th>
+                    </tr>
+                  </thead>
+                  <tbody id="services-table-body" class="divide-y divide-border-subtle/80 text-sm">
+                    <!-- Populated via JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB PANEL 02: DOCTORS MANAGEMENT -->
+          <div id="panel-doctors" class="catalog-panel hidden flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="relative flex-1 sm:max-w-xs">
+                <input
+                  type="search"
+                  id="doctors-search-input"
+                  placeholder="بحث في الأطباء أو التخصص..."
+                  class="w-full h-10 pr-9 pl-3 rounded-xl border border-border-subtle bg-surface text-xs font-semibold text-main-text focus:outline-none focus:border-primary transition-colors"
+                />
+                <span class="material-symbols-outlined text-base text-secondary-text absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+              </div>
+
+              <button
+                type="button"
+                id="open-add-doctor-btn"
+                class="min-h-[40px] px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-lg">person_add</span>
+                <span>إضافة طبيب جديد</span>
+              </button>
+            </div>
+
+            <!-- Doctors Table Sheet -->
+            <div class="rounded-2xl bg-surface border border-border-subtle shadow-[0_2px_12px_rgba(16,42,67,0.03)] overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-right border-collapse">
+                  <thead>
+                    <tr class="bg-main-bg border-b border-border-subtle text-xs font-semibold text-secondary-text">
+                      <th class="py-3.5 px-5 whitespace-nowrap">اسم الطبيب</th>
+                      <th class="py-3.5 px-4 whitespace-nowrap">التخصص الطبي</th>
+                      <th class="py-3.5 px-4 whitespace-nowrap">فترات وساعات العمل الأسبوعية</th>
+                      <th class="py-3.5 px-4 whitespace-nowrap">حالة التفعيل</th>
+                      <th class="py-3.5 px-5 text-left whitespace-nowrap">الإجراءات</th>
+                    </tr>
+                  </thead>
+                  <tbody id="doctors-table-body" class="divide-y divide-border-subtle/80 text-sm">
+                    <!-- Populated via JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </main>
+
+      <!-- ==================== ADMINISTRATIVE FOOTER ==================== -->
+      <footer class="mt-auto border-t border-border-subtle bg-surface/75 py-4 px-4 sm:px-6 lg:px-8 text-center text-xs text-secondary-text">
+        <div class="max-w-[1450px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span>عيادة الرعاية المتكاملة — بوابة الطاقم الإداري والطبي &copy; 2026</span>
+          <span class="text-primary font-semibold">نظام مؤمن ومتصل بمزامنة التقويم المعتمدة</span>
+        </div>
+      </footer>
+
+    </div>
+
+  </div>
+
+  <!-- ==========================================================================
+       RIGHT-SIDE SLIDE-OVER DRAWERS & MODALS
+       ========================================================================== -->
+
+  <!-- DRAWER 01: APPOINTMENT DETAILS DRAWER -->
+  <div id="drawer-backdrop" class="modal-overlay fixed inset-0 z-50 bg-main-text/45 backdrop-blur-[2px]" aria-hidden="true"></div>
+
+  <aside
+    id="appointment-drawer"
+    aria-label="تفاصيل الموعد"
+    role="dialog"
+    aria-modal="true"
+    class="slide-drawer fixed top-0 bottom-0 right-0 z-50 w-full max-w-lg bg-surface border-l border-border-subtle shadow-2xl flex flex-col justify-between"
+  >
+    <div class="p-5 border-b border-border-subtle flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-10 h-10 rounded-xl bg-soft-mint text-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-xl">event_note</span>
+        </span>
+        <div>
+          <h2 class="text-base font-extrabold text-main-text">تفاصيل الموعد</h2>
+          <span id="drawer-appt-ref" class="text-xs text-secondary-text tabular-nums">—</span>
+        </div>
+      </div>
+      <button type="button" class="drawer-close-btn w-9 h-9 rounded-xl hover:bg-rail-bg text-secondary-text hover:text-main-text flex items-center justify-center transition-colors cursor-pointer">
+        <span class="material-symbols-outlined text-xl">close</span>
+      </button>
+    </div>
+
+    <div id="drawer-appt-body" class="p-5 sm:p-6 overflow-y-auto thin-scroll flex-1 flex flex-col gap-5 text-sm">
+      <!-- Injected via JS -->
+    </div>
+
+    <div id="drawer-appt-footer" class="p-4 border-t border-border-subtle bg-main-bg/60 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Action buttons injected via JS -->
+    </div>
+  </aside>
+
+  <!-- DRAWER 02: ADD / EDIT SERVICE DRAWER -->
+  <aside
+    id="service-drawer"
+    aria-label="إضافة أو تعديل خدمة طبية"
+    role="dialog"
+    aria-modal="true"
+    class="slide-drawer fixed top-0 bottom-0 right-0 z-50 w-full max-w-md bg-surface border-l border-border-subtle shadow-2xl flex flex-col justify-between"
+  >
+    <div class="p-5 border-b border-border-subtle flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-10 h-10 rounded-xl bg-soft-mint text-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-xl">medical_services</span>
+        </span>
+        <div>
+          <h2 id="service-drawer-title" class="text-base font-extrabold text-main-text">إضافة خدمة طبية جديدة</h2>
+          <span class="text-xs text-secondary-text">حدد بيانات ورسوم الخدمة الطبية</span>
+        </div>
+      </div>
+      <button type="button" class="drawer-close-btn w-9 h-9 rounded-xl hover:bg-rail-bg text-secondary-text hover:text-main-text flex items-center justify-center transition-colors cursor-pointer">
+        <span class="material-symbols-outlined text-xl">close</span>
+      </button>
+    </div>
+
+    <form id="service-form" class="p-5 sm:p-6 overflow-y-auto thin-scroll flex-1 flex flex-col gap-4 text-sm">
+      <input type="hidden" id="service-id" />
+
+      <div class="flex flex-col gap-1.5">
+        <label for="service-name" class="text-xs font-bold text-main-text">اسم الخدمة الطبية <span class="text-error">*</span></label>
+        <input type="text" id="service-name" required placeholder="مثال: استشارة طب الأطفال، فحص شامل" class="w-full h-11 px-3.5 rounded-xl border border-border-subtle bg-surface text-xs sm:text-sm font-semibold text-main-text focus:outline-none focus:border-primary transition-colors" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="flex flex-col gap-1.5">
+          <label for="service-price" class="text-xs font-bold text-main-text">السعر (بالجنيه) <span class="text-error">*</span></label>
+          <input type="number" id="service-price" required min="0" step="0.5" placeholder="500" class="w-full h-11 px-3.5 rounded-xl border border-border-subtle bg-surface text-xs sm:text-sm font-semibold text-main-text focus:outline-none focus:border-primary transition-colors tabular-nums" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="service-duration" class="text-xs font-bold text-main-text">المدة (بالدقائق) <span class="text-error">*</span></label>
+          <input type="number" id="service-duration" required min="5" max="360" placeholder="30" class="w-full h-11 px-3.5 rounded-xl border border-border-subtle bg-surface text-xs sm:text-sm font-semibold text-main-text focus:outline-none focus:border-primary transition-colors tabular-nums" />
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="service-prep" class="text-xs font-bold text-main-text">تعليمات التحضير للمريض (اختياري)</label>
+        <textarea id="service-prep" rows="2" placeholder="مثال: الصيام لمدة 6 ساعات قبل الزيارة، إحضار التحاليل السابقة" class="w-full p-3 rounded-xl border border-border-subtle bg-surface text-xs sm:text-sm font-semibold text-main-text focus:outline-none focus:border-primary transition-colors"></textarea>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="service-desc" class="text-xs font-bold text-main-text">وصف الخدمة ومميزاتها (اختياري)</label>
+        <textarea id="service-desc" rows="3" placeholder="نبذة عن الخدمة والفحوصات المشمولة..." class="w-full p-3 rounded-xl border border-border-subtle bg-surface text-xs sm:text-sm font-semibold text-main-text focus:outline-none focus:border-primary transition-colors"></textarea>
+      </div>
+
+      <div class="flex items-center gap-3 p-3.5 rounded-xl bg-rail-bg/70 border border-border-subtle mt-1">
+        <input type="checkbox" id="service-active" checked class="w-4 h-4 rounded text-primary focus:ring-primary accent-primary cursor-pointer" />
+        <label for="service-active" class="text-xs font-bold text-main-text cursor-pointer select-none">
+          الخدمة نشطة ومتاحة للحجز من قبل المرضى
+        </label>
+      </div>
+
+      <div class="pt-2">
+        <button type="submit" id="save-service-btn" class="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer">
+          <span class="material-symbols-outlined text-lg">save</span>
+          <span>حفظ بيانات الخدمة</span>
+        </button>
+      </div>
+    </form>
+  </aside>
+
+  <!-- DRAWER 03: ADD / EDIT DOCTOR DRAWER -->
+  <aside
+    id="doctor-drawer"
+    aria-label="إضافة أو تعديل طبيب"
+    role="dialog"
+    aria-modal="true"
+    class="slide-drawer fixed top-0 bottom-0 right-0 z-50 w-full max-w-md bg-surface border-l border-border-subtle shadow-2xl flex flex-col justify-between"
+  >
+    <div class="p-5 border-b border-border-subtle flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-10 h-10 rounded-xl bg-soft-mint text-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-xl">person_add</span>
+        </span>
+        <div>
+          <h2 id="doctor-drawer-title" class="text-base font-extrabold text-main-text">إضافة طبيب جديد</h2>
+          <span class="text-xs text-secondary-text">بيانات الطبيب والتخصص الطبي</span>
+        </div>
+      </div>
+      <button type="button" class="drawer-close-btn w-9 h-9 rounded-xl hover:bg-rail-bg text-secondary-text hover:text-main-text flex items-center justify-center transition-colors cursor-pointer">
+        <span class="material-symbols-outlined text-xl">close</span>
+      </button>
+    </div>
+
+    <form id="doctor-form" class="p-5 sm:p-6 overflow-y-auto thin-scroll flex-1 flex flex-col gap-4 text-sm">
+      <input type="hidden" id="doctor-id" />
+
+      <div class="flex flex-col gap-1.5">
+        <label for="doctor-name" class="text-xs font-bold text-main-text">اسم الطبيب بالكامل <span class="text-error">*</span></label>
+        <input type="text" id="doctor-name" required placeholder="مثال: د. سارة الأحمد" class="w-full h-11 px-3.5 rounded-xl border border-border-subtle bg-surface text-xs sm:text-sm font-semibold text-main-text focus:outline-none focus:border-primary transition-colors" />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="doctor-specialty" class="text-xs font-bold text-main-text">التخصص الطبي <span class="text-error">*</span></label>
+        <input type="text" id="doctor-specialty" required placeholder="مثال: طب الأطفال وحديثي الولادة" class="w-full h-11 px-3.5 rounded-xl border border-border-subtle bg-surface text-xs sm:text-sm font-semibold text-main-text focus:outline-none focus:border-primary transition-colors" />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="doctor-bio" class="text-xs font-bold text-main-text">السيرة الذاتية والمؤهلات (اختياري)</label>
+        <textarea id="doctor-bio" rows="3" placeholder="مؤهلات وخبرات الطبيب والدرجات العلمية..." class="w-full p-3 rounded-xl border border-border-subtle bg-surface text-xs sm:text-sm font-semibold text-main-text focus:outline-none focus:border-primary transition-colors"></textarea>
+      </div>
+
+      <div class="flex items-center gap-3 p-3.5 rounded-xl bg-rail-bg/70 border border-border-subtle mt-1">
+        <input type="checkbox" id="doctor-active" checked class="w-4 h-4 rounded text-primary focus:ring-primary accent-primary cursor-pointer" />
+        <label for="doctor-active" class="text-xs font-bold text-main-text cursor-pointer select-none">
+          الطبيب نشط ومتاح لاستقبال الحجوزات
+        </label>
+      </div>
+
+      <div class="pt-2">
+        <button type="submit" id="save-doctor-btn" class="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer">
+          <span class="material-symbols-outlined text-lg">save</span>
+          <span>حفظ بيانات الطبيب</span>
+        </button>
+      </div>
+    </form>
+  </aside>
+
+  <!-- MODAL: CANCELLATION CONFIRMATION MODAL -->
+  <div id="cancel-modal" class="modal-overlay fixed inset-0 z-50 bg-main-text/50 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="cancel-modal-title">
+    <div class="modal-card w-full max-w-md rounded-2xl bg-surface border border-border-subtle shadow-2xl p-6 flex flex-col gap-4 text-right">
+      <div class="flex items-start gap-3">
+        <span class="w-10 h-10 rounded-xl bg-error-soft text-error flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-2xl">event_busy</span>
+        </span>
+        <div>
+          <h3 id="cancel-modal-title" class="text-base font-extrabold text-main-text">تأكيد إلغاء الموعد</h3>
+          <p class="text-xs text-secondary-text mt-0.5">سيتم إرسال إشعار فوري للمريض بالبريد الإلكتروني وتحديث حالة الموعد.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="cancel-reason-input" class="text-xs font-bold text-main-text">سبب الإلغاء (سيظهر للمريض)</label>
+        <textarea id="cancel-reason-input" rows="3" placeholder="مثال: اعتذار الطبيب لظرف طارئ، طلب المريض إعادة الجدولة..." class="w-full p-3 rounded-xl border border-border-subtle bg-surface text-xs font-semibold text-main-text focus:outline-none focus:border-error transition-colors"></textarea>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button type="button" class="modal-cancel-btn min-h-[42px] px-4 py-2 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text text-xs sm:text-sm font-bold transition-colors cursor-pointer">
+          تراجع
+        </button>
+        <button type="button" id="confirm-cancel-btn" class="min-h-[42px] px-5 py-2 rounded-xl bg-error hover:bg-error/90 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer">
+          تأكيد الإلغاء الآن
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SET STATUS (COMPLETED / NO-SHOW) MODAL -->
+  <div id="status-modal" class="modal-overlay fixed inset-0 z-50 bg-main-text/50 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="status-modal-title">
+    <div class="modal-card w-full max-w-md rounded-2xl bg-surface border border-border-subtle shadow-2xl p-6 flex flex-col gap-4 text-right">
+      <div class="flex items-start gap-3">
+        <span id="status-modal-icon-wrap" class="w-10 h-10 rounded-xl bg-soft-mint text-primary flex items-center justify-center shrink-0">
+          <span id="status-modal-icon" class="material-symbols-outlined text-2xl">check_circle</span>
+        </span>
+        <div>
+          <h3 id="status-modal-title" class="text-base font-extrabold text-main-text">تحديث حالة الموعد</h3>
+          <p id="status-modal-desc" class="text-xs text-secondary-text mt-0.5">هل أنت متأكد من تغيير حالة الموعد؟</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button type="button" class="modal-cancel-btn min-h-[42px] px-4 py-2 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text text-xs sm:text-sm font-bold transition-colors cursor-pointer">
+          إلغاء
+        </button>
+        <button type="button" id="confirm-status-btn" class="min-h-[42px] px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer">
+          تأكيد
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PREPARATION INSTRUCTIONS PREVIEW -->
+  <div id="prep-modal" class="modal-overlay fixed inset-0 z-50 bg-main-text/50 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="prep-modal-title">
+    <div class="modal-card w-full max-w-md rounded-2xl bg-surface border border-border-subtle shadow-2xl p-6 flex flex-col gap-4 text-right">
+      <div class="flex items-center justify-between border-b border-border-subtle pb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-soft-mint text-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-lg">info</span>
+          </span>
+          <h3 id="prep-modal-title" class="text-sm font-extrabold text-main-text">تعليمات التحضير للمريض</h3>
+        </div>
+        <button type="button" class="modal-cancel-btn text-secondary-text hover:text-main-text p-1 cursor-pointer">
+          <span class="material-symbols-outlined text-xl">close</span>
+        </button>
+      </div>
+      <p id="prep-modal-body" class="text-xs sm:text-sm text-main-text leading-relaxed bg-rail-bg/60 p-4 rounded-xl border border-border-subtle/80">
+        —
+      </p>
+      <div class="flex justify-end pt-1">
+        <button type="button" class="modal-cancel-btn px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-hover transition-colors cursor-pointer">
+          إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Core Scripts -->
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/admin.js"></script>
+</body>
+</html>

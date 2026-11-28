@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>عيادة الرعاية المتكاملة — تسجيل الدخول وإنشاء حساب</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/chat.css">
+  <link rel="stylesheet" href="assets/css/login.css">
+</head>
+<body>
+  <main id="main" class="narrow">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1 data-i18n="auth.heading">بوابة الحسابات والمتابعة</h1>
+        <p data-i18n="auth.subheading">سجّل دخولك للوصول إلى مواعيدك وسجلك الطبي، أو أنشئ حساباً جديداً بسهولة.</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab-btn active" id="tabLogin" role="tab" aria-selected="true" data-i18n="nav.login">تسجيل الدخول</button>
+        <button type="button" class="auth-tab-btn" id="tabReg" role="tab" aria-selected="false" data-i18n="auth.registerTab">إنشاء حساب جديد</button>
+      </div>
+
+      <div id="msg" class="msg" hidden role="alert"></div>
+
+      <!-- Login Form -->
+      <form id="loginForm" autocomplete="on">
+        <div class="form-group">
+          <label for="le" data-i18n="auth.emailLabel">البريد الإلكتروني</label>
+          <input id="le" type="email" required autocomplete="email" placeholder="name@example.com" dir="ltr">
+        </div>
+
+        <div class="form-group">
+          <label for="lp" data-i18n="auth.passwordLabel">كلمة المرور</label>
+          <div class="input-with-icon">
+            <input id="lp" type="password" required autocomplete="current-password" placeholder="••••••••" dir="ltr">
+            <button type="button" class="toggle-pwd-btn" data-target="lp" aria-label="تبديل إظهار كلمة المرور">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <button class="btn primary auth-submit-btn" id="loginBtn" type="submit" data-i18n="nav.login">تسجيل الدخول</button>
+      </form>
+
+      <!-- Registration Form -->
+      <form id="regForm" hidden autocomplete="on">
+        <div class="form-group">
+          <label for="rn" data-i18n="auth.fullNameLabel">الاسم بالكامل</label>
+          <input id="rn" type="text" required minlength="2" maxlength="100" placeholder="مثال: أحمد محمد علي" autocomplete="name">
+        </div>
+
+        <div class="form-group">
+          <label for="re" data-i18n="auth.emailLabel">البريد الإلكتروني</label>
+          <input id="re" type="email" required autocomplete="email" placeholder="name@example.com" dir="ltr">
+        </div>
+
+        <div class="form-group">
+          <label for="rph" data-i18n="auth.phoneLabel">رقم الهاتف المحمول (اختياري)</label>
+          <input id="rph" type="tel" pattern="[0-9+ ()-]{0,20}" maxlength="20" placeholder="+20 100 000 0000" dir="ltr" autocomplete="tel">
+        </div>
+
+        <div class="form-group">
+          <label for="rp" data-i18n="auth.newPasswordLabel">كلمة المرور (8 أحرف أو أكثر)</label>
+          <div class="input-with-icon">
+            <input id="rp" type="password" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="••••••••" dir="ltr">
+            <button type="button" class="toggle-pwd-btn" data-target="rp" aria-label="تبديل إظهار كلمة المرور">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="consent-row">
+          <input id="rc" type="checkbox" required>
+          <label for="rc" data-i18n="auth.consentText">أوافق على قيام العيادة بتخزين بياناتي والتواصل معي لإدارة وتأكيد مواعيدي وإرسال التذكيرات اللازمة.</label>
+        </div>
+
+        <button class="btn primary auth-submit-btn" id="regBtn" type="submit" data-i18n="auth.createAccountBtn">إنشاء الحساب ومتابعة الحجز</button>
+      </form>
+
+      <!-- Quick Demo Login Helpers for QA & Testing -->
+      <div class="auth-demo-box">
+        <h4 data-i18n="auth.demoTitle">بيانات تجريبية سريعة للفحص والاختبار (Demo Roles):</h4>
+        <div class="auth-demo-pills">
+          <button type="button" class="demo-pill" data-demo="patient" data-i18n="auth.demoPatient">مريض: patient@clinic.local</button>
+          <button type="button" class="demo-pill" data-demo="staff" data-i18n="auth.demoStaff">موظف: staff@clinic.local</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/chat.js"></script>
+  <script src="assets/js/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+/* ==========================================================================
+   Clinic Booking System — Design System Tokens (Overview Project.md §7)
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
+
+:root {
+  /* Typography */
+  --font-sans: 'Cairo', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+  --text-display: clamp(2.125rem, 4.3vw, 2.75rem);
+  --text-h1: clamp(1.75rem, 3vw, 2.25rem);
+  --text-h2: clamp(1.375rem, 2.2vw, 1.875rem);
+  --text-h3: 1.25rem;
+  --text-h4: 1.125rem;
+  --text-body: 1rem;
+  --text-sm: 0.875rem;
+  --text-xs: 0.75rem;
+  --leading-tight: 1.35;
+  --leading-body: 1.75;
+  --leading-compact: 1.5;
+  --measure: 62ch;
+
+  /* Canonical Healthcare Palette */
+  --color-primary: #0F766E;
+  --color-primary-hover: #0B5F59;
+  --color-primary-dark: #0B5F59;
+  --color-secondary: #0D9488;
+  --color-info: #1E40AF;
+  --color-soft-blue: #DBEAFE;
+  --color-soft-mint: #F0FDFA;
+  --color-mint-border: #99E6DA;
+  --color-bg: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-text: #102A43;
+  --color-muted: #64748B;
+  --color-border: #E2E8F0;
+
+  /* Semantic Status Colors & Soft Surfaces */
+  --color-success: #15803D;
+  --color-success-bg: #DCFCE7;
+  --color-success-border: #86EFAC;
+  --color-warning: #B45309;
+  --color-warning-bg: #FFFBEB;
+  --color-warning-border: #FCD9A8;
+  --color-error: #B91C1C;
+  --color-error-bg: #FEF2F2;
+  --color-error-border: #FECACA;
+
+  /* 4px Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  /* Radii */
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-card-sm: 12px;
+  --radius-modal: 16px;
+  --radius-pill: 9999px;
+
+  /* Elevation Shadows */
+  --shadow-xs: 0 1px 2px rgba(16, 42, 67, 0.05);
+  --shadow-sm: 0 4px 12px -4px rgba(16, 42, 67, 0.08);
+  --shadow-card: 0 18px 40px -24px rgba(16, 42, 67, 0.24);
+  --shadow-panel: 0 24px 54px -20px rgba(16, 42, 67, 0.30);
+  --shadow-modal: 0 30px 60px -20px rgba(16, 42, 67, 0.38);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+  --dur-slow: 350ms;
+
+  /* Z-Index Layers */
+  --z-base: 1;
+  --z-sticky-bar: 40;
+  --z-header: 50;
+  --z-chat: 60;
+  --z-drawer-backdrop: 70;
+  --z-drawer: 75;
+  --z-modal-backdrop: 80;
+  --z-modal: 85;
+  --z-toast: 95;
+
+  /* Layout Containers & Shell Dimensions */
+  --container-max: 1200px;
+  --container-narrow: 720px;
+  --admin-max: 1450px;
+  --sidebar-width: 260px;
+  --sidebar-w: 260px;
+  --header-height: 80px;
+  --topbar-height: 64px;
+  --chat-bottom-offset: 20px;
+
+  /* Accessibility Focus */
+  --focus-ring: 3px solid var(--color-info);
+
+  /* Legacy Variable Aliases (M1 backwards compatibility) */
+  --pri: var(--color-primary);
+  --pri-d: var(--color-primary-hover);
+  --bg: var(--color-bg);
+  --card: var(--color-surface);
+  --line: var(--color-border);
+  --txt: var(--color-text);
+  --mut: var(--color-muted);
+  --err: var(--color-error);
+  --ok: var(--color-success);
+  --warn: var(--color-warning);
+}

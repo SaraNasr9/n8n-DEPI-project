@@ -1,0 +1,21 @@
+flowchart TB
+  subgraph Website
+    P[Public pages] ; A[My appointments] ; AD[Admin] ; CH[Chat widget] ; L[Links in e-mails]
+  end
+  subgraph API["n8n webhooks /webhook/v1/..."]
+    W1[WF-01 public/info] ; W2[WF-02 public/availability] ; W3[WF-03 auth/register] ; W4[WF-04 auth/login] ; W5[WF-05 auth/logout]
+    W6[WF-06 me] ; W7[WF-07 appointments/book] ; W8[WF-08 appointments/action] ; W9[WF-09 public/token] ; W10[WF-10 chat/message] ; W11[WF-11 admin]
+  end
+  subgraph Subs["Sub-workflows"]
+    S1[[SUB-01 Authorize]] ; S2[[SUB-02 Send Email]] ; S3[[SUB-03 Availability]] ; S4[[SUB-04 Calendar Sync]] ; S5[[SUB-05 Staff Alert]] ; S6[[SUB-06 Propose Change]]
+  end
+  subgraph Sched["Scheduled"]
+    W20([WF-20 Outbox 1 min]) ; W21([WF-21 Reminders 5 min]) ; W22([WF-22 Feedback 15 min]) ; W23([WF-23 Weekly Sun 09:00])
+  end
+  DB[(PostgreSQL clinic_app)] ; GC[Google Calendar] ; SMTP[E-mail SMTP] ; LLM[LLM]
+  P --> W1 & W2 & W3 & W4 ; A --> W6 & W8 ; P --> W7 ; AD --> W11 ; CH --> W10 ; L --> W9
+  W6 & W7 & W8 & W11 --> S1
+  W2 --> S3 ; W10 -.tools.-> S3 & S5 & S6 ; W10 --> LLM
+  W20 --> S4 --> GC ; S4 & S5 & W21 & W22 & W23 --> S2 --> SMTP
+  E([WF-24 Error handler]) --> S2
+  NOTE["Every workflow reads/writes PostgreSQL through one app.api_* function (lines omitted)"] --- DB

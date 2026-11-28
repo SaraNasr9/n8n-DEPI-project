@@ -1,0 +1,11 @@
+flowchart LR
+  n0(["Error Trigger"])
+  n1["Normalize"]
+  n2[("DB: api_log_error")]
+  n3["Build Alert"]
+  n4[["Send (SUB-02)"]]
+  n0 --> n1
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  classDef db fill:#e3f2f1,stroke:#0f6e6e

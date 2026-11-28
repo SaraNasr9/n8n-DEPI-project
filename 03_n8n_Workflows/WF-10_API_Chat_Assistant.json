@@ -1,0 +1,972 @@
+{
+  "id": "cbWf10Chat",
+  "name": "WF-10 API Chat Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF-10 Chat Assistant\n`POST /webhook/v1/chat/message`\nBody `{chatSessionId, message}` or `{chatSessionId, actionId, decision: confirm|reject}`.\n1. Load context (session, login state, clinic facts) from SQL.\n2. **Urgent check runs BEFORE the AI** (fixed keyword list) -> emergency text + staff alert.\n3. AI Agent answers from facts; tools: check_availability, propose_appointment_change, request_staff_handover.\n4. Changes happen only after the patient presses Confirm (route `confirm`).",
+        "height": 280,
+        "width": 640
+      },
+      "id": "7717d55d-4f22-500e-9c42-299775328fcc",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "v1/chat/message",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "99d005c1-5ccb-5f1f-91c3-e6461a33330e",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "14c99def-2684-5907-a9b0-07b6af5e4b05"
+    },
+    {
+      "parameters": {
+        "jsCode": "const req = $input.first().json;\nconst h = req.headers || {};\nconst m = /(?:^|;\\s*)cb_sid=([a-f0-9]{64})/.exec(h.cookie || '');\nconst b = (req.body && typeof req.body === 'object') ? req.body : {};\nconst message = String(b.message || '').trim().slice(0, 1000);\nconst route = b.actionId ? 'confirm' : (message ? 'message' : 'empty');\nreturn [{ json: { token: m ? m[1] : '', origin: h.origin || '', chatSessionId: b.chatSessionId || null,\n                  message, actionId: b.actionId || null, decision: b.decision === 'reject' ? 'reject' : 'confirm', route } }];"
+      },
+      "id": "398193bb-5afd-5e24-9e33-91746f318c33",
+      "name": "Prepare Chat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT app.api_chat_context($1::jsonb) AS r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ chatSessionId: $json.chatSessionId, token: $json.token, origin: $json.origin, clearPending: $json.route === 'message' }) ] }}"
+        }
+      },
+      "id": "6f5aac54-ba34-5d3e-8c36-7830126fd41f",
+      "name": "DB: api_chat_context",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deterministic safety rule: runs before any AI call. Edit the lists to match clinic policy.\nconst p = $('Prepare Chat').first().json;\nconst ctx = $input.first().json.r;\nif (!ctx.ok) return [{ json: { route: 'error', r: ctx } }];\nconst text = p.message.toLowerCase();\nconst urgent = [\n  'chest pain', 'heart attack', \"can't breathe\", 'cannot breathe', 'difficulty breathing', 'not breathing', 'bleeding', 'blood loss',\n  'unconscious', 'fainted', 'seizure', 'stroke', 'suicide', 'kill myself', 'overdose', 'poison', 'severe pain', 'emergency', 'choking',\n  'ألم في الصدر', 'الم في الصدر', 'وجع في صدري', 'ضيق تنفس', 'مش قادر اتنفس', 'نزيف', 'بينزف', 'اغماء', 'إغماء', 'فاقد الوعي', 'تشنج',\n  'جلطة', 'انتحار', 'تسمم', 'طوارئ', 'حالة طارئة'\n].some(k => text.includes(k));\nconst route = p.route === 'confirm' ? 'confirm' : (p.route === 'empty' ? 'empty' : (urgent ? 'urgent' : 'ai'));\nreturn [{ json: { route, ctx: ctx.data, message: p.message, actionId: p.actionId, decision: p.decision } }];"
+      },
+      "id": "d0f189db-9526-5109-9ec4-a4557eab4b29",
+      "name": "Urgent Check + Route",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f4771819-4c46-508a-ac68-ce1c5dad63b0",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "confirm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "confirm"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9508438e-4bc8-57c3-8add-2d3648645a90",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "urgent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "urgent"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "de64ef9a-d113-53b3-95c6-f93837b5344f",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "ai",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ai"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "448856a1-0868-5637-9d81-d3dd8df5152f",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "empty",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "empty"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d30ee659-717e-5e20-9012-95f3d1229fda",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "error",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "error"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "12bab247-27de-5aaf-8c2e-5ae04a953e8a",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT app.api_chat_confirm($1::jsonb) AS r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ chatSessionId: $json.ctx.chatSessionId, userId: $json.ctx.userId, actionId: $json.actionId, decision: $json.decision }) ] }}"
+        }
+      },
+      "id": "c7cb954b-54cb-5f8d-9a9e-be316175d688",
+      "name": "DB: api_chat_confirm",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1140,
+        -400
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json.r;\nconst ctx = $('Urgent Check + Route').first().json.ctx;\nlet reply;\nif (r.ok && r.code === 'ACTION_DISCARDED') reply = 'OK, nothing was changed. How else can I help?';\nelse if (r.ok) reply = (r.code === 'CONFIRMED' ? r.message : `Done. ${r.message}`) + (r.data && r.data.startsLocal ? ` (${r.data.serviceName}, ${r.data.doctorName}, ${r.data.startsLocal})` : '') + ' You will receive an e-mail shortly.';\nelse reply = `Sorry, that could not be completed: ${r.message}`;\nreturn [{ json: { http: 200, out: { chatSessionId: ctx.chatSessionId, loggedIn: ctx.loggedIn, reply, result: { ok: r.ok, code: r.code, appointment: r.data || null }, pendingAction: null, urgent: false } } }];"
+      },
+      "id": "4b64a441-23cf-5669-b4d3-f4736d2ebac3",
+      "name": "Format Confirm Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "cbSub05StaffAlert",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "kind": "urgent_message",
+            "details": "={{ $json.message }}",
+            "chatSessionId": "={{ $json.ctx.chatSessionId }}",
+            "userId": "={{ $json.ctx.userId || '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "kind",
+              "displayName": "kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chatSessionId",
+              "displayName": "chatSessionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "userId",
+              "displayName": "userId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "58dac750-d15c-5682-bdb4-c50a492ebf7d",
+      "name": "Staff Alert (SUB-05)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1140,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Urgent Check + Route').first().json.ctx;\nreturn [{ json: { http: 200, out: { chatSessionId: ctx.chatSessionId, loggedIn: ctx.loggedIn, urgent: true, pendingAction: null,\n  reply: ctx.emergencyMessage + ' (Emergency number: ' + ctx.emergencyNumber + ')' } } }];"
+      },
+      "id": "87a2e4cb-4824-5fe3-931c-ac43512e2361",
+      "name": "Format Urgent Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "options": {
+          "systemMessage": "=You are the booking assistant of {{ $json.ctx.clinicName }}. You help with: booking, cancelling and rescheduling appointments, prices, opening hours, location and preparation instructions.\n\nSTRICT RULES\n1. You NEVER give medical advice, never interpret symptoms, never suggest treatments or medication. If asked, say you cannot help with medical questions and offer to connect the patient with clinic staff (tool request_staff_handover).\n2. Use ONLY the facts below and tool results. Never invent prices, doctors, times, policies or phone numbers. If unsure, say so and offer a staff handover.\n3. Before proposing any time, call check_availability and use the exact startsAt value it returns.\n4. To book, cancel or reschedule, call propose_appointment_change. This only creates a PROPOSAL; tell the patient to press the Confirm button. Never claim an appointment is booked, cancelled or moved.\n5. Booking/cancelling/rescheduling requires the patient to be logged in. If not logged in, ask them to log in or create an account on the website first.\n6. Reply in the patient's language (Arabic or English), short and friendly. Use clinic local time ({{ $json.ctx.clinicName }} timezone) when talking about times.\n\nCLINIC FACTS\n{{ $json.ctx.facts }}\n\nPATIENT\nLogged in: {{ $json.ctx.loggedIn }}{{ $json.ctx.loggedIn ? ' (' + $json.ctx.userName + ')' : '' }}\n{{ $json.ctx.appointmentsText }}",
+          "maxIterations": 6
+        }
+      },
+      "id": "44372d06-5dac-5834-82cb-6de3c6deed2b",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1180,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gemini-3.8-flash",
+          "mode": "id"
+        },
+        "options": {
+          "temperature": 0.2,
+          "maxRetries": 2,
+          "timeout": 60000
+        }
+      },
+      "id": "c4df5f01-cf59-525a-9bf8-9c2f455d9db7",
+      "name": "Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1040,
+        240
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "cbLlm",
+          "name": "Clinic LLM (OpenAI-compatible)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Urgent Check + Route').first().json.ctx.chatSessionId }}",
+        "tableName": "n8n_chat_histories",
+        "contextWindowLength": 10
+      },
+      "id": "a7b80e3b-f59e-5097-855e-0542f0969ec4",
+      "name": "Chat Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        1180,
+        240
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Returns free appointment slots for one service on one date. Inputs: serviceId (UUID from the services list), doctorId (UUID, or empty for any doctor), date (YYYY-MM-DD, clinic local date). Each slot has doctorId, doctorName, startsAt (use exactly this value) and time.",
+        "workflowId": {
+          "__rl": true,
+          "value": "cbSub03Availability",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "serviceId": "={{ $fromAI('serviceId', 'Service UUID from the services list', 'string') }}",
+            "doctorId": "={{ $fromAI('doctorId', 'Doctor UUID, or empty string for any doctor', 'string') }}",
+            "date": "={{ $fromAI('date', 'Date in YYYY-MM-DD (clinic local)', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "serviceId",
+              "displayName": "serviceId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "doctorId",
+              "displayName": "doctorId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "fd214539-4850-53ca-8741-06f5f29ec310",
+      "name": "check_availability",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Creates a PROPOSAL (not final) to book, cancel or reschedule. type: book | cancel | reschedule. For book: serviceId, doctorId, startsAt (exact value from check_availability). For cancel: appointmentId (from the patient's upcoming appointments). For reschedule: appointmentId and newStartsAt (exact value from check_availability). Leave unused fields empty. The patient must then press Confirm.",
+        "workflowId": {
+          "__rl": true,
+          "value": "cbSub06ProposeAction",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chatSessionId": "={{ $('Urgent Check + Route').first().json.ctx.chatSessionId }}",
+            "type": "={{ $fromAI('type', 'book, cancel or reschedule', 'string') }}",
+            "serviceId": "={{ $fromAI('serviceId', 'Service UUID (book only), else empty', 'string') }}",
+            "doctorId": "={{ $fromAI('doctorId', 'Doctor UUID (book only), else empty', 'string') }}",
+            "startsAt": "={{ $fromAI('startsAt', 'Exact startsAt from check_availability (book only), else empty', 'string') }}",
+            "appointmentId": "={{ $fromAI('appointmentId', 'Appointment UUID (cancel/reschedule), else empty', 'string') }}",
+            "newStartsAt": "={{ $fromAI('newStartsAt', 'Exact startsAt from check_availability (reschedule only), else empty', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chatSessionId",
+              "displayName": "chatSessionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "type",
+              "displayName": "type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "serviceId",
+              "displayName": "serviceId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "doctorId",
+              "displayName": "doctorId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "startsAt",
+              "displayName": "startsAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "appointmentId",
+              "displayName": "appointmentId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "newStartsAt",
+              "displayName": "newStartsAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "bc15f667-9ce7-5340-b5d4-cf949ff74635",
+      "name": "propose_appointment_change",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1460,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Hands the conversation to a human clinic staff member (e.g. medical questions, complaints, anything you cannot answer from the facts). Input: reason (short text).",
+        "workflowId": {
+          "__rl": true,
+          "value": "cbSub05StaffAlert",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "kind": "handover",
+            "details": "={{ $fromAI('reason', 'Short reason for the handover', 'string') }}",
+            "chatSessionId": "={{ $('Urgent Check + Route').first().json.ctx.chatSessionId }}",
+            "userId": "={{ $('Urgent Check + Route').first().json.ctx.userId || '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "kind",
+              "displayName": "kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chatSessionId",
+              "displayName": "chatSessionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "userId",
+              "displayName": "userId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "2616c4a4-4d36-5166-b5e3-c709a168eeaa",
+      "name": "request_staff_handover",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1600,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT app.api_chat_get_pending($1::jsonb) AS r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ chatSessionId: $('Urgent Check + Route').first().json.ctx.chatSessionId }) ] }}"
+        }
+      },
+      "id": "4ecb0ab7-8cc4-53b2-98f7-e30b33c59136",
+      "name": "DB: api_chat_get_pending",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1420,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Urgent Check + Route').first().json.ctx;\nconst agent = $('AI Agent').first().json;\nconst pending = $input.first().json.r.data || null;\nlet reply = agent.output;\nif (!reply || agent.error) reply = 'Sorry, the assistant is temporarily unavailable. Please try again, call the clinic, or use the booking form.';\nreturn [{ json: { http: 200, out: { chatSessionId: ctx.chatSessionId, loggedIn: ctx.loggedIn, reply, pendingAction: pending, urgent: false } } }];"
+      },
+      "id": "a506d7fa-7769-5f7e-9b46-e571a799fab9",
+      "name": "Format AI Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1640,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const x = $input.first().json;\nif (x.route === 'error') return [{ json: { http: x.r.http, out: null, error: { code: x.r.code, message: x.r.message } } }];\nreturn [{ json: { http: 200, out: { chatSessionId: x.ctx.chatSessionId, loggedIn: x.ctx.loggedIn, pendingAction: null, urgent: false,\n  reply: 'Hello! I can help you book, cancel or reschedule appointments and answer questions about prices, opening hours and preparation. مرحباً! أقدر أساعدك في الحجز والأسعار والمواعيد.' } } }];"
+      },
+      "id": "df4e4aa6-c05d-5463-bba5-7dc42468c9d9",
+      "name": "Format Empty/Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: !$json.error, data: $json.out, error: $json.error || null }) }}",
+        "options": {
+          "responseCode": "={{ $json.http }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "eb3e4235-33c5-52f7-8bf5-971f2c4af5ff",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1880,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_availability": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "propose_appointment_change": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "request_staff_handover": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Chat": {
+      "main": [
+        [
+          {
+            "node": "DB: api_chat_context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB: api_chat_context": {
+      "main": [
+        [
+          {
+            "node": "Urgent Check + Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Urgent Check + Route": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "DB: api_chat_confirm",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Staff Alert (SUB-05)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Empty/Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Empty/Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB: api_chat_confirm": {
+      "main": [
+        [
+          {
+            "node": "Format Confirm Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Confirm Reply": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Staff Alert (SUB-05)": {
+      "main": [
+        [
+          {
+            "node": "Format Urgent Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Urgent Reply": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "DB: api_chat_get_pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB: api_chat_get_pending": {
+      "main": [
+        [
+          {
+            "node": "Format AI Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format AI Reply": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Empty/Error": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true,
+    "errorWorkflow": "cbWf24ErrorHandler"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "02f360e0-c2ed-50a5-8ccd-9a86f05a35a8",
+  "description": "AI chat assistant with safety routing and confirmed actions."
+}

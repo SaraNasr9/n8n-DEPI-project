@@ -1,0 +1,26 @@
+# SITE_ADDRESS examples (set in .env):
+#   :8080                  -> local, plain http://localhost:8080
+#   clinic.example.com     -> VPS with a domain; Caddy gets a free HTTPS certificate automatically
+{$SITE_ADDRESS} {
+	encode gzip
+
+	# Only the production webhooks are public. /webhook-test/, /rest/ and the editor are not exposed.
+	handle /webhook/* {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy n8n:5678
+	}
+
+	handle {
+		root * /srv
+		try_files {path} {path}.html /index.html
+		file_server
+		header {
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			Referrer-Policy strict-origin-when-cross-origin
+			-Server
+		}
+	}
+}

@@ -1,0 +1,85 @@
+{
+  "id": "cbSub01Authorize",
+  "name": "SUB-01 Authorize Request",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## SUB-01 Authorize Request\nCalled first by every protected endpoint.\nInput: `{token, origin, requiredRole}`\nOutput: `{r:{ok,http,code,message,data:{userId,role,fullName,email}}}`\nSession validity, expiry, idle timeout, role and Origin are checked in SQL (`app.api_authorize`).",
+        "height": 200,
+        "width": 520
+      },
+      "id": "b1bdf563-603e-5c1f-938b-e259150bcd10",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "bab75d00-fc87-5c96-b21e-168d4b3a22f0",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT app.api_authorize($1::jsonb) AS r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ token: $json.token, origin: $json.origin, requiredRole: $json.requiredRole }) ] }}"
+        }
+      },
+      "id": "d31f43b0-0781-5446-ab74-a10f2c016fd0",
+      "name": "DB: api_authorize",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "DB: api_authorize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true,
+    "errorWorkflow": "cbWf24ErrorHandler"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "e4b03c3d-56fe-570c-b537-45018cc23928",
+  "description": "Validates the session cookie token and role."
+}

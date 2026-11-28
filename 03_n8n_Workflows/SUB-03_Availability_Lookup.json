@@ -1,0 +1,98 @@
+{
+  "id": "cbSub03Availability",
+  "name": "SUB-03 Availability Lookup",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## SUB-03 Availability Lookup\nUsed by WF-02 (website) and by the AI Agent tool `check_availability`.\nInputs: `serviceId`, `doctorId` (optional), `date` (YYYY-MM-DD, clinic time).\nReturns free slots computed in SQL (working hours, blocked periods, existing appointments, lead time).",
+        "height": 200,
+        "width": 560
+      },
+      "id": "1cc9305a-9a5f-5e29-a8e0-946f9cf03124",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "serviceId"
+            },
+            {
+              "name": "doctorId"
+            },
+            {
+              "name": "date"
+            }
+          ]
+        }
+      },
+      "id": "079ce14d-08c0-54f9-825e-d985fd87b648",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT app.api_availability($1::jsonb) AS r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ serviceId: $json.serviceId, doctorId: $json.doctorId || null, date: $json.date }) ] }}"
+        }
+      },
+      "id": "599eba0a-1f07-53ec-97b1-5c5330a1c90d",
+      "name": "DB: api_availability",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cbPgRuntime",
+          "name": "Clinic DB (runtime)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "DB: api_availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true,
+    "errorWorkflow": "cbWf24ErrorHandler"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "931fc06e-9d9d-55e0-939f-337adde55a15",
+  "description": "Returns available slots for a service/doctor/date."
+}

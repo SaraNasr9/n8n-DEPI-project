@@ -1,0 +1,13 @@
+flowchart LR
+  n0(["Run Now (manual / CLI)"])
+  n1(["Schedule"])
+  n2[("DB: api_reminders_claim")]
+  n3["Build Reminder E-mail"]
+  n4[["Send (SUB-02)"]]
+  n5[("DB: api_reminder_complete")]
+  n1 --> n2
+  n0 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  classDef db fill:#e3f2f1,stroke:#0f6e6e

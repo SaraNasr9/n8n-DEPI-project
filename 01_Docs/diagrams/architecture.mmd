@@ -1,0 +1,10 @@
+flowchart LR
+  B["Browser<br/>patient / staff"] -->|"HTTPS, same origin<br/>cookie cb_sid (HttpOnly)"| C["Caddy reverse proxy<br/>serves website<br/>forwards /webhook/* only"]
+  C --> F["Static website<br/>HTML + JS (04_Frontend)"]
+  C --> N["n8n 2.49<br/>22 workflows"]
+  N -->|"SELECT app.api_*($1::jsonb)<br/>role clinic_runtime (EXECUTE only)"| P[("PostgreSQL 17<br/>clinic_app")]
+  N --- I[("n8n_internal<br/>(n8n's own DB)")]
+  N -->|OAuth2| G["Google Calendar"]
+  N -->|SMTP| M["E-mail provider"]
+  N -->|"OpenAI-compatible API"| L["LLM (Gemini / OpenAI / Groq)"]
+  E["n8n editor<br/>127.0.0.1:5678 only"] -.-> N

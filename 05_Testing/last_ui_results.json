@@ -1,0 +1,74 @@
+[
+ {
+  "id": "UI-01",
+  "title": "home page shows services from n8n",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "id": "UI-02",
+  "title": "register redirects to My appointments",
+  "ok": true,
+  "info": "http://localhost:8080/my-appointments.html"
+ },
+ {
+  "id": "UI-03",
+  "title": "session cookie is HttpOnly (not readable by JavaScript)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "id": "UI-04",
+  "title": "booking page shows free time slots",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "id": "UI-05",
+  "title": "booking accepted (pending confirmation)",
+  "ok": true,
+  "info": "Booking received! Status: Pending confirmation. You will get a confirmation e-mail shortly."
+ },
+ {
+  "id": "UI-06",
+  "title": "My appointments lists the new booking",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "id": "UI-07",
+  "title": "chat shows emergency message for urgent text",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "id": "UI-08",
+  "title": "chat answers a normal question",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "id": "UI-09",
+  "title": "patient cancels from portal",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "id": "UI-10",
+  "title": "staff login opens admin dashboard with KPIs",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "id": "UI-11",
+  "title": "admin sees urgent task from chat",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "id": "UI-12",
+  "title": "no JavaScript errors on pages",
+  "ok": true,
+  "info": ""
+ }
+]

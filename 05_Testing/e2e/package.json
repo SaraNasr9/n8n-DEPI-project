@@ -1,0 +1,13 @@
+{
+  "name": "clinic-booking-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "End-to-end test suite and local mock webhook server for Clinic Booking System",
+  "scripts": {
+    "mock": "node mock_webhook_server.js",
+    "smoke": "node ../ui_smoke_test.js"
+  },
+  "dependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}

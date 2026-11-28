@@ -1,0 +1,13 @@
+flowchart LR
+  n0(["Webhook"])
+  n1["Prepare Request"]
+  n2[("DB: api_login")]
+  n3{"Success?"}
+  n4["Respond + Set-Cookie"]
+  n5["Respond Error"]
+  n0 --> n1
+  n1 --> n2
+  n2 --> n3
+  n3 -->|true| n4
+  n3 -->|false| n5
+  classDef db fill:#e3f2f1,stroke:#0f6e6e

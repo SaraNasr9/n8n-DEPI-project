@@ -1,0 +1,11 @@
+flowchart LR
+  n0(["Run Now (manual / CLI)"])
+  n1(["Schedule"])
+  n2[("DB: api_weekly_summary")]
+  n3["Build Report"]
+  n4[["Send (SUB-02)"]]
+  n1 --> n2
+  n0 --> n2
+  n2 --> n3
+  n3 --> n4
+  classDef db fill:#e3f2f1,stroke:#0f6e6e

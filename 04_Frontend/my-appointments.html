@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>عيادة الرعاية المتكاملة — مواعيدي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/chat.css">
+  <link rel="stylesheet" href="assets/css/my-appointments.css">
+</head>
+<body>
+  <main id="main">
+    <!-- Portal Header -->
+    <header class="patient-portal-header">
+      <div class="patient-welcome">
+        <span class="portal-eyebrow">بوابة متابعة المريض</span>
+        <h1>مرحباً بك، <span id="welcomeName">...</span></h1>
+        <p class="muted">تابع جدول مواعيدك الطبية، ابحث أو صفِّ حسب اليوم، وأكّد حضورك أو عدّل موعدك بسهولة.</p>
+      </div>
+      <div class="portal-header-actions">
+        <a class="btn primary" href="book.html" data-i18n="patient.newBookingBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>حجز موعد جديد</span>
+        </a>
+      </div>
+    </header>
+
+    <div id="msg" class="msg" hidden role="alert"></div>
+
+    <!-- Summary KPI Strip -->
+    <section class="appt-kpis" aria-label="ملخص المواعيد">
+      <article class="kpi-card">
+        <div class="kpi-icon kpi-icon-teal" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+        <div class="kpi-meta">
+          <strong class="kpi-val tabular-nums" id="kpiTotal">0</strong>
+          <span class="kpi-lbl">إجمالي المواعيد</span>
+        </div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-icon kpi-icon-mint" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 15.5 9.5"/></svg>
+        </div>
+        <div class="kpi-meta">
+          <strong class="kpi-val tabular-nums" id="kpiUpcoming">0</strong>
+          <span class="kpi-lbl">المواعيد القادمة</span>
+        </div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-icon kpi-icon-amber" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+        </div>
+        <div class="kpi-meta">
+          <strong class="kpi-val tabular-nums" id="kpiPending">0</strong>
+          <span class="kpi-lbl">بانتظار التأكيد / المزامنة</span>
+        </div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-icon kpi-icon-slate" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="kpi-meta">
+          <strong class="kpi-val tabular-nums" id="kpiPast">0</strong>
+          <span class="kpi-lbl">السابقة والملغاة</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Reschedule Panel (P07) -->
+    <section class="reschedule-panel" id="resched" hidden aria-label="تعديل ونقل الموعد">
+      <div class="resched-head">
+        <div>
+          <h2 data-i18n="patient.moveTitle">تعديل ونقل موعد الكشف</h2>
+          <p id="rsInfo" class="muted"></p>
+        </div>
+        <button type="button" class="btn small ghost" id="rsCancel" data-i18n="action.close">إغلاق ✕</button>
+      </div>
+
+      <div class="resched-grid">
+        <div class="form-group">
+          <label for="rsDay" data-i18n="booking.selectDateLabel">اختر التاريخ الجديد</label>
+          <input id="rsDay" type="date">
+        </div>
+        <div class="form-group">
+          <label data-i18n="booking.selectTimeLabel">الأوقات المتاحة للحجز في هذا اليوم</label>
+          <div id="rsSlots"></div>
+        </div>
+      </div>
+
+      <div class="resched-actions">
+        <button type="button" class="btn primary" id="rsSave" disabled data-i18n="patient.saveNewTime">تأكيد النقل للوقت المحدد</button>
+      </div>
+    </section>
+
+    <!-- Filter, Search & View Controls -->
+    <section class="appt-workspace" aria-label="جدول وإدارة المواعيد">
+      <div class="appt-toolbar">
+        <div class="toolbar-filters">
+          <div class="filter-field search-field">
+            <label for="apptSearch">البحث باسم الطبيب أو الخدمة</label>
+            <div class="input-ico-wrap">
+              <svg class="field-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="apptSearch" type="search" placeholder="ابحث باسم الطبيب، التخصص، أو المرجع..." autocomplete="off">
+              <button type="button" class="clear-field-btn" id="clearSearchBtn" hidden aria-label="مسح البحث">✕</button>
+            </div>
+          </div>
+
+          <div class="filter-field date-field">
+            <label for="apptDateFilter">الفلترة حسب اليوم</label>
+            <div class="date-input-row">
+              <input id="apptDateFilter" type="date" aria-label="اختر تاريخاً لعرض مواعيده">
+              <button type="button" class="btn small ghost" id="todayFilterBtn">اليوم</button>
+              <button type="button" class="btn small ghost" id="clearDateBtn" hidden>عرض الكل</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="toolbar-bottom">
+          <div class="status-pills" role="tablist" aria-label="تصنيف حالة المواعيد">
+            <button type="button" class="status-pill active" data-filter="all" role="tab" aria-selected="true">الكل <span class="pill-count" id="cntAll">0</span></button>
+            <button type="button" class="status-pill" data-filter="upcoming" role="tab" aria-selected="false">القادمة <span class="pill-count" id="cntUpcoming">0</span></button>
+            <button type="button" class="status-pill" data-filter="pending" role="tab" aria-selected="false">بانتظار التأكيد <span class="pill-count" id="cntPending">0</span></button>
+            <button type="button" class="status-pill" data-filter="past" role="tab" aria-selected="false">السابقة والملغاة <span class="pill-count" id="cntPast">0</span></button>
+          </div>
+
+          <div class="toolbar-right">
+            <span class="results-meta" id="resultsMeta"></span>
+            <div class="view-switch" role="group" aria-label="طريقة العرض">
+              <button type="button" class="view-btn active" data-view="table" aria-pressed="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+                <span>جدول</span>
+              </button>
+              <button type="button" class="view-btn" data-view="cards" aria-pressed="false">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg>
+                <span>بطاقات</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Appointments Table / Cards Container -->
+      <div id="appointmentsContainer">
+        <div class="skeleton-card"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/chat.js"></script>
+  <script src="assets/js/my-appointments.js"></script>
+</body>
+</html>

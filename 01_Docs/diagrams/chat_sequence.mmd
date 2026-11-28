@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  actor P as Patient
+  participant N as WF-10 Chat
+  participant DB as PostgreSQL
+  participant AI as AI Agent + LLM
+  participant T as Tools (SUB-03 / SUB-06 / SUB-05)
+  P->>N: message
+  N->>DB: api_chat_context (session, login, facts)
+  alt urgent keyword (before AI)
+    N->>T: SUB-05 staff alert
+    N-->>P: emergency instructions (number 123)
+  else normal
+    N->>AI: message + facts + rules
+    AI->>T: check_availability / propose_appointment_change / request_staff_handover
+    T->>DB: validate + store PROPOSAL (nothing booked)
+    AI-->>N: reply text
+    N->>DB: api_chat_get_pending
+    N-->>P: reply + [Confirm] [Cancel]
+    P->>N: Confirm (actionId)
+    N->>DB: api_chat_confirm -> api_book / api_appointment_action
+    N-->>P: "Done" (same rules as the website)
+  end

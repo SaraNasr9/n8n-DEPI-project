@@ -1,0 +1,83 @@
+/* ==========================================================================
+   assets/css/feedback.css — Dedicated styles for Patient Feedback (P09)
+   ========================================================================== */
+
+.feedback-container {
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.feedback-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: clamp(var(--space-6), 5vw, var(--space-8));
+  box-shadow: var(--shadow-sm);
+  margin-block-start: var(--space-6);
+}
+
+.feedback-header {
+  text-align: center;
+  margin-block-end: var(--space-6);
+}
+
+.feedback-icon-box {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-pill);
+  background: var(--color-soft-blue);
+  color: var(--color-info);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline: auto;
+  margin-block-end: var(--space-4);
+}
+
+.feedback-header h1 {
+  font-size: var(--text-h2);
+  font-weight: 800;
+  margin-block-end: var(--space-2);
+}
+
+.rating-stars-row {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-block: var(--space-4);
+  direction: ltr; /* Ensure left-to-right star progression or symmetric */
+}
+
+.star-btn {
+  background: none;
+  border: 0;
+  font-size: 2.25rem;
+  color: var(--color-border);
+  cursor: pointer;
+  padding: 4px 8px;
+  transition: transform var(--dur-fast), color var(--dur-fast);
+}
+
+.star-btn:hover,
+.star-btn.active {
+  color: #F59E0B;
+  transform: scale(1.15);
+}
+
+.rating-feedback-label {
+  text-align: center;
+  font-weight: 700;
+  font-size: var(--text-sm);
+  color: var(--color-primary);
+  min-height: 24px;
+  margin-block-end: var(--space-4);
+}
+
+.feedback-context-box {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  margin-block-end: var(--space-6);
+  font-size: var(--text-sm);
+}

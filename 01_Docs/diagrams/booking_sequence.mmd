@@ -1,0 +1,28 @@
+sequenceDiagram
+  autonumber
+  actor P as Patient
+  participant W as Website
+  participant N as n8n WF-07
+  participant A as SUB-01 Authorize
+  participant DB as PostgreSQL
+  participant O as WF-20 + SUB-04
+  participant G as Google Calendar
+  participant E as SUB-02 E-mail
+  P->>W: choose service, date, slot, Confirm
+  W->>N: POST /appointments/book {serviceId, doctorId, startsAt, idempotencyKey}
+  N->>A: token from cookie
+  A->>DB: api_authorize
+  DB-->>A: userId, role
+  N->>DB: api_book (ONE transaction)
+  Note over DB: validate rules, INSERT appointment<br/>(exclusion constraint = no overlap),<br/>INSERT outbox + reminders
+  DB-->>N: 202 pending_calendar_sync (or 409 / 422)
+  N-->>W: response
+  W-->>P: "Booking received"
+  loop every minute
+    O->>DB: api_outbox_claim (lease, SKIP LOCKED)
+    O->>G: create event (id = appointment UUID)
+    G-->>O: ok / 409 already exists / error
+    O->>DB: api_outbox_complete -> confirmed or retry / dead-letter
+    O->>E: confirmation e-mail
+  end
+  E-->>P: "Appointment confirmed"
