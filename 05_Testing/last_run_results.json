@@ -9,7 +9,7 @@
   "id": "API-02",
   "title": "availability returns free slots",
   "pass": true,
-  "info": "2026-11-29"
+  "info": "2026-12-01"
  },
  {
   "id": "API-03",
@@ -147,7 +147,7 @@
   "id": "BOOK-11",
   "title": "original time kept after failed reschedule",
   "pass": true,
-  "info": "2026-11-29T07:00:00Z"
+  "info": "2026-12-01T07:00:00Z"
  },
  {
   "id": "BOOK-12",
@@ -243,6 +243,6 @@
   "id": "CHAT-11",
   "title": "urgent task visible to staff in admin",
   "pass": true,
-  "info": "['urgent_message']"
+  "info": "['calendar_sync_failed', 'urgent_message']"
  }
 ]

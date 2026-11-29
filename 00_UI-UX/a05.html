@@ -1,0 +1,2665 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>إدارة العيادة — عيادة الرعاية المتكاملة</title>
+
+  <!-- Google Fonts: Mandatory Cairo & Material Symbols -->
+  <link href="https://fonts.googleapis.com" rel="preconnect" />
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#0F766E",
+            "primary-hover": "#0B5E58",
+            "secondary": "#0D9488",
+            "medical-blue": "#1E40AF",
+            "soft-blue": "#DBEAFE",
+            "soft-mint": "#F0FDFA",
+            "main-bg": "#F8FAFC",
+            "surface": "#FFFFFF",
+            "rail-bg": "#F1F5F9",
+            "main-text": "#102A43",
+            "secondary-text": "#64748B",
+            "border-subtle": "#E2E8F0",
+            "success": "#15803D",
+            "success-soft": "#DCFCE7",
+            "warning": "#B45309",
+            "warning-soft": "#FEF3C7",
+            "error": "#B91C1C",
+            "error-soft": "#FEE2E2",
+            "slate-teal": "#133238",
+            "slate-teal-mid": "#184047",
+            "slate-teal-deep": "#0F292E",
+            "sidebar-accent": "#A8E1D9",
+            "sidebar-muted": "#B8D0D1"
+          },
+          fontFamily: {
+            "sans": ["Cairo", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    @layer base {
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: 'Cairo', sans-serif;
+        background-color: #F8FAFC;
+        color: #102A43;
+        overscroll-behavior: none;
+      }
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Desktop Sidebar Collapsible Transitions (Reused from A01–A04) */
+    .admin-sidebar {
+      width: 260px;
+      transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .admin-main-shell {
+      transition: padding-right 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (min-width: 1024px) {
+      .admin-main-shell {
+        padding-right: 260px;
+      }
+      body.sidebar-collapsed .admin-sidebar {
+        width: 78px;
+      }
+      body.sidebar-collapsed .admin-main-shell {
+        padding-right: 78px;
+      }
+      body.sidebar-collapsed .sidebar-label,
+      body.sidebar-collapsed .sidebar-brand-text,
+      body.sidebar-collapsed .sidebar-badge,
+      body.sidebar-collapsed .sidebar-footer-meta {
+        display: none;
+      }
+      body.sidebar-collapsed .sidebar-nav-link,
+      body.sidebar-collapsed .sidebar-brand-row,
+      body.sidebar-collapsed .sidebar-footer-card {
+        justify-content: center;
+        padding-right: 0;
+        padding-left: 0;
+      }
+    }
+
+    /* Right-side RTL Form Drawer Transition */
+    .catalog-drawer {
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Subtle reveal animation */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 200ms ease-out;
+    }
+
+    /* Accessible Focus Ring */
+    :focus-visible {
+      outline: 2px solid #0F766E;
+      outline-offset: 2px;
+    }
+
+    /* Clean thin scrollbar */
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.25);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+
+<body class="bg-main-bg text-main-text antialiased min-h-screen overflow-x-hidden">
+
+  <!-- ==================== UNAUTHORIZED / SESSION EXPIRED ACCESS GUARD (HTTP 401 / 403) ==================== -->
+  <div id="access-guard-screen" class="hidden fixed inset-0 z-[120] bg-main-bg flex items-center justify-center p-5" role="alertdialog" aria-modal="true" aria-labelledby="guard-title">
+    <div class="w-full max-w-md rounded-2xl bg-surface border border-border-subtle shadow-lg p-7 sm:p-8 text-center flex flex-col items-center gap-4 animate-fade-up">
+      <div id="guard-icon-wrap" class="w-14 h-14 rounded-2xl bg-error-soft text-error flex items-center justify-center">
+        <span id="guard-icon" class="material-symbols-outlined text-3xl">gpp_bad</span>
+      </div>
+      <h1 id="guard-title" class="text-xl font-extrabold text-main-text">غير مصرح بالوصول إلى إدارة العيادة</h1>
+      <p id="guard-desc" class="text-sm text-secondary-text leading-relaxed">
+        ليس لديك صلاحية لتعديل بيانات العيادة. يرجى تسجيل الدخول بحساب موظف معتمد للمتابعة.
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2 w-full">
+        <a href="auth.html" class="flex-1 min-w-[150px] min-h-[44px] px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors">
+          <span class="material-symbols-outlined text-lg">login</span>
+          <span>تسجيل الدخول</span>
+        </a>
+        <a href="index.html" class="min-h-[44px] px-4 py-2.5 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text text-sm font-bold flex items-center justify-center transition-colors">
+          الموقع الرئيسي
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GLOBAL ACCESSIBLE TOAST STACK ==================== -->
+  <div id="toast-container" aria-live="polite" aria-atomic="true" class="fixed bottom-5 left-5 z-[110] flex flex-col gap-2.5 w-[360px] max-w-[calc(100vw-2.5rem)] pointer-events-none"></div>
+
+  <!-- ==================== MOBILE / TABLET SIDEBAR BACKDROP ==================== -->
+  <div id="sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-main-text/45 backdrop-blur-[2px] lg:hidden transition-opacity" aria-hidden="true"></div>
+
+  <!-- ==================== APPLICATION SHELL (REUSED FROM A01–A04) ==================== -->
+  <div id="admin-app-shell" class="min-h-screen flex flex-col">
+
+    <!-- ==================== RIGHT-SIDE PERSISTENT CALM SLATE-TEAL SIDEBAR (RTL) ==================== -->
+    <aside
+      id="admin-sidebar"
+      aria-label="القائمة الإدارية الرئيسية"
+      class="admin-sidebar fixed top-0 bottom-0 right-0 z-50 bg-gradient-to-b from-slate-teal via-slate-teal-mid to-slate-teal-deep text-slate-50 border-l border-white/10 shadow-[0_0_40px_rgba(15,41,46,0.22)] flex flex-col justify-between translate-x-full lg:translate-x-0"
+    >
+      <!-- Sidebar Top -->
+      <div class="flex flex-col flex-1 min-h-0">
+        <div class="sidebar-brand-row h-16 px-4 border-b border-white/10 flex items-center justify-between gap-2.5 shrink-0">
+          <a href="a01_dashboard.html" class="flex items-center gap-3 min-w-0 rounded-xl focus-visible:outline-sidebar-accent">
+            <div class="w-10 h-10 rounded-xl bg-sidebar-accent/15 border border-sidebar-accent/30 text-sidebar-accent flex items-center justify-center overflow-hidden shrink-0">
+              <img
+                src="https://lh3.googleusercontent.com/aida/ALJJyrBxCd8cQwvJwjJYTiyWlQdFjmaexbULbQjwB8pPluVhUXETxf2BPsma2dpphKEFx4SEgBRpr-0KgJPv2EJdlb_GGx4hBaaglvQhpTgcxWJob_qUUJcCawrxmMMFKd_Im3zRaZ6pOTfzKme2nfKyIVM-yp8IvTZ-0UUE4xqYhX531FaVFThznEo7a59GdAFQNa3H3NOhCaKTe1DTSbX5qrRjoVGTh58OJ5j3RND3fu4"
+                alt="شعار عيادة الرعاية المتكاملة"
+                class="w-full h-full object-cover"
+                onerror="handleLogoError(this)"
+              />
+            </div>
+            <div class="sidebar-brand-text flex flex-col min-w-0">
+              <span class="text-sm font-extrabold text-white leading-tight truncate">عيادة الرعاية المتكاملة</span>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sidebar-accent mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-sidebar-accent"></span>
+                لوحة الإدارة
+              </span>
+            </div>
+          </a>
+
+          <button id="close-mobile-sidebar" type="button" aria-label="إغلاق القائمة" class="lg:hidden w-9 h-9 rounded-xl hover:bg-white/10 text-sidebar-muted hover:text-white flex items-center justify-center transition-colors shrink-0">
+            <span class="material-symbols-outlined text-xl">close</span>
+          </button>
+        </div>
+
+        <!-- Main Navigation (Exact 5 items — A05 Active) -->
+        <nav aria-label="أقسام الإدارة" class="thin-scroll flex-1 overflow-y-auto px-3 py-5 flex flex-col gap-1.5">
+          <!-- 01 — لوحة التحكم -->
+          <a
+            href="a01_dashboard.html"
+            title="لوحة التحكم"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">dashboard</span>
+            <span class="sidebar-label text-sm truncate">لوحة التحكم</span>
+          </a>
+
+          <!-- 02 — المواعيد -->
+          <a
+            href="a02_appointments.html"
+            title="المواعيد"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">calendar_month</span>
+            <span class="sidebar-label text-sm truncate">المواعيد</span>
+          </a>
+
+          <!-- 03 — مهام الموظفين -->
+          <a
+            href="a03_tasks.html"
+            title="مهام الموظفين"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">assignment</span>
+            <span class="sidebar-label text-sm truncate">مهام الموظفين</span>
+          </a>
+
+          <!-- 04 — تقييمات المرضى -->
+          <a
+            href="a04_feedback.html"
+            title="تقييمات المرضى"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">reviews</span>
+            <span class="sidebar-label text-sm truncate">تقييمات المرضى</span>
+          </a>
+
+          <!-- 05 — إدارة العيادة (Active) -->
+          <a
+            href="a05_catalog.html"
+            aria-current="page"
+            title="إدارة العيادة"
+            class="sidebar-nav-link relative flex items-center gap-3 px-3.5 py-3 rounded-xl bg-white/[0.11] text-white font-bold shadow-xs transition-all"
+          >
+            <span aria-hidden="true" class="absolute right-0 top-2.5 bottom-2.5 w-1 rounded-l-full bg-sidebar-accent"></span>
+            <span class="material-symbols-outlined text-[22px] text-sidebar-accent shrink-0" style="font-variation-settings: 'FILL' 1;">stethoscope</span>
+            <span class="sidebar-label text-sm truncate">إدارة العيادة</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="p-3 border-t border-white/10 bg-slate-teal-deep/60 flex flex-col gap-2 shrink-0">
+        <div class="sidebar-footer-card flex items-center gap-3 px-2.5 py-2 rounded-xl bg-white/[0.05] border border-white/8">
+          <div id="sidebar-staff-avatar" class="w-9 h-9 rounded-full bg-sidebar-accent/20 border border-sidebar-accent/35 text-sidebar-accent text-xs font-extrabold flex items-center justify-center shrink-0">
+            م إ
+          </div>
+          <div class="sidebar-footer-meta flex flex-col min-w-0">
+            <span id="sidebar-staff-name" class="text-xs font-bold text-white truncate">موظف الإدارة</span>
+            <span id="sidebar-staff-role" class="text-[11px] text-sidebar-muted truncate">فريق إدارة العيادة</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          data-action="logout"
+          title="تسجيل الخروج"
+          class="sidebar-nav-link w-full min-h-[42px] flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-rose-200 hover:text-white hover:bg-rose-500/20 transition-colors cursor-pointer"
+        >
+          <span class="material-symbols-outlined text-lg shrink-0">logout</span>
+          <span class="sidebar-label truncate">تسجيل الخروج</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN WORKSPACE SHELL ==================== -->
+    <div class="admin-main-shell flex-1 flex flex-col min-w-0">
+
+      <!-- ==================== COMPACT ADMINISTRATIVE TOPBAR ==================== -->
+      <header class="sticky top-0 z-30 h-16 bg-surface/92 backdrop-blur-md border-b border-border-subtle">
+        <div class="h-full max-w-[1450px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+
+          <!-- Right: Sidebar Controls + Breadcrumb -->
+          <div class="flex items-center gap-3 min-w-0">
+            <button
+              id="open-mobile-sidebar"
+              type="button"
+              aria-label="فتح القائمة الجانبية"
+              class="lg:hidden w-10 h-10 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              <span class="material-symbols-outlined text-xl">menu</span>
+            </button>
+
+            <button
+              id="toggle-desktop-sidebar"
+              type="button"
+              aria-label="طي أو توسيع القائمة الجانبية"
+              aria-expanded="true"
+              class="hidden lg:flex w-9 h-9 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-secondary-text hover:text-main-text items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              <span id="collapse-icon" class="material-symbols-outlined text-xl">dock_to_left</span>
+            </button>
+
+            <nav aria-label="مسار الصفحة" class="flex items-center gap-1.5 text-xs sm:text-sm min-w-0">
+              <a href="a01_dashboard.html" class="font-semibold text-secondary-text hover:text-primary transition-colors truncate">لوحة التحكم</a>
+              <span class="text-border-subtle font-bold">/</span>
+              <span class="font-bold text-primary truncate">إدارة العيادة</span>
+            </nav>
+          </div>
+
+          <!-- Left: Dynamic Clinic Date + Staff Profile Dropdown -->
+          <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-main-bg border border-border-subtle text-xs font-semibold text-secondary-text tabular-nums">
+              <span class="material-symbols-outlined text-base text-primary">today</span>
+              <span id="topbar-date-label">—</span>
+            </div>
+
+            <div class="relative" id="topbar-profile-wrap">
+              <button
+                id="topbar-profile-btn"
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded="false"
+                class="inline-flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-full border border-border-subtle bg-surface hover:bg-main-bg transition-colors cursor-pointer"
+              >
+                <span id="topbar-staff-avatar" class="w-8 h-8 rounded-full bg-slate-teal text-sidebar-accent text-xs font-extrabold flex items-center justify-center shrink-0">
+                  م إ
+                </span>
+                <div class="hidden sm:flex flex-col text-right leading-tight max-w-[130px]">
+                  <span id="topbar-staff-name" class="text-xs font-bold text-main-text truncate">موظف الإدارة</span>
+                  <span id="topbar-staff-role" class="text-[10px] font-medium text-secondary-text truncate">فريق إدارة العيادة</span>
+                </div>
+                <span id="topbar-profile-chevron" class="material-symbols-outlined text-lg text-secondary-text transition-transform">expand_more</span>
+              </button>
+
+              <div
+                id="topbar-profile-menu"
+                role="menu"
+                class="hidden absolute left-0 top-[calc(100%+8px)] w-56 rounded-2xl bg-surface border border-border-subtle shadow-[0_18px_38px_-14px_rgba(16,42,67,0.18)] p-2 z-50 animate-fade-up"
+              >
+                <div class="px-3 py-2 border-b border-border-subtle mb-1">
+                  <span id="menu-staff-name" class="block text-xs font-extrabold text-main-text truncate">موظف الإدارة</span>
+                  <span id="menu-staff-role" class="block text-[11px] text-secondary-text truncate mt-0.5">فريق إدارة العيادة</span>
+                </div>
+                <button
+                  type="button"
+                  data-action="refresh-catalog"
+                  role="menuitem"
+                  class="w-full text-right flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-main-text hover:bg-rail-bg transition-colors cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-lg text-primary">refresh</span>
+                  <span>تحديث بيانات الكتالوج</span>
+                </button>
+                <div class="my-1 border-t border-border-subtle"></div>
+                <button
+                  type="button"
+                  data-action="logout"
+                  role="menuitem"
+                  class="w-full text-right flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-error hover:bg-error-soft/70 transition-colors cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-lg">logout</span>
+                  <span>تسجيل الخروج</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </header>
+
+      <!-- ==================== MAIN CONTENT AREA ==================== -->
+      <main class="flex-1 w-full max-w-[1450px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 flex flex-col gap-6 lg:gap-7">
+
+        <!-- ==================== SECTION 01: PAGE HEADER (Canvas-First — No Card, No Artificial Stats) ==================== -->
+        <section aria-labelledby="page-heading" class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div class="flex flex-col gap-1.5">
+            <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-primary">
+              <span class="w-2 h-2 rounded-full bg-primary"></span>
+              <span>إدارة الخدمات والأطباء</span>
+              <span id="bg-refresh-badge" class="hidden items-center gap-1 px-2.5 py-0.5 rounded-full bg-soft-mint border border-primary/20 text-primary text-[11px] font-bold">
+                <span class="material-symbols-outlined text-[13px] animate-spin">progress_activity</span>
+                <span>جاري التحديث...</span>
+              </span>
+            </div>
+            <h1 id="page-heading" class="text-2xl sm:text-[2rem] font-extrabold text-main-text leading-tight">
+              إدارة العيادة
+            </h1>
+            <p class="text-sm sm:text-[0.95rem] text-secondary-text leading-relaxed max-w-2xl">
+              قم بإدارة الخدمات الطبية وبيانات الأطباء المعروضة للمرضى من خلال لوحة تحكم واحدة.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <a
+              href="a01_dashboard.html"
+              class="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text text-xs sm:text-sm font-bold transition-colors"
+            >
+              <span class="material-symbols-outlined text-lg text-primary">arrow_forward</span>
+              <span>العودة للوحة التحكم</span>
+            </a>
+            <button
+              id="refresh-catalog-btn"
+              type="button"
+              data-action="refresh-catalog"
+              class="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl border border-primary/25 bg-soft-mint/80 hover:bg-primary text-primary hover:text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+            >
+              <span id="refresh-icon" class="material-symbols-outlined text-lg">refresh</span>
+              <span>تحديث</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 02: ARCHITECTURAL DUAL-TAB NAVIGATION ==================== -->
+        <!-- Desktop: Two spacious architectural tab panels; Mobile: Full-width segmented control -->
+        <section aria-label="أقسام كتالوج العيادة">
+          <div role="tablist" aria-label="التنقل بين الخدمات الطبية والأطباء" class="grid grid-cols-2 gap-2 sm:gap-4 p-1.5 sm:p-0 rounded-2xl sm:rounded-none bg-rail-bg sm:bg-transparent border sm:border-0 border-border-subtle">
+
+            <!-- TAB 01: الخدمات الطبية -->
+            <button
+              id="tab-btn-services"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-services"
+              data-catalog-tab="services"
+              class="catalog-tab-btn group relative text-right rounded-xl sm:rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 transition-all flex items-center justify-between gap-3 cursor-pointer bg-surface sm:bg-soft-mint/85 border sm:border-2 border-primary/25 sm:border-primary shadow-xs"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <span id="tab-icon-services" class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 transition-colors">
+                  <span class="material-symbols-outlined text-xl sm:text-2xl">stethoscope</span>
+                </span>
+                <div class="flex flex-col min-w-0">
+                  <span class="text-xs sm:text-base font-extrabold text-primary truncate">الخدمات الطبية</span>
+                  <span class="hidden sm:block text-xs text-secondary-text truncate mt-0.5">إدارة الخدمات التي تقدمها العيادة.</span>
+                </div>
+              </div>
+              <span id="tab-count-services" class="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-primary/12 text-primary text-xs font-extrabold tabular-nums shrink-0">0</span>
+            </button>
+
+            <!-- TAB 02: الأطباء -->
+            <button
+              id="tab-btn-doctors"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-doctors"
+              data-catalog-tab="doctors"
+              class="catalog-tab-btn group relative text-right rounded-xl sm:rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 transition-all flex items-center justify-between gap-3 cursor-pointer bg-transparent sm:bg-surface/85 border sm:border border-transparent sm:border-border-subtle hover:bg-surface hover:border-primary/35"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <span id="tab-icon-doctors" class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-surface sm:bg-rail-bg text-secondary-text group-hover:text-primary flex items-center justify-center shrink-0 transition-colors">
+                  <span class="material-symbols-outlined text-xl sm:text-2xl">person</span>
+                </span>
+                <div class="flex flex-col min-w-0">
+                  <span class="text-xs sm:text-base font-bold text-secondary-text group-hover:text-main-text truncate">الأطباء</span>
+                  <span class="hidden sm:block text-xs text-secondary-text truncate mt-0.5">إدارة بيانات الأطباء المتاحين بالعيادة.</span>
+                </div>
+              </div>
+              <span id="tab-count-doctors" class="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-rail-bg text-secondary-text text-xs font-extrabold tabular-nums shrink-0">0</span>
+            </button>
+
+          </div>
+        </section>
+
+        <!-- ==================== GLOBAL CATALOG LOAD ERROR STATE ==================== -->
+        <section id="catalog-error-state" class="hidden rounded-2xl bg-surface border border-error/25 py-14 px-6 text-center flex-col items-center gap-3 animate-fade-up" role="alert">
+          <span class="w-14 h-14 rounded-2xl bg-error-soft text-error flex items-center justify-center">
+            <span class="material-symbols-outlined text-3xl">cloud_off</span>
+          </span>
+          <h2 class="text-lg font-extrabold text-error">تعذر تحميل بيانات كتالوج العيادة</h2>
+          <p id="catalog-error-desc" class="text-xs sm:text-sm text-secondary-text max-w-md leading-relaxed">
+            حدث خطأ أثناء تحميل قائمة الخدمات والأطباء. يرجى المحاولة مرة أخرى.
+          </p>
+          <button
+            type="button"
+            data-action="refresh-catalog"
+            class="mt-1 w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold shadow-xs transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <span class="material-symbols-outlined text-lg">refresh</span>
+            <span>إعادة المحاولة</span>
+          </button>
+        </section>
+
+        <!-- ==================== TAB PANEL 01: SECTIONS 03 & 04 — SERVICES MANAGEMENT ==================== -->
+        <section
+          id="panel-services"
+          role="tabpanel"
+          aria-labelledby="tab-btn-services"
+          class="rounded-2xl bg-surface border border-border-subtle shadow-[0_4px_18px_-8px_rgba(16,42,67,0.07)] overflow-hidden flex flex-col animate-fade-up"
+        >
+          <!-- Section 03: Soft-Mint Command Strip (Attached to Services Sheet) -->
+          <div class="bg-soft-mint/65 border-b border-primary/15 px-4 py-4 sm:px-6 sm:py-5 flex flex-col gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base sm:text-lg font-extrabold text-main-text leading-snug">الخدمات الطبية</h2>
+                <p class="text-xs sm:text-sm text-secondary-text mt-0.5">
+                  استعرض الخدمات المسجلة بالعيادة وأضف خدمات جديدة أو حدّث البيانات الحالية.
+                </p>
+              </div>
+              <button
+                id="add-service-btn"
+                type="button"
+                class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-lg">add</span>
+                <span>إضافة خدمة جديدة</span>
+              </button>
+            </div>
+
+            <!-- Client-side Search + Conditional Status Filter (Shown only if records provide status) -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <div class="sm:col-span-7 lg:col-span-6 relative">
+                <label for="services-search-input" class="sr-only">ابحث عن خدمة</label>
+                <input
+                  id="services-search-input"
+                  type="search"
+                  placeholder="ابحث عن خدمة..."
+                  class="w-full h-11 pr-10 pl-3 rounded-xl bg-surface border border-border-subtle text-xs sm:text-sm text-main-text placeholder:text-secondary-text focus:border-primary focus:outline-none transition-colors"
+                />
+                <span class="material-symbols-outlined text-lg text-secondary-text absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+              </div>
+
+              <!-- Optional Status Filter (Auto-hidden unless backend catalog provides active/status field) -->
+              <div id="services-status-filter-wrap" class="hidden sm:col-span-3 lg:col-span-3 relative">
+                <label for="services-status-filter" class="sr-only">حالة الخدمة</label>
+                <select
+                  id="services-status-filter"
+                  class="w-full h-11 pr-3.5 pl-9 rounded-xl bg-surface border border-border-subtle text-xs sm:text-sm text-main-text appearance-none focus:border-primary focus:outline-none cursor-pointer"
+                >
+                  <option value="">كل الحالات</option>
+                  <option value="active">نشطة</option>
+                  <option value="inactive">غير نشطة</option>
+                </select>
+                <span class="material-symbols-outlined text-lg text-secondary-text absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+              </div>
+
+              <div class="sm:col-span-2 lg:col-span-3 flex items-center sm:justify-end">
+                <span id="services-count-label" class="text-xs font-bold text-secondary-text tabular-nums"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Services Loading Skeleton -->
+          <div id="services-skeleton" class="p-4 sm:p-6 flex flex-col gap-3">
+            <div class="h-12 rounded-xl bg-rail-bg animate-pulse"></div>
+            <div class="h-14 rounded-xl bg-rail-bg/80 animate-pulse"></div>
+            <div class="h-14 rounded-xl bg-rail-bg/80 animate-pulse"></div>
+            <div class="h-14 rounded-xl bg-rail-bg/80 animate-pulse"></div>
+          </div>
+
+          <!-- Section 04: Services Desktop Table (Pure White Sheet — Dynamic Supported Columns) -->
+          <div id="services-table-wrap" class="hidden lg:block overflow-x-auto thin-scroll">
+            <table class="w-full text-right border-collapse">
+              <thead id="services-thead">
+                <!-- Built dynamically to omit unavailable optional columns -->
+              </thead>
+              <tbody id="services-tbody" class="divide-y divide-border-subtle/85 text-sm">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Section 04B: Services Mobile & Tablet Cards -->
+          <div id="services-mobile-wrap" class="hidden lg:hidden p-4 sm:p-5 flex-col gap-3.5 bg-main-bg/40">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Empty State: No Services Registered -->
+          <div id="services-empty-all" class="hidden py-14 px-6 text-center flex-col items-center gap-3">
+            <span class="w-14 h-14 rounded-2xl bg-soft-mint border border-primary/15 text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-3xl">stethoscope</span>
+            </span>
+            <h3 class="text-base sm:text-lg font-extrabold text-main-text">لا توجد خدمات طبية</h3>
+            <p class="text-xs sm:text-sm text-secondary-text max-w-sm leading-relaxed">
+              لم تتم إضافة أي خدمات طبية إلى قائمة العيادة حتى الآن.
+            </p>
+            <button
+              type="button"
+              data-trigger-add="service"
+              class="mt-1 min-h-[42px] px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <span class="material-symbols-outlined text-lg">add</span>
+              <span>إضافة خدمة جديدة</span>
+            </button>
+          </div>
+
+          <!-- Empty State: No Search Matches (Services) -->
+          <div id="services-empty-search" class="hidden py-14 px-6 text-center flex-col items-center gap-3">
+            <span class="w-14 h-14 rounded-2xl bg-rail-bg border border-border-subtle text-secondary-text flex items-center justify-center">
+              <span class="material-symbols-outlined text-3xl">search_off</span>
+            </span>
+            <h3 class="text-base sm:text-lg font-extrabold text-main-text">لم يتم العثور على نتائج</h3>
+            <p class="text-xs sm:text-sm text-secondary-text max-w-sm">جرّب البحث باستخدام اسم مختلف.</p>
+            <button
+              id="services-clear-search-btn"
+              type="button"
+              class="mt-1 min-h-[40px] px-4 py-2 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+            >
+              مسح البحث
+            </button>
+          </div>
+        </section>
+
+        <!-- ==================== TAB PANEL 02: SECTION 07 — DOCTORS MANAGEMENT ==================== -->
+        <section
+          id="panel-doctors"
+          role="tabpanel"
+          aria-labelledby="tab-btn-doctors"
+          class="hidden rounded-2xl bg-surface border border-border-subtle shadow-[0_4px_18px_-8px_rgba(16,42,67,0.07)] overflow-hidden flex-col animate-fade-up"
+        >
+          <!-- Soft-Mint Command Strip (Attached to Doctors Directory Sheet) -->
+          <div class="bg-soft-mint/65 border-b border-primary/15 px-4 py-4 sm:px-6 sm:py-5 flex flex-col gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base sm:text-lg font-extrabold text-main-text leading-snug">أطباء العيادة</h2>
+                <p class="text-xs sm:text-sm text-secondary-text mt-0.5">
+                  استعرض بيانات الأطباء المسجلين بالعيادة وأضف طبيباً جديداً أو حدّث البيانات الحالية.
+                </p>
+              </div>
+              <button
+                id="add-doctor-btn"
+                type="button"
+                class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-lg">add</span>
+                <span>إضافة طبيب جديد</span>
+              </button>
+            </div>
+
+            <!-- Client-side Search + Conditional Status Filter -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <div class="sm:col-span-7 lg:col-span-6 relative">
+                <label for="doctors-search-input" class="sr-only">ابحث عن طبيب</label>
+                <input
+                  id="doctors-search-input"
+                  type="search"
+                  placeholder="ابحث عن طبيب..."
+                  class="w-full h-11 pr-10 pl-3 rounded-xl bg-surface border border-border-subtle text-xs sm:text-sm text-main-text placeholder:text-secondary-text focus:border-primary focus:outline-none transition-colors"
+                />
+                <span class="material-symbols-outlined text-lg text-secondary-text absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+              </div>
+
+              <!-- Optional Status Filter (Auto-hidden unless backend catalog provides active/status field) -->
+              <div id="doctors-status-filter-wrap" class="hidden sm:col-span-3 lg:col-span-3 relative">
+                <label for="doctors-status-filter" class="sr-only">حالة الطبيب</label>
+                <select
+                  id="doctors-status-filter"
+                  class="w-full h-11 pr-3.5 pl-9 rounded-xl bg-surface border border-border-subtle text-xs sm:text-sm text-main-text appearance-none focus:border-primary focus:outline-none cursor-pointer"
+                >
+                  <option value="">كل الحالات</option>
+                  <option value="active">نشط</option>
+                  <option value="inactive">غير نشط</option>
+                </select>
+                <span class="material-symbols-outlined text-lg text-secondary-text absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+              </div>
+
+              <div class="sm:col-span-2 lg:col-span-3 flex items-center sm:justify-end">
+                <span id="doctors-count-label" class="text-xs font-bold text-secondary-text tabular-nums"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Doctors Loading Skeleton -->
+          <div id="doctors-skeleton" class="p-4 sm:p-6 flex flex-col gap-3">
+            <div class="h-12 rounded-xl bg-rail-bg animate-pulse"></div>
+            <div class="h-14 rounded-xl bg-rail-bg/80 animate-pulse"></div>
+            <div class="h-14 rounded-xl bg-rail-bg/80 animate-pulse"></div>
+            <div class="h-14 rounded-xl bg-rail-bg/80 animate-pulse"></div>
+          </div>
+
+          <!-- Doctors Desktop Rich Directory Table (Selected Option 1-أ: Initials Avatar + Service Pills + Edit) -->
+          <div id="doctors-table-wrap" class="hidden lg:block overflow-x-auto thin-scroll">
+            <table class="w-full text-right border-collapse">
+              <thead id="doctors-thead">
+                <!-- Built dynamically to omit unavailable optional columns -->
+              </thead>
+              <tbody id="doctors-tbody" class="divide-y divide-border-subtle/85 text-sm">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Doctors Mobile & Tablet Cards -->
+          <div id="doctors-mobile-wrap" class="hidden lg:hidden p-4 sm:p-5 flex-col gap-3.5 bg-main-bg/40">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Empty State: No Doctors Registered -->
+          <div id="doctors-empty-all" class="hidden py-14 px-6 text-center flex-col items-center gap-3">
+            <span class="w-14 h-14 rounded-2xl bg-soft-mint border border-primary/15 text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-3xl">person_add</span>
+            </span>
+            <h3 class="text-base sm:text-lg font-extrabold text-main-text">لا يوجد أطباء مسجلون</h3>
+            <p class="text-xs sm:text-sm text-secondary-text max-w-sm leading-relaxed">
+              يمكنك إضافة بيانات الأطباء لعرضهم ضمن خدمات العيادة.
+            </p>
+            <button
+              type="button"
+              data-trigger-add="doctor"
+              class="mt-1 min-h-[42px] px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <span class="material-symbols-outlined text-lg">add</span>
+              <span>إضافة طبيب جديد</span>
+            </button>
+          </div>
+
+          <!-- Empty State: No Search Matches (Doctors) -->
+          <div id="doctors-empty-search" class="hidden py-14 px-6 text-center flex-col items-center gap-3">
+            <span class="w-14 h-14 rounded-2xl bg-rail-bg border border-border-subtle text-secondary-text flex items-center justify-center">
+              <span class="material-symbols-outlined text-3xl">search_off</span>
+            </span>
+            <h3 class="text-base sm:text-lg font-extrabold text-main-text">لم يتم العثور على نتائج</h3>
+            <p class="text-xs sm:text-sm text-secondary-text max-w-sm">جرّب البحث باستخدام اسم مختلف.</p>
+            <button
+              id="doctors-clear-search-btn"
+              type="button"
+              class="mt-1 min-h-[40px] px-4 py-2 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+            >
+              مسح البحث
+            </button>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- ==================== COMPACT ADMINISTRATIVE FOOTER ==================== -->
+      <footer class="w-full border-t border-border-subtle bg-surface/75 mt-auto">
+        <div class="max-w-[1450px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-secondary-text">
+          <div class="flex items-center gap-2 font-semibold text-main-text/80">
+            <span class="material-symbols-outlined text-primary text-base">local_hospital</span>
+            <span>عيادة الرعاية المتكاملة — لوحة الإدارة</span>
+          </div>
+          <p class="text-center sm:text-left">جميع الحقوق محفوظة © <span id="footer-year" class="tabular-nums">2026</span> عيادة الرعاية المتكاملة.</p>
+        </div>
+      </footer>
+
+    </div>
+  </div>
+
+  <!-- ==================== SHARED DRAWER BACKDROP ==================== -->
+  <div id="drawer-backdrop" class="hidden fixed inset-0 z-[80] bg-main-text/45 backdrop-blur-[2px] transition-opacity" aria-hidden="true"></div>
+
+  <!-- ==================== SECTIONS 05 & 06: ADD / EDIT SERVICE DRAWER (RTL — Full Screen on Mobile) ==================== -->
+  <aside
+    id="service-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="service-drawer-title"
+    class="catalog-drawer fixed top-0 bottom-0 right-0 z-[85] w-full sm:max-w-[500px] bg-surface shadow-2xl border-l border-border-subtle flex flex-col translate-x-full"
+  >
+    <!-- Calm Slate-Teal Header -->
+    <div class="bg-gradient-to-l from-slate-teal via-slate-teal-mid to-slate-teal-deep text-white px-5 py-5 flex items-start justify-between gap-3 shrink-0">
+      <div class="flex items-start gap-3">
+        <span class="w-10 h-10 rounded-xl bg-sidebar-accent/15 border border-sidebar-accent/30 text-sidebar-accent flex items-center justify-center shrink-0 mt-0.5">
+          <span class="material-symbols-outlined text-xl">medical_services</span>
+        </span>
+        <div>
+          <h2 id="service-drawer-title" class="text-base sm:text-lg font-extrabold text-white leading-snug">إضافة خدمة جديدة</h2>
+          <p id="service-drawer-subtitle" class="text-xs text-sidebar-muted mt-0.5 leading-relaxed">
+            أدخل بيانات الخدمة الطبية لإضافتها إلى قائمة خدمات العيادة.
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        data-close-drawer="service"
+        aria-label="إغلاق نموذج الخدمة"
+        class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+      >
+        <span class="material-symbols-outlined text-xl">close</span>
+      </button>
+    </div>
+
+    <!-- Form Body (Editorial Hairline Sections — All Candidate Fields Included) -->
+    <form id="service-form" novalidate class="flex-1 flex flex-col min-h-0">
+      <div class="thin-scroll flex-1 overflow-y-auto px-5 py-5 flex flex-col gap-5">
+        <!-- Internal hidden identifier preserved strictly in edit mode -->
+        <input type="hidden" id="svc-id-input" value="" />
+
+        <!-- Save / Validation API Alert inside Drawer -->
+        <div id="svc-form-alert" class="hidden rounded-xl bg-error-soft border border-error/25 p-3.5 text-xs sm:text-sm text-error flex items-start gap-2.5" role="alert">
+          <span class="material-symbols-outlined text-lg shrink-0 mt-0.5">error</span>
+          <div class="flex flex-col gap-0.5">
+            <span id="svc-form-alert-title" class="font-extrabold">تعذر حفظ البيانات</span>
+            <span id="svc-form-alert-msg" class="text-xs font-medium text-main-text/85">يرجى مراجعة البيانات المدخلة.</span>
+          </div>
+        </div>
+
+        <!-- Group 1: Basic Identity -->
+        <div class="flex flex-col gap-4 pb-5 border-b border-border-subtle">
+          <span class="text-xs font-extrabold text-primary">البيانات الأساسية</span>
+
+          <!-- Field 01: Service Name -->
+          <div class="flex flex-col gap-1.5">
+            <label for="svc-name-input" class="text-sm font-bold text-main-text flex items-center justify-between">
+              <span>اسم الخدمة</span>
+              <span class="text-[11px] font-bold text-primary">مطلوب</span>
+            </label>
+            <input
+              id="svc-name-input"
+              type="text"
+              required
+              placeholder="أدخل اسم الخدمة الطبية"
+              aria-describedby="svc-name-error"
+              class="w-full h-11 px-3.5 rounded-xl bg-main-bg border border-border-subtle text-sm text-main-text placeholder:text-secondary-text focus:bg-surface focus:border-primary focus:outline-none transition-colors"
+            />
+            <span id="svc-name-error" class="hidden text-xs font-bold text-error flex items-center gap-1">
+              <span class="material-symbols-outlined text-sm">error_outline</span>
+              <span>يرجى إدخال اسم الخدمة الطبية.</span>
+            </span>
+          </div>
+
+          <!-- Field 02: Description -->
+          <div class="flex flex-col gap-1.5">
+            <label for="svc-desc-input" class="text-sm font-bold text-main-text">وصف الخدمة</label>
+            <textarea
+              id="svc-desc-input"
+              rows="3"
+              placeholder="اكتب وصفاً مختصراً للخدمة..."
+              class="w-full p-3.5 rounded-xl bg-main-bg border border-border-subtle text-sm text-main-text placeholder:text-secondary-text focus:bg-surface focus:border-primary focus:outline-none transition-colors resize-none"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Group 2: Pricing & Duration (Single column on mobile, 2 cols on sm+) -->
+        <div class="flex flex-col gap-4 pb-5 border-b border-border-subtle">
+          <span class="text-xs font-extrabold text-primary">تفاصيل الجلسة والتكلفة</span>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Field 03: Price -->
+            <div class="flex flex-col gap-1.5">
+              <label for="svc-price-input" class="text-sm font-bold text-main-text flex items-center justify-between">
+                <span>سعر الخدمة</span>
+                <span id="svc-currency-hint" class="text-[11px] font-semibold text-secondary-text"></span>
+              </label>
+              <input
+                id="svc-price-input"
+                type="number"
+                min="0"
+                step="any"
+                inputmode="decimal"
+                placeholder="أدخل السعر"
+                aria-describedby="svc-price-error"
+                class="w-full h-11 px-3.5 rounded-xl bg-main-bg border border-border-subtle text-sm text-main-text tabular-nums placeholder:text-secondary-text focus:bg-surface focus:border-primary focus:outline-none transition-colors"
+              />
+              <span id="svc-price-error" class="hidden text-xs font-bold text-error flex items-center gap-1">
+                <span class="material-symbols-outlined text-sm">error_outline</span>
+                <span>يرجى إدخال قيمة سعر صالحة.</span>
+              </span>
+            </div>
+
+            <!-- Field 04: Duration (Minutes) -->
+            <div class="flex flex-col gap-1.5">
+              <label for="svc-duration-input" class="text-sm font-bold text-main-text flex items-center justify-between">
+                <span>مدة الخدمة</span>
+                <span class="text-[11px] font-semibold text-secondary-text">بالدقائق</span>
+              </label>
+              <input
+                id="svc-duration-input"
+                type="number"
+                min="1"
+                step="1"
+                inputmode="numeric"
+                placeholder="أدخل مدة الخدمة بالدقائق"
+                aria-describedby="svc-duration-error"
+                class="w-full h-11 px-3.5 rounded-xl bg-main-bg border border-border-subtle text-sm text-main-text tabular-nums placeholder:text-secondary-text focus:bg-surface focus:border-primary focus:outline-none transition-colors"
+              />
+              <span id="svc-duration-error" class="hidden text-xs font-bold text-error flex items-center gap-1">
+                <span class="material-symbols-outlined text-sm">error_outline</span>
+                <span>يرجى إدخال مدة صالحة بالدقائق.</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Group 3: Preparation Instructions & Status -->
+        <div class="flex flex-col gap-4">
+          <span class="text-xs font-extrabold text-primary">التحضير وحالة الظهور</span>
+
+          <!-- Field 05: Preparation Instructions -->
+          <div class="flex flex-col gap-1.5">
+            <label for="svc-prep-input" class="text-sm font-bold text-main-text">تعليمات ما قبل الزيارة</label>
+            <textarea
+              id="svc-prep-input"
+              rows="3"
+              placeholder="اكتب التعليمات التي يجب على المريض اتباعها..."
+              class="w-full p-3.5 rounded-xl bg-main-bg border border-border-subtle text-sm text-main-text placeholder:text-secondary-text focus:bg-surface focus:border-primary focus:outline-none transition-colors resize-none"
+            ></textarea>
+          </div>
+
+          <!-- Field 06: Active Status -->
+          <div class="rounded-xl bg-main-bg border border-border-subtle px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex flex-col">
+              <label for="svc-active-toggle" class="text-sm font-bold text-main-text cursor-pointer">حالة الخدمة</label>
+              <span id="svc-active-desc" class="text-xs text-secondary-text">نشطة ومتاحة ضمن قائمة العيادة</span>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="svc-active-toggle" type="checkbox" checked class="sr-only peer" />
+              <div class="w-11 h-6 bg-border-subtle peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary rounded-full peer peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:-translate-x-5"></div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticky Form Footer (No Delete Action) -->
+      <div class="px-5 py-4 border-t border-border-subtle bg-main-bg/90 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 shrink-0">
+        <button
+          type="button"
+          data-close-drawer="service"
+          class="min-h-[44px] px-5 py-2.5 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-sm font-bold text-main-text transition-colors cursor-pointer"
+        >
+          إلغاء
+        </button>
+        <button
+          id="svc-submit-btn"
+          type="submit"
+          class="min-h-[44px] px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span id="svc-submit-spinner" class="hidden animate-spin material-symbols-outlined text-lg">progress_activity</span>
+          <span id="svc-submit-label">حفظ الخدمة</span>
+        </button>
+      </div>
+    </form>
+  </aside>
+
+  <!-- ==================== SECTIONS 08 & 09: ADD / EDIT DOCTOR DRAWER (RTL — Full Screen on Mobile) ==================== -->
+  <aside
+    id="doctor-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="doctor-drawer-title"
+    class="catalog-drawer fixed top-0 bottom-0 right-0 z-[85] w-full sm:max-w-[500px] bg-surface shadow-2xl border-l border-border-subtle flex flex-col translate-x-full"
+  >
+    <!-- Calm Slate-Teal Header -->
+    <div class="bg-gradient-to-l from-slate-teal via-slate-teal-mid to-slate-teal-deep text-white px-5 py-5 flex items-start justify-between gap-3 shrink-0">
+      <div class="flex items-start gap-3">
+        <span class="w-10 h-10 rounded-xl bg-sidebar-accent/15 border border-sidebar-accent/30 text-sidebar-accent flex items-center justify-center shrink-0 mt-0.5">
+          <span class="material-symbols-outlined text-xl">person_add</span>
+        </span>
+        <div>
+          <h2 id="doctor-drawer-title" class="text-base sm:text-lg font-extrabold text-white leading-snug">إضافة طبيب جديد</h2>
+          <p id="doctor-drawer-subtitle" class="text-xs text-sidebar-muted mt-0.5 leading-relaxed">
+            أدخل بيانات الطبيب لإضافته إلى قائمة أطباء العيادة.
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        data-close-drawer="doctor"
+        aria-label="إغلاق نموذج الطبيب"
+        class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+      >
+        <span class="material-symbols-outlined text-xl">close</span>
+      </button>
+    </div>
+
+    <!-- Form Body (Editorial Hairline Sections — All Candidate Fields Included, NO Image Upload) -->
+    <form id="doctor-form" novalidate class="flex-1 flex flex-col min-h-0">
+      <div class="thin-scroll flex-1 overflow-y-auto px-5 py-5 flex flex-col gap-5">
+        <!-- Internal hidden identifier preserved strictly in edit mode -->
+        <input type="hidden" id="doc-id-input" value="" />
+
+        <!-- Save / Validation API Alert inside Drawer -->
+        <div id="doc-form-alert" class="hidden rounded-xl bg-error-soft border border-error/25 p-3.5 text-xs sm:text-sm text-error flex items-start gap-2.5" role="alert">
+          <span class="material-symbols-outlined text-lg shrink-0 mt-0.5">error</span>
+          <div class="flex flex-col gap-0.5">
+            <span id="doc-form-alert-title" class="font-extrabold">تعذر حفظ البيانات</span>
+            <span id="doc-form-alert-msg" class="text-xs font-medium text-main-text/85">يرجى مراجعة البيانات المدخلة.</span>
+          </div>
+        </div>
+
+        <!-- Group 1: Doctor Identity -->
+        <div class="flex flex-col gap-4 pb-5 border-b border-border-subtle">
+          <span class="text-xs font-extrabold text-primary">البيانات المهنية</span>
+
+          <!-- Field 01: Doctor Name -->
+          <div class="flex flex-col gap-1.5">
+            <label for="doc-name-input" class="text-sm font-bold text-main-text flex items-center justify-between">
+              <span>اسم الطبيب</span>
+              <span class="text-[11px] font-bold text-primary">مطلوب</span>
+            </label>
+            <input
+              id="doc-name-input"
+              type="text"
+              required
+              placeholder="أدخل اسم الطبيب"
+              aria-describedby="doc-name-error"
+              class="w-full h-11 px-3.5 rounded-xl bg-main-bg border border-border-subtle text-sm text-main-text placeholder:text-secondary-text focus:bg-surface focus:border-primary focus:outline-none transition-colors"
+            />
+            <span id="doc-name-error" class="hidden text-xs font-bold text-error flex items-center gap-1">
+              <span class="material-symbols-outlined text-sm">error_outline</span>
+              <span>يرجى إدخال اسم الطبيب.</span>
+            </span>
+          </div>
+
+          <!-- Field 02: Specialty -->
+          <div class="flex flex-col gap-1.5">
+            <label for="doc-specialty-input" class="text-sm font-bold text-main-text">التخصص الطبي</label>
+            <input
+              id="doc-specialty-input"
+              type="text"
+              placeholder="أدخل التخصص"
+              class="w-full h-11 px-3.5 rounded-xl bg-main-bg border border-border-subtle text-sm text-main-text placeholder:text-secondary-text focus:bg-surface focus:border-primary focus:outline-none transition-colors"
+            />
+          </div>
+
+          <!-- Field 03: Professional Title -->
+          <div class="flex flex-col gap-1.5">
+            <label for="doc-title-input" class="text-sm font-bold text-main-text">المسمى المهني</label>
+            <input
+              id="doc-title-input"
+              type="text"
+              placeholder="أدخل المسمى المهني"
+              class="w-full h-11 px-3.5 rounded-xl bg-main-bg border border-border-subtle text-sm text-main-text placeholder:text-secondary-text focus:bg-surface focus:border-primary focus:outline-none transition-colors"
+            />
+          </div>
+        </div>
+
+        <!-- Group 2: Related Medical Services (Populated strictly from actual loaded clinic services) -->
+        <div class="flex flex-col gap-3 pb-5 border-b border-border-subtle">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-primary">الخدمات الطبية</span>
+            <span id="doc-services-selected-count" class="text-[11px] font-bold text-secondary-text tabular-nums"></span>
+          </div>
+
+          <div id="doc-services-multiselect" role="group" aria-label="الخدمات الطبية المرتبطة بالطبيب" class="flex flex-col gap-2 max-h-48 overflow-y-auto thin-scroll p-1">
+            <!-- Checkboxes populated dynamically from actual loaded catalog services -->
+          </div>
+
+          <p id="doc-services-empty-note" class="hidden rounded-xl bg-main-bg border border-dashed border-border-subtle p-3 text-xs text-secondary-text text-center">
+            لا توجد خدمات طبية محمّلة حالياً لربطها بالطبيب.
+          </p>
+        </div>
+
+        <!-- Group 3: Active Status -->
+        <div class="rounded-xl bg-main-bg border border-border-subtle px-4 py-3 flex items-center justify-between gap-3">
+          <div class="flex flex-col">
+            <label for="doc-active-toggle" class="text-sm font-bold text-main-text cursor-pointer">حالة الطبيب</label>
+            <span id="doc-active-desc" class="text-xs text-secondary-text">نشط ويظهر ضمن أطباء العيادة</span>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input id="doc-active-toggle" type="checkbox" checked class="sr-only peer" />
+            <div class="w-11 h-6 bg-border-subtle peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary rounded-full peer peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:-translate-x-5"></div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Sticky Form Footer (No Delete Action) -->
+      <div class="px-5 py-4 border-t border-border-subtle bg-main-bg/90 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 shrink-0">
+        <button
+          type="button"
+          data-close-drawer="doctor"
+          class="min-h-[44px] px-5 py-2.5 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-sm font-bold text-main-text transition-colors cursor-pointer"
+        >
+          إلغاء
+        </button>
+        <button
+          id="doc-submit-btn"
+          type="submit"
+          class="min-h-[44px] px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span id="doc-submit-spinner" class="hidden animate-spin material-symbols-outlined text-lg">progress_activity</span>
+          <span id="doc-submit-label">حفظ الطبيب</span>
+        </button>
+      </div>
+    </form>
+  </aside>
+
+  <!-- ==================== PREPARATION INSTRUCTIONS QUICK PREVIEW MODAL (Selected Option 2-أ) ==================== -->
+  <div id="prep-preview-modal" class="hidden fixed inset-0 z-[95] bg-main-text/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="prep-modal-title">
+    <div class="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-surface border border-border-subtle shadow-2xl p-6 flex flex-col gap-4 animate-fade-up">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-10 h-10 rounded-xl bg-soft-mint border border-primary/20 text-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-xl">assignment_turned_in</span>
+          </span>
+          <div>
+            <h3 id="prep-modal-title" class="text-base font-extrabold text-main-text">تعليمات ما قبل الزيارة</h3>
+            <span id="prep-modal-service" class="text-xs font-semibold text-primary"></span>
+          </div>
+        </div>
+        <button id="close-prep-modal" type="button" aria-label="إغلاق المعاينة" class="w-8 h-8 rounded-lg hover:bg-rail-bg text-secondary-text hover:text-main-text flex items-center justify-center cursor-pointer">
+          <span class="material-symbols-outlined text-lg">close</span>
+        </button>
+      </div>
+
+      <div id="prep-modal-body" class="rounded-xl bg-main-bg border border-border-subtle p-4 text-sm text-main-text leading-[1.85] whitespace-pre-line break-words max-h-64 overflow-y-auto thin-scroll"></div>
+
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="prep-modal-edit-btn" type="button" class="min-h-[40px] px-4 py-2 rounded-xl border border-primary/25 bg-soft-mint/80 hover:bg-primary text-primary hover:text-white text-xs sm:text-sm font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer">
+          <span class="material-symbols-outlined text-base">edit</span>
+          <span>تعديل الخدمة</span>
+        </button>
+        <button id="prep-modal-done-btn" type="button" class="min-h-[40px] px-4 py-2 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-xs sm:text-sm font-bold text-main-text transition-colors cursor-pointer">
+          إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== INLINE LOGOUT CONFIRMATION DIALOG (No window.confirm) ==================== -->
+  <div id="logout-modal" class="hidden fixed inset-0 z-[100] bg-main-text/45 backdrop-blur-[2px] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="logout-modal-title">
+    <div class="w-full max-w-sm rounded-2xl bg-surface border border-border-subtle shadow-2xl p-6 flex flex-col gap-4 animate-fade-up">
+      <div class="flex items-center gap-3">
+        <span class="w-10 h-10 rounded-xl bg-error-soft text-error flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined">logout</span>
+        </span>
+        <h3 id="logout-modal-title" class="text-base font-extrabold text-main-text">تسجيل الخروج من لوحة الإدارة</h3>
+      </div>
+      <p class="text-sm text-secondary-text leading-relaxed">
+        هل ترغب بإنهاء جلسة العمل الحالية وتسجيل الخروج؟
+      </p>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button id="cancel-logout-btn" type="button" class="px-4 py-2 rounded-xl border border-border-subtle text-sm font-bold text-main-text hover:bg-rail-bg transition-colors cursor-pointer">
+          إلغاء
+        </button>
+        <button id="confirm-logout-btn" type="button" class="px-4 py-2 rounded-xl bg-error hover:bg-red-800 text-white text-sm font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
+          <span id="logout-spinner" class="hidden animate-spin material-symbols-outlined text-base">progress_activity</span>
+          <span>تأكيد الخروج</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PRODUCTION CLINIC CATALOG SCRIPT (POST /webhook/v1/admin) ==================== -->
+  <script>
+    /**
+     * Safe image fallback handlers without nested inline quotes.
+     */
+    window.handleLogoError = function (imgEl) {
+      try {
+        const parent = imgEl && imgEl.parentElement;
+        if (!parent) return;
+        parent.textContent = '';
+        const span = document.createElement('span');
+        span.className = 'material-symbols-outlined text-xl text-sidebar-accent';
+        span.textContent = 'local_hospital';
+        parent.appendChild(span);
+      } catch (err) {
+        console.error('Logo fallback error:', err);
+      }
+    };
+
+    window.handleAvatarError = function (imgEl) {
+      try {
+        const parent = imgEl && imgEl.parentElement;
+        if (!parent) return;
+        const initials = imgEl.getAttribute('data-initials') || 'ط';
+        parent.textContent = '';
+        const span = document.createElement('span');
+        span.className = 'text-xs font-extrabold text-primary';
+        span.textContent = initials;
+        parent.appendChild(span);
+      } catch (err) {
+        console.error('Avatar fallback error:', err);
+      }
+    };
+
+    (function initAdminCatalogA05() {
+      try {
+        /* ==================== ENDPOINTS & CONFIGURATION ==================== */
+        const ADMIN_ENDPOINT = '/webhook/v1/admin';
+        const LOGOUT_ENDPOINT = '/webhook/v1/auth/logout';
+        const CLINIC_TIMEZONE = 'Asia/Riyadh';
+
+        const AR_MONTHS = [
+          'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+          'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+        ];
+
+        /* ==================== APPLICATION STATE ==================== */
+        const state = {
+          activeTab: 'services', // 'services' | 'doctors'
+          services: [],
+          doctors: [],
+          configuredCurrency: '', // Extracted strictly from backend response if provided — never hardcoded
+          hasLoadedOnce: false,
+          isLoading: false,
+          isSaving: false,
+          servicesSearch: '',
+          servicesStatusFilter: '',
+          doctorsSearch: '',
+          doctorsStatusFilter: '',
+          activeDrawer: null, // 'service' | 'doctor' | null
+          editingService: null,
+          editingDoctor: null,
+          previewedService: null,
+          lastTriggerEl: null
+        };
+
+        /* ==================== UTILITIES ==================== */
+        function escapeHtml(val) {
+          return String(val == null ? '' : val)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function toFiniteNumber(val) {
+          if (val === null || val === undefined || val === '') return null;
+          const n = Number(val);
+          return Number.isFinite(n) ? n : null;
+        }
+
+        function getClinicTodayParts() {
+          const base = new Date();
+          try {
+            const fmt = new Intl.DateTimeFormat('en-US', {
+              timeZone: CLINIC_TIMEZONE,
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit'
+            });
+            const map = {};
+            fmt.formatToParts(base).forEach(p => { map[p.type] = p.value; });
+            return {
+              year: map.year,
+              shortArabic: `${Number(map.day)} ${AR_MONTHS[Number(map.month) - 1]} ${map.year}`
+            };
+          } catch (e) {
+            return {
+              year: String(base.getFullYear()),
+              shortArabic: `${base.getDate()} ${AR_MONTHS[base.getMonth()]} ${base.getFullYear()}`
+            };
+          }
+        }
+
+        function getInitials(name) {
+          const clean = (name || '').replace(/^(د\.|أ\.|دكتور|دكتورة)\s*/i, '').trim();
+          const parts = clean.split(/\s+/).filter(Boolean);
+          if (parts.length === 0) return 'ط';
+          if (parts.length === 1) return parts[0].charAt(0);
+          return `${parts[0].charAt(0)} ${parts[parts.length - 1].charAt(0)}`;
+        }
+
+        function normalizeActiveStatus(raw) {
+          if (raw === undefined || raw === null) return null;
+          if (typeof raw === 'boolean') return raw;
+          const str = String(raw).toLowerCase().trim();
+          if (str === 'active' || str === 'enabled' || str === 'true' || str === '1') return true;
+          if (str === 'inactive' || str === 'disabled' || str === 'false' || str === '0') return false;
+          return null;
+        }
+
+        /* ==================== STRICT CATALOG DATA NORMALIZATION ==================== */
+        function normalizeService(raw) {
+          if (!raw || typeof raw !== 'object') return null;
+          const id = raw.id || raw.serviceId || raw.service_id || '';
+          const name = raw.name || raw.serviceName || raw.service_name || raw.title || '';
+          if (!name && !id) return null;
+
+          const description = raw.description != null && String(raw.description).trim() !== ''
+            ? String(raw.description).trim()
+            : null;
+          const price = toFiniteNumber(raw.price !== undefined ? raw.price : raw.servicePrice);
+          const currency = raw.currency || raw.currencyLabel || raw.currency_code || '';
+          const duration = toFiniteNumber(
+            raw.durationMinutes !== undefined ? raw.durationMinutes :
+            raw.duration_minutes !== undefined ? raw.duration_minutes :
+            raw.duration
+          );
+          const prep = raw.preparationInstructions || raw.preparation_instructions || raw.prepInstructions || raw.prep_instructions || null;
+          const prepClean = prep != null && String(prep).trim() !== '' ? String(prep).trim() : null;
+          const activeStatus = normalizeActiveStatus(
+            raw.isActive !== undefined ? raw.isActive :
+            raw.is_active !== undefined ? raw.is_active :
+            raw.active !== undefined ? raw.active :
+            raw.status
+          );
+
+          return {
+            id: id ? String(id) : '',
+            name: String(name),
+            description,
+            price,
+            currency: currency ? String(currency) : '',
+            duration,
+            preparationInstructions: prepClean,
+            isActive: activeStatus
+          };
+        }
+
+        function normalizeDoctor(raw) {
+          if (!raw || typeof raw !== 'object') return null;
+          const id = raw.id || raw.doctorId || raw.doctor_id || '';
+          const name = raw.name || raw.doctorName || raw.doctor_name || raw.fullName || raw.full_name || '';
+          if (!name && !id) return null;
+
+          const specialty = raw.specialty || raw.medicalSpecialty || raw.medical_specialty || null;
+          const title = raw.title || raw.professionalTitle || raw.professional_title || null;
+          const avatarUrl = raw.avatarUrl || raw.avatar_url || raw.photoUrl || raw.photo_url || raw.imageUrl || null;
+          const activeStatus = normalizeActiveStatus(
+            raw.isActive !== undefined ? raw.isActive :
+            raw.is_active !== undefined ? raw.is_active :
+            raw.active !== undefined ? raw.active :
+            raw.status
+          );
+
+          // Related services preserved accurately whether returned as IDs or objects
+          const rawRelated = raw.serviceIds || raw.service_ids || raw.services || raw.relatedServices || null;
+          const serviceIds = [];
+          const serviceNames = [];
+          if (Array.isArray(rawRelated)) {
+            rawRelated.forEach(item => {
+              if (typeof item === 'string' || typeof item === 'number') {
+                serviceIds.push(String(item));
+              } else if (item && typeof item === 'object') {
+                const sid = item.id || item.serviceId || item.service_id;
+                const sname = item.name || item.serviceName || item.service_name;
+                if (sid) serviceIds.push(String(sid));
+                if (sname) serviceNames.push(String(sname));
+              }
+            });
+          }
+
+          return {
+            id: id ? String(id) : '',
+            name: String(name),
+            specialty: specialty && String(specialty).trim() ? String(specialty).trim() : null,
+            title: title && String(title).trim() ? String(title).trim() : null,
+            avatarUrl: avatarUrl && String(avatarUrl).trim() ? String(avatarUrl).trim() : null,
+            serviceIds,
+            serviceNames,
+            hasRelatedServicesField: Array.isArray(rawRelated),
+            isActive: activeStatus
+          };
+        }
+
+        /* ==================== ACCESSIBLE TOAST NOTIFICATIONS ==================== */
+        function showToast(message, tone) {
+          const container = document.getElementById('toast-container');
+          const styleMap = {
+            success: { wrap: 'bg-surface border-success/35 text-main-text', icon: 'check_circle', iconCls: 'text-success bg-success-soft' },
+            error: { wrap: 'bg-surface border-error/35 text-main-text', icon: 'error', iconCls: 'text-error bg-error-soft' }
+          }[tone || 'success'];
+
+          const el = document.createElement('div');
+          el.className = `pointer-events-auto rounded-xl border shadow-lg p-3.5 flex items-center gap-3 animate-fade-up ${styleMap.wrap}`;
+          el.innerHTML = `
+            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${styleMap.iconCls}">
+              <span class="material-symbols-outlined text-lg">${styleMap.icon}</span>
+            </span>
+            <span class="text-xs sm:text-sm font-bold flex-1 leading-snug">${escapeHtml(message)}</span>
+            <button type="button" aria-label="إغلاق الإشعار" class="text-secondary-text hover:text-main-text p-1 cursor-pointer">
+              <span class="material-symbols-outlined text-base">close</span>
+            </button>
+          `;
+          el.querySelector('button').addEventListener('click', () => el.remove());
+          container.appendChild(el);
+          setTimeout(() => {
+            if (el.parentElement) el.remove();
+          }, 4800);
+        }
+
+        /* ==================== ACCESS GUARD (HTTP 401 / 403) ==================== */
+        function showAccessGuard(statusCode) {
+          document.getElementById('admin-app-shell').classList.add('hidden');
+          const guard = document.getElementById('access-guard-screen');
+          const title = document.getElementById('guard-title');
+          const desc = document.getElementById('guard-desc');
+          const icon = document.getElementById('guard-icon');
+          const iconWrap = document.getElementById('guard-icon-wrap');
+
+          if (statusCode === 401) {
+            title.textContent = 'انتهت جلسة تسجيل الدخول';
+            desc.textContent = 'انتهت جلسة تسجيل الدخول. يرجى تسجيل الدخول مرة أخرى بحساب موظف معتمد.';
+            icon.textContent = 'lock_clock';
+            iconWrap.className = 'w-14 h-14 rounded-2xl bg-warning-soft text-warning flex items-center justify-center';
+          } else {
+            title.textContent = 'غير مصرح بالوصول إلى إدارة العيادة';
+            desc.textContent = 'ليس لديك صلاحية لتعديل بيانات العيادة. هذه الصفحة مخصصة لفريق الإدارة المصرح له فقط.';
+            icon.textContent = 'gpp_bad';
+            iconWrap.className = 'w-14 h-14 rounded-2xl bg-error-soft text-error flex items-center justify-center';
+          }
+          guard.classList.remove('hidden');
+        }
+
+        /* ==================== API CLIENT (POST /webhook/v1/admin — Standard Envelope) ==================== */
+        async function callAdminEndpoint(payload) {
+          const response = await fetch(ADMIN_ENDPOINT, {
+            method: 'POST',
+            credentials: 'include', // Staff HttpOnly session cookie — never send userId
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify(payload)
+          });
+
+          let body = null;
+          try {
+            body = await response.json();
+          } catch (e) {
+            body = null;
+          }
+
+          if (response.status === 401 || response.status === 403) {
+            const err = new Error('AUTH_ERROR');
+            err.status = response.status;
+            err.body = body;
+            throw err;
+          }
+
+          if (!response.ok || (body && body.success === false)) {
+            const err = new Error('API_ERROR');
+            err.status = response.status;
+            err.body = body;
+            err.code = body && body.error && (typeof body.error === 'string' ? body.error : body.error.code);
+            err.messageText = body && body.error && typeof body.error === 'object' ? body.error.message : null;
+            throw err;
+          }
+
+          return { status: response.status, body };
+        }
+
+        function translateSaveError(err) {
+          if (!err) {
+            return { title: 'تعذر حفظ البيانات', msg: 'حدث خطأ أثناء حفظ البيانات. يرجى المحاولة مرة أخرى.' };
+          }
+          if (err.status === 403) {
+            return { title: 'غير مصرح بتنفيذ الإجراء', msg: 'ليس لديك صلاحية لتعديل بيانات العيادة.' };
+          }
+          if (err.status === 409 || String(err.code || '').toLowerCase().includes('duplicate') || String(err.code || '').toLowerCase().includes('exists')) {
+            return { title: 'سجل موجود مسبقاً', msg: 'توجد بيانات مسجلة بنفس هذا الاسم بالفعل. يرجى مراجعة البيانات المدخلة.' };
+          }
+          if (err.status === 422) {
+            return { title: 'يرجى مراجعة البيانات المدخلة.', msg: 'تأكد من صحة القيم المدخلة في الحقول المطلوبة ثم أعد المحاولة.' };
+          }
+          if (err.status === 400 && err.code === 'INVALID_OP') {
+            return { title: 'تعذر تنفيذ العملية', msg: 'حدث خطأ أثناء حفظ البيانات. يرجى تحديث الصفحة والمحاولة مرة أخرى.' };
+          }
+          return { title: 'تعذر حفظ البيانات', msg: 'حدث خطأ أثناء حفظ البيانات. يرجى المحاولة مرة أخرى.' };
+        }
+
+        /* ==================== RENDER: STAFF IDENTITY ==================== */
+        function renderStaffIdentity(staff) {
+          if (!staff) return;
+          const name = staff.name || staff.fullName || 'موظف الإدارة';
+          const role = staff.role || 'فريق إدارة العيادة';
+          const initials = getInitials(name);
+
+          ['sidebar-staff-avatar', 'topbar-staff-avatar'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = initials;
+          });
+          ['sidebar-staff-name', 'topbar-staff-name', 'menu-staff-name'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = name;
+          });
+          ['sidebar-staff-role', 'topbar-staff-role', 'menu-staff-role'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = role;
+          });
+        }
+
+        /* ==================== SECTION 02: TAB SWITCHING ==================== */
+        function setActiveTab(tabKey) {
+          state.activeTab = tabKey === 'doctors' ? 'doctors' : 'services';
+
+          const isSvc = state.activeTab === 'services';
+          const btnSvc = document.getElementById('tab-btn-services');
+          const btnDoc = document.getElementById('tab-btn-doctors');
+          const iconSvc = document.getElementById('tab-icon-services');
+          const iconDoc = document.getElementById('tab-icon-doctors');
+          const cntSvc = document.getElementById('tab-count-services');
+          const cntDoc = document.getElementById('tab-count-doctors');
+
+          btnSvc.setAttribute('aria-selected', String(isSvc));
+          btnDoc.setAttribute('aria-selected', String(!isSvc));
+
+          const activeBtnCls = 'catalog-tab-btn group relative text-right rounded-xl sm:rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 transition-all flex items-center justify-between gap-3 cursor-pointer bg-surface sm:bg-soft-mint/85 border sm:border-2 border-primary/25 sm:border-primary shadow-xs';
+          const idleBtnCls = 'catalog-tab-btn group relative text-right rounded-xl sm:rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 transition-all flex items-center justify-between gap-3 cursor-pointer bg-transparent sm:bg-surface/85 border sm:border border-transparent sm:border-border-subtle hover:bg-surface hover:border-primary/35';
+
+          btnSvc.className = isSvc ? activeBtnCls : idleBtnCls;
+          btnDoc.className = !isSvc ? activeBtnCls : idleBtnCls;
+
+          iconSvc.className = isSvc
+            ? 'w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 transition-colors'
+            : 'w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-surface sm:bg-rail-bg text-secondary-text group-hover:text-primary flex items-center justify-center shrink-0 transition-colors';
+          iconDoc.className = !isSvc
+            ? 'w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 transition-colors'
+            : 'w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-surface sm:bg-rail-bg text-secondary-text group-hover:text-primary flex items-center justify-center shrink-0 transition-colors';
+
+          btnSvc.querySelector('span.truncate').className = isSvc
+            ? 'text-xs sm:text-base font-extrabold text-primary truncate'
+            : 'text-xs sm:text-base font-bold text-secondary-text group-hover:text-main-text truncate';
+          btnDoc.querySelector('span.truncate').className = !isSvc
+            ? 'text-xs sm:text-base font-extrabold text-primary truncate'
+            : 'text-xs sm:text-base font-bold text-secondary-text group-hover:text-main-text truncate';
+
+          cntSvc.className = isSvc
+            ? 'hidden sm:inline-flex px-2.5 py-1 rounded-full bg-primary/12 text-primary text-xs font-extrabold tabular-nums shrink-0'
+            : 'hidden sm:inline-flex px-2.5 py-1 rounded-full bg-rail-bg text-secondary-text text-xs font-extrabold tabular-nums shrink-0';
+          cntDoc.className = !isSvc
+            ? 'hidden sm:inline-flex px-2.5 py-1 rounded-full bg-primary/12 text-primary text-xs font-extrabold tabular-nums shrink-0'
+            : 'hidden sm:inline-flex px-2.5 py-1 rounded-full bg-rail-bg text-secondary-text text-xs font-extrabold tabular-nums shrink-0';
+
+          // Show active panel unless global catalog error is displayed
+          const errVisible = !document.getElementById('catalog-error-state').classList.contains('hidden');
+          const panelSvc = document.getElementById('panel-services');
+          const panelDoc = document.getElementById('panel-doctors');
+
+          if (!errVisible) {
+            panelSvc.classList.toggle('hidden', !isSvc);
+            panelSvc.classList.toggle('flex', isSvc);
+            panelDoc.classList.toggle('hidden', isSvc);
+            panelDoc.classList.toggle('flex', !isSvc);
+          }
+        }
+
+        document.querySelectorAll('[data-catalog-tab]').forEach(btn => {
+          btn.addEventListener('click', () => setActiveTab(btn.getAttribute('data-catalog-tab')));
+        });
+
+        /* ==================== RENDER: STATUS BADGE HELPER (Icon + Text — Never Color Alone) ==================== */
+        function buildStatusBadgeHtml(isActive) {
+          if (isActive === true) {
+            return `
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-soft text-success border border-success/25 text-xs font-bold whitespace-nowrap">
+                <span class="material-symbols-outlined text-[14px]">check_circle</span>
+                <span>نشط</span>
+              </span>
+            `;
+          }
+          if (isActive === false) {
+            return `
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rail-bg text-secondary-text border border-border-subtle text-xs font-bold whitespace-nowrap">
+                <span class="material-symbols-outlined text-[14px]">pause_circle</span>
+                <span>غير نشط</span>
+              </span>
+            `;
+          }
+          return '';
+        }
+
+        /* ==================== RENDER: SERVICES LIST (DESKTOP TABLE + MOBILE CARDS) ==================== */
+        function getFilteredServices() {
+          const q = state.servicesSearch.trim().toLowerCase();
+          const stFilter = state.servicesStatusFilter;
+
+          return state.services.filter(svc => {
+            if (stFilter === 'active' && svc.isActive !== true) return false;
+            if (stFilter === 'inactive' && svc.isActive !== false) return false;
+            if (!q) return true;
+            const hay = [svc.name, svc.description, svc.preparationInstructions].filter(Boolean).join(' ').toLowerCase();
+            return hay.includes(q);
+          });
+        }
+
+        function renderServicesSection() {
+          const skel = document.getElementById('services-skeleton');
+          const tableWrap = document.getElementById('services-table-wrap');
+          const mobileWrap = document.getElementById('services-mobile-wrap');
+          const emptyAll = document.getElementById('services-empty-all');
+          const emptySearch = document.getElementById('services-empty-search');
+          const countLabel = document.getElementById('services-count-label');
+          const statusFilterWrap = document.getElementById('services-status-filter-wrap');
+
+          skel.classList.add('hidden');
+          tableWrap.className = 'hidden';
+          mobileWrap.className = 'hidden';
+          emptyAll.className = 'hidden';
+          emptySearch.className = 'hidden';
+
+          document.getElementById('tab-count-services').textContent = state.services.length;
+
+          // Show optional status filter ONLY when backend supplies status field
+          const hasAnyStatus = state.services.some(s => s.isActive !== null);
+          statusFilterWrap.classList.toggle('hidden', !hasAnyStatus);
+
+          if (state.services.length === 0) {
+            countLabel.textContent = '0 خدمة';
+            emptyAll.className = 'py-14 px-6 text-center flex flex-col items-center gap-3';
+            return;
+          }
+
+          const filtered = getFilteredServices();
+          if (filtered.length === 0) {
+            countLabel.textContent = '0 نتيجة';
+            emptySearch.className = 'py-14 px-6 text-center flex flex-col items-center gap-3';
+            return;
+          }
+
+          countLabel.textContent = `${filtered.length} من أصل ${state.services.length} خدمة`;
+
+          // Dynamically include only columns supported by actual returned records
+          const showDesc = state.services.some(s => s.description !== null);
+          const showDuration = state.services.some(s => s.duration !== null);
+          const showPrice = state.services.some(s => s.price !== null);
+          const showStatus = hasAnyStatus;
+
+          const thead = document.getElementById('services-thead');
+          thead.innerHTML = `
+            <tr class="bg-main-bg border-b border-border-subtle text-xs font-semibold text-secondary-text">
+              <th scope="col" class="py-3.5 px-5 whitespace-nowrap">الخدمة</th>
+              ${showDesc ? '<th scope="col" class="py-3.5 px-4 whitespace-nowrap">الوصف</th>' : ''}
+              ${showDuration ? '<th scope="col" class="py-3.5 px-4 whitespace-nowrap">المدة</th>' : ''}
+              ${showPrice ? '<th scope="col" class="py-3.5 px-4 whitespace-nowrap">السعر</th>' : ''}
+              ${showStatus ? '<th scope="col" class="py-3.5 px-4 whitespace-nowrap">الحالة</th>' : ''}
+              <th scope="col" class="py-3.5 px-5 text-left whitespace-nowrap">الإجراءات</th>
+            </tr>
+          `;
+
+          tableWrap.className = 'hidden lg:block overflow-x-auto thin-scroll';
+          const tbody = document.getElementById('services-tbody');
+
+          tbody.innerHTML = filtered.map((svc, idx) => {
+            const currency = svc.currency || state.configuredCurrency;
+            const priceDisplay = svc.price !== null ? `${svc.price}${currency ? ' ' + currency : ''}` : '—';
+            const durDisplay = svc.duration !== null ? `${svc.duration} دقيقة` : '—';
+
+            return `
+              <tr class="hover:bg-main-bg/75 transition-colors">
+                <!-- Service Name + Compact Preparation Instructions Quick-Preview Badge (Selected Option 2-أ) -->
+                <td class="py-4 px-5">
+                  <div class="flex items-start gap-3">
+                    <span class="w-9 h-9 rounded-xl bg-soft-mint border border-primary/15 text-primary flex items-center justify-center shrink-0 mt-0.5">
+                      <span class="material-symbols-outlined text-lg">medical_services</span>
+                    </span>
+                    <div class="flex flex-col gap-1 min-w-0">
+                      <span class="font-bold text-main-text leading-snug">${escapeHtml(svc.name)}</span>
+                      ${svc.preparationInstructions ? `
+                        <button
+                          type="button"
+                          data-preview-prep-idx="${idx}"
+                          class="self-start inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-soft-blue/70 hover:bg-soft-blue text-medical-blue text-[11px] font-bold transition-colors cursor-pointer"
+                        >
+                          <span class="material-symbols-outlined text-[13px]">assignment_turned_in</span>
+                          <span>تعليمات تحضير</span>
+                        </button>
+                      ` : ''}
+                    </div>
+                  </div>
+                </td>
+
+                ${showDesc ? `
+                  <td class="py-4 px-4 text-xs sm:text-sm text-secondary-text max-w-xs">
+                    <p class="line-clamp-2 leading-relaxed">${escapeHtml(svc.description || '—')}</p>
+                  </td>
+                ` : ''}
+
+                ${showDuration ? `
+                  <td class="py-4 px-4 whitespace-nowrap">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rail-bg text-main-text text-xs font-bold tabular-nums">
+                      <span class="material-symbols-outlined text-[14px] text-primary">schedule</span>
+                      <span>${escapeHtml(durDisplay)}</span>
+                    </span>
+                  </td>
+                ` : ''}
+
+                ${showPrice ? `
+                  <td class="py-4 px-4 whitespace-nowrap font-extrabold text-primary tabular-nums">
+                    ${escapeHtml(priceDisplay)}
+                  </td>
+                ` : ''}
+
+                ${showStatus ? `
+                  <td class="py-4 px-4 whitespace-nowrap">
+                    ${buildStatusBadgeHtml(svc.isActive) || '<span class="text-xs text-secondary-text">—</span>'}
+                  </td>
+                ` : ''}
+
+                <td class="py-4 px-5 text-left whitespace-nowrap">
+                  <button
+                    type="button"
+                    data-edit-service-idx="${idx}"
+                    class="min-h-[36px] px-3.5 py-1.5 rounded-lg border border-primary/25 bg-soft-mint/70 hover:bg-primary text-primary hover:text-white text-xs font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span class="material-symbols-outlined text-[16px]">edit</span>
+                    <span>تعديل</span>
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+          // Mobile & Tablet Compact Service Cards
+          mobileWrap.className = 'flex lg:hidden p-4 sm:p-5 flex-col gap-3.5 bg-main-bg/40';
+          mobileWrap.innerHTML = filtered.map((svc, idx) => {
+            const currency = svc.currency || state.configuredCurrency;
+            const priceDisplay = svc.price !== null ? `${svc.price}${currency ? ' ' + currency : ''}` : null;
+            const durDisplay = svc.duration !== null ? `${svc.duration} دقيقة` : null;
+
+            return `
+              <article class="rounded-xl bg-surface border border-border-subtle p-4 shadow-[0_2px_8px_rgba(16,42,67,0.03)] flex flex-col gap-3">
+                <div class="flex items-start justify-between gap-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-soft-mint text-primary flex items-center justify-center shrink-0">
+                      <span class="material-symbols-outlined text-lg">medical_services</span>
+                    </span>
+                    <h3 class="text-sm font-extrabold text-main-text leading-snug break-words">${escapeHtml(svc.name)}</h3>
+                  </div>
+                  ${svc.isActive !== null ? buildStatusBadgeHtml(svc.isActive) : ''}
+                </div>
+
+                ${svc.description ? `<p class="text-xs text-secondary-text leading-relaxed">${escapeHtml(svc.description)}</p>` : ''}
+
+                <div class="flex flex-wrap items-center gap-2">
+                  ${priceDisplay ? `<span class="px-2.5 py-1 rounded-lg bg-soft-mint text-primary text-xs font-extrabold tabular-nums">${escapeHtml(priceDisplay)}</span>` : ''}
+                  ${durDisplay ? `
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rail-bg text-main-text text-xs font-bold tabular-nums">
+                      <span class="material-symbols-outlined text-[14px] text-primary">schedule</span>
+                      <span>${escapeHtml(durDisplay)}</span>
+                    </span>
+                  ` : ''}
+                  ${svc.preparationInstructions ? `
+                    <button
+                      type="button"
+                      data-preview-prep-idx="${idx}"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-soft-blue/70 text-medical-blue text-xs font-bold cursor-pointer"
+                    >
+                      <span class="material-symbols-outlined text-[14px]">assignment_turned_in</span>
+                      <span>تعليمات تحضير</span>
+                    </button>
+                  ` : ''}
+                </div>
+
+                <div class="pt-2.5 border-t border-border-subtle/80">
+                  <button
+                    type="button"
+                    data-edit-service-idx="${idx}"
+                    class="w-full min-h-[42px] px-4 py-2 rounded-xl border border-primary/25 bg-soft-mint/75 hover:bg-primary text-primary hover:text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span class="material-symbols-outlined text-base">edit</span>
+                    <span>تعديل</span>
+                  </button>
+                </div>
+              </article>
+            `;
+          }).join('');
+
+          // Bind Edit & Prep Preview buttons
+          document.querySelectorAll('[data-edit-service-idx]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const svc = filtered[Number(btn.getAttribute('data-edit-service-idx'))];
+              state.lastTriggerEl = btn;
+              if (svc) openServiceDrawer(svc);
+            });
+          });
+
+          document.querySelectorAll('[data-preview-prep-idx]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const svc = filtered[Number(btn.getAttribute('data-preview-prep-idx'))];
+              state.lastTriggerEl = btn;
+              if (svc) openPrepPreviewModal(svc);
+            });
+          });
+        }
+
+        /* ==================== RENDER: DOCTORS DIRECTORY TABLE & MOBILE CARDS (Selected Option 1-أ) ==================== */
+        function resolveDoctorServiceLabels(doc) {
+          const labels = [];
+          const seen = new Set();
+
+          doc.serviceIds.forEach(sid => {
+            const found = state.services.find(s => s.id === sid);
+            const label = found ? found.name : null;
+            if (label && !seen.has(label)) {
+              seen.add(label);
+              labels.push(label);
+            }
+          });
+
+          doc.serviceNames.forEach(name => {
+            if (name && !seen.has(name)) {
+              seen.add(name);
+              labels.push(name);
+            }
+          });
+
+          return labels;
+        }
+
+        function getFilteredDoctors() {
+          const q = state.doctorsSearch.trim().toLowerCase();
+          const stFilter = state.doctorsStatusFilter;
+
+          return state.doctors.filter(doc => {
+            if (stFilter === 'active' && doc.isActive !== true) return false;
+            if (stFilter === 'inactive' && doc.isActive !== false) return false;
+            if (!q) return true;
+            const serviceLabels = resolveDoctorServiceLabels(doc);
+            const hay = [doc.name, doc.specialty, doc.title, ...serviceLabels].filter(Boolean).join(' ').toLowerCase();
+            return hay.includes(q);
+          });
+        }
+
+        function buildDoctorAvatarHtml(doc) {
+          const initials = getInitials(doc.name);
+          if (doc.avatarUrl) {
+            return `
+              <span class="w-10 h-10 rounded-full bg-soft-blue/70 border border-medical-blue/15 overflow-hidden flex items-center justify-center shrink-0">
+                <img src="${escapeHtml(doc.avatarUrl)}" alt="${escapeHtml(doc.name)}" data-initials="${escapeHtml(initials)}" onerror="handleAvatarError(this)" class="w-full h-full object-cover object-top" />
+              </span>
+            `;
+          }
+          return `
+            <span class="w-10 h-10 rounded-full bg-soft-mint border border-primary/20 text-primary text-xs font-extrabold flex items-center justify-center shrink-0">
+              ${escapeHtml(initials)}
+            </span>
+          `;
+        }
+
+        function renderDoctorsSection() {
+          const skel = document.getElementById('doctors-skeleton');
+          const tableWrap = document.getElementById('doctors-table-wrap');
+          const mobileWrap = document.getElementById('doctors-mobile-wrap');
+          const emptyAll = document.getElementById('doctors-empty-all');
+          const emptySearch = document.getElementById('doctors-empty-search');
+          const countLabel = document.getElementById('doctors-count-label');
+          const statusFilterWrap = document.getElementById('doctors-status-filter-wrap');
+
+          skel.classList.add('hidden');
+          tableWrap.className = 'hidden';
+          mobileWrap.className = 'hidden';
+          emptyAll.className = 'hidden';
+          emptySearch.className = 'hidden';
+
+          document.getElementById('tab-count-doctors').textContent = state.doctors.length;
+
+          const hasAnyStatus = state.doctors.some(d => d.isActive !== null);
+          statusFilterWrap.classList.toggle('hidden', !hasAnyStatus);
+
+          if (state.doctors.length === 0) {
+            countLabel.textContent = '0 طبيب';
+            emptyAll.className = 'py-14 px-6 text-center flex flex-col items-center gap-3';
+            return;
+          }
+
+          const filtered = getFilteredDoctors();
+          if (filtered.length === 0) {
+            countLabel.textContent = '0 نتيجة';
+            emptySearch.className = 'py-14 px-6 text-center flex flex-col items-center gap-3';
+            return;
+          }
+
+          countLabel.textContent = `${filtered.length} من أصل ${state.doctors.length} طبيب`;
+
+          const showSpecialty = state.doctors.some(d => d.specialty !== null);
+          const showTitle = state.doctors.some(d => d.title !== null);
+          const showServices = state.doctors.some(d => d.hasRelatedServicesField || resolveDoctorServiceLabels(d).length > 0);
+          const showStatus = hasAnyStatus;
+
+          const thead = document.getElementById('doctors-thead');
+          thead.innerHTML = `
+            <tr class="bg-main-bg border-b border-border-subtle text-xs font-semibold text-secondary-text">
+              <th scope="col" class="py-3.5 px-5 whitespace-nowrap">الطبيب</th>
+              ${showSpecialty ? '<th scope="col" class="py-3.5 px-4 whitespace-nowrap">التخصص</th>' : ''}
+              ${showTitle ? '<th scope="col" class="py-3.5 px-4 whitespace-nowrap">المسمى المهني</th>' : ''}
+              ${showServices ? '<th scope="col" class="py-3.5 px-4 whitespace-nowrap">الخدمات</th>' : ''}
+              ${showStatus ? '<th scope="col" class="py-3.5 px-4 whitespace-nowrap">الحالة</th>' : ''}
+              <th scope="col" class="py-3.5 px-5 text-left whitespace-nowrap">الإجراءات</th>
+            </tr>
+          `;
+
+          tableWrap.className = 'hidden lg:block overflow-x-auto thin-scroll';
+          const tbody = document.getElementById('doctors-tbody');
+
+          tbody.innerHTML = filtered.map((doc, idx) => {
+            const svcLabels = resolveDoctorServiceLabels(doc);
+            const svcPillsHtml = svcLabels.length > 0
+              ? `<div class="flex flex-wrap gap-1.5 max-w-xs">${svcLabels.map(lbl => `
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-soft-blue/70 text-medical-blue text-[11px] font-bold">
+                    ${escapeHtml(lbl)}
+                  </span>
+                `).join('')}</div>`
+              : '<span class="text-xs text-secondary-text">—</span>';
+
+            return `
+              <tr class="hover:bg-main-bg/75 transition-colors">
+                <td class="py-4 px-5 whitespace-nowrap">
+                  <div class="flex items-center gap-3">
+                    ${buildDoctorAvatarHtml(doc)}
+                    <span class="font-bold text-main-text">${escapeHtml(doc.name)}</span>
+                  </div>
+                </td>
+
+                ${showSpecialty ? `
+                  <td class="py-4 px-4 font-semibold text-primary whitespace-nowrap">
+                    ${escapeHtml(doc.specialty || '—')}
+                  </td>
+                ` : ''}
+
+                ${showTitle ? `
+                  <td class="py-4 px-4 text-xs sm:text-sm text-secondary-text">
+                    ${escapeHtml(doc.title || '—')}
+                  </td>
+                ` : ''}
+
+                ${showServices ? `
+                  <td class="py-4 px-4">${svcPillsHtml}</td>
+                ` : ''}
+
+                ${showStatus ? `
+                  <td class="py-4 px-4 whitespace-nowrap">
+                    ${buildStatusBadgeHtml(doc.isActive) || '<span class="text-xs text-secondary-text">—</span>'}
+                  </td>
+                ` : ''}
+
+                <td class="py-4 px-5 text-left whitespace-nowrap">
+                  <button
+                    type="button"
+                    data-edit-doctor-idx="${idx}"
+                    class="min-h-[36px] px-3.5 py-1.5 rounded-lg border border-primary/25 bg-soft-mint/70 hover:bg-primary text-primary hover:text-white text-xs font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span class="material-symbols-outlined text-[16px]">edit</span>
+                    <span>تعديل</span>
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+          // Mobile & Tablet Compact Doctor Cards
+          mobileWrap.className = 'flex lg:hidden p-4 sm:p-5 flex-col gap-3.5 bg-main-bg/40';
+          mobileWrap.innerHTML = filtered.map((doc, idx) => {
+            const svcLabels = resolveDoctorServiceLabels(doc);
+
+            return `
+              <article class="rounded-xl bg-surface border border-border-subtle p-4 shadow-[0_2px_8px_rgba(16,42,67,0.03)] flex flex-col gap-3">
+                <div class="flex items-start justify-between gap-2.5">
+                  <div class="flex items-center gap-3 min-w-0">
+                    ${buildDoctorAvatarHtml(doc)}
+                    <div class="flex flex-col min-w-0">
+                      <h3 class="text-sm font-extrabold text-main-text leading-snug truncate">${escapeHtml(doc.name)}</h3>
+                      ${doc.specialty ? `<span class="text-xs font-semibold text-primary truncate">${escapeHtml(doc.specialty)}</span>` : ''}
+                      ${doc.title ? `<span class="text-[11px] text-secondary-text truncate">${escapeHtml(doc.title)}</span>` : ''}
+                    </div>
+                  </div>
+                  ${doc.isActive !== null ? buildStatusBadgeHtml(doc.isActive) : ''}
+                </div>
+
+                ${svcLabels.length > 0 ? `
+                  <div class="flex flex-wrap gap-1.5">
+                    ${svcLabels.map(lbl => `
+                      <span class="px-2.5 py-0.5 rounded-full bg-soft-blue/70 text-medical-blue text-[11px] font-bold">${escapeHtml(lbl)}</span>
+                    `).join('')}
+                  </div>
+                ` : ''}
+
+                <div class="pt-2.5 border-t border-border-subtle/80">
+                  <button
+                    type="button"
+                    data-edit-doctor-idx="${idx}"
+                    class="w-full min-h-[42px] px-4 py-2 rounded-xl border border-primary/25 bg-soft-mint/75 hover:bg-primary text-primary hover:text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span class="material-symbols-outlined text-base">edit</span>
+                    <span>تعديل الطبيب</span>
+                  </button>
+                </div>
+              </article>
+            `;
+          }).join('');
+
+          document.querySelectorAll('[data-edit-doctor-idx]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const doc = filtered[Number(btn.getAttribute('data-edit-doctor-idx'))];
+              state.lastTriggerEl = btn;
+              if (doc) openDoctorDrawer(doc);
+            });
+          });
+        }
+
+        /* ==================== LOAD CATALOG (POST /webhook/v1/admin — op: "catalog") ==================== */
+        function parseCatalogResponse(body) {
+          const root = body && body.data !== undefined ? body.data : body;
+          const node = (root && root.catalog && typeof root.catalog === 'object') ? root.catalog : root;
+
+          const rawServices = (node && (node.services || node.medicalServices || node.medical_services)) || [];
+          const rawDoctors = (node && (node.doctors || node.clinicDoctors || node.clinic_doctors)) || [];
+          const currency = (node && (node.currency || node.currencyLabel || node.currency_code)) ||
+            (body && (body.currency || (body.meta && body.meta.currency))) || '';
+
+          const services = Array.isArray(rawServices) ? rawServices.map(normalizeService).filter(Boolean) : [];
+          const doctors = Array.isArray(rawDoctors) ? rawDoctors.map(normalizeDoctor).filter(Boolean) : [];
+
+          const inferredCurrency = currency || (services.find(s => s.currency)?.currency || '');
+
+          return {
+            staff: (node && node.staff) || (body && body.staff) || null,
+            services,
+            doctors,
+            currency: inferredCurrency
+          };
+        }
+
+        async function loadCatalog(isBackgroundRefresh) {
+          if (state.isLoading) return;
+          state.isLoading = true;
+
+          const refreshIcon = document.getElementById('refresh-icon');
+          const bgBadge = document.getElementById('bg-refresh-badge');
+          refreshIcon.classList.add('animate-spin');
+
+          document.getElementById('catalog-error-state').classList.add('hidden');
+          document.getElementById('catalog-error-state').classList.remove('flex');
+
+          // Preserve loaded data visibly during background refresh (Section 10)
+          if (isBackgroundRefresh && state.hasLoadedOnce) {
+            bgBadge.classList.remove('hidden');
+            bgBadge.classList.add('inline-flex');
+          } else {
+            setActiveTab(state.activeTab);
+            document.getElementById('services-skeleton').classList.remove('hidden');
+            document.getElementById('doctors-skeleton').classList.remove('hidden');
+            ['services-table-wrap', 'services-mobile-wrap', 'services-empty-all', 'services-empty-search',
+              'doctors-table-wrap', 'doctors-mobile-wrap', 'doctors-empty-all', 'doctors-empty-search'].forEach(id => {
+              document.getElementById(id).className = 'hidden';
+            });
+          }
+
+          try {
+            const { body } = await callAdminEndpoint({ op: 'catalog' });
+            const parsed = parseCatalogResponse(body);
+
+            if (parsed.staff) renderStaffIdentity(parsed.staff);
+            state.services = parsed.services;
+            state.doctors = parsed.doctors;
+            state.configuredCurrency = parsed.currency;
+            state.hasLoadedOnce = true;
+
+            setActiveTab(state.activeTab);
+            renderServicesSection();
+            renderDoctorsSection();
+          } catch (err) {
+            if (err && (err.status === 401 || err.status === 403)) {
+              return showAccessGuard(err.status);
+            }
+
+            if (isBackgroundRefresh && state.hasLoadedOnce) {
+              showToast('تعذر تحديث بيانات الكتالوج. يتم عرض آخر بيانات محمّلة.', 'error');
+            } else {
+              document.getElementById('panel-services').classList.add('hidden');
+              document.getElementById('panel-services').classList.remove('flex');
+              document.getElementById('panel-doctors').classList.add('hidden');
+              document.getElementById('panel-doctors').classList.remove('flex');
+              const errSec = document.getElementById('catalog-error-state');
+              errSec.classList.remove('hidden');
+              errSec.classList.add('flex');
+            }
+          } finally {
+            state.isLoading = false;
+            refreshIcon.classList.remove('animate-spin');
+            bgBadge.classList.add('hidden');
+            bgBadge.classList.remove('inline-flex');
+          }
+        }
+
+        /* ==================== DRAWER MANAGEMENT (ADD / EDIT SERVICE & DOCTOR) ==================== */
+        const drawerBackdrop = document.getElementById('drawer-backdrop');
+        const serviceDrawer = document.getElementById('service-drawer');
+        const doctorDrawer = document.getElementById('doctor-drawer');
+
+        function closeActiveDrawer() {
+          if (state.isSaving) return;
+          serviceDrawer.classList.add('translate-x-full');
+          doctorDrawer.classList.add('translate-x-full');
+          drawerBackdrop.classList.add('hidden');
+          document.body.style.overflow = '';
+          state.activeDrawer = null;
+          if (state.lastTriggerEl && typeof state.lastTriggerEl.focus === 'function') {
+            state.lastTriggerEl.focus();
+          }
+        }
+
+        function updateActiveToggleHint(toggleId, descId, activeText, inactiveText) {
+          const checked = document.getElementById(toggleId).checked;
+          document.getElementById(descId).textContent = checked ? activeText : inactiveText;
+        }
+
+        /* ---------- SERVICE DRAWER (ADD / EDIT) ---------- */
+        function resetServiceValidationUi() {
+          document.getElementById('svc-form-alert').classList.add('hidden');
+          ['svc-name-error', 'svc-price-error', 'svc-duration-error'].forEach(id => {
+            document.getElementById(id).classList.add('hidden');
+          });
+          ['svc-name-input', 'svc-price-input', 'svc-duration-input'].forEach(id => {
+            document.getElementById(id).classList.remove('border-error');
+          });
+        }
+
+        function openServiceDrawer(serviceRecord) {
+          state.editingService = serviceRecord || null;
+          state.activeDrawer = 'service';
+          resetServiceValidationUi();
+
+          const isEdit = Boolean(serviceRecord);
+          document.getElementById('service-drawer-title').textContent = isEdit ? 'تعديل بيانات الخدمة' : 'إضافة خدمة جديدة';
+          document.getElementById('service-drawer-subtitle').textContent = isEdit
+            ? 'حدّث بيانات الخدمة الطبية ثم احفظ التعديلات لتحديث قائمة العيادة.'
+            : 'أدخل بيانات الخدمة الطبية لإضافتها إلى قائمة خدمات العيادة.';
+          document.getElementById('svc-submit-label').textContent = isEdit ? 'حفظ التعديلات' : 'حفظ الخدمة';
+
+          document.getElementById('svc-id-input').value = isEdit ? serviceRecord.id : '';
+          document.getElementById('svc-name-input').value = isEdit ? serviceRecord.name : '';
+          document.getElementById('svc-desc-input').value = isEdit && serviceRecord.description ? serviceRecord.description : '';
+          document.getElementById('svc-price-input').value = isEdit && serviceRecord.price !== null ? serviceRecord.price : '';
+          document.getElementById('svc-duration-input').value = isEdit && serviceRecord.duration !== null ? serviceRecord.duration : '';
+          document.getElementById('svc-prep-input').value = isEdit && serviceRecord.preparationInstructions ? serviceRecord.preparationInstructions : '';
+
+          const curHint = (isEdit && serviceRecord.currency) || state.configuredCurrency || '';
+          document.getElementById('svc-currency-hint').textContent = curHint ? `العملة: ${curHint}` : '';
+
+          const activeToggle = document.getElementById('svc-active-toggle');
+          activeToggle.checked = isEdit && serviceRecord.isActive !== null ? serviceRecord.isActive : true;
+          updateActiveToggleHint('svc-active-toggle', 'svc-active-desc', 'نشطة ومتاحة ضمن قائمة العيادة', 'غير نشطة حالياً');
+
+          drawerBackdrop.classList.remove('hidden');
+          serviceDrawer.classList.remove('translate-x-full');
+          document.body.style.overflow = 'hidden';
+          setTimeout(() => document.getElementById('svc-name-input').focus(), 60);
+        }
+
+        /* ---------- DOCTOR DRAWER (ADD / EDIT) ---------- */
+        function resetDoctorValidationUi() {
+          document.getElementById('doc-form-alert').classList.add('hidden');
+          document.getElementById('doc-name-error').classList.add('hidden');
+          document.getElementById('doc-name-input').classList.remove('border-error');
+        }
+
+        function renderDoctorServicesMultiSelect(selectedServiceIds) {
+          const wrap = document.getElementById('doc-services-multiselect');
+          const emptyNote = document.getElementById('doc-services-empty-note');
+          const countEl = document.getElementById('doc-services-selected-count');
+
+          const selectedSet = new Set((selectedServiceIds || []).map(String));
+
+          if (state.services.length === 0) {
+            wrap.classList.add('hidden');
+            wrap.innerHTML = '';
+            emptyNote.classList.remove('hidden');
+            countEl.textContent = '';
+            return;
+          }
+
+          emptyNote.classList.add('hidden');
+          wrap.classList.remove('hidden');
+
+          wrap.innerHTML = state.services.map(svc => {
+            const checked = selectedSet.has(svc.id);
+            return `
+              <label class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border transition-colors cursor-pointer select-none ${
+                checked ? 'bg-soft-mint/80 border-primary/35' : 'bg-main-bg border-border-subtle hover:border-primary/30'
+              }">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <input
+                    type="checkbox"
+                    name="doc-service-checkbox"
+                    value="${escapeHtml(svc.id)}"
+                    ${checked ? 'checked' : ''}
+                    class="w-4 h-4 rounded accent-primary cursor-pointer shrink-0"
+                  />
+                  <span class="text-xs sm:text-sm font-bold text-main-text truncate">${escapeHtml(svc.name)}</span>
+                </div>
+                ${svc.duration !== null ? `<span class="text-[11px] text-secondary-text tabular-nums shrink-0">${escapeHtml(svc.duration)} دقيقة</span>` : ''}
+              </label>
+            `;
+          }).join('');
+
+          const syncSelectedCount = () => {
+            const checkedBoxes = wrap.querySelectorAll('input[name="doc-service-checkbox"]:checked');
+            countEl.textContent = checkedBoxes.length > 0 ? `تم اختيار ${checkedBoxes.length}` : 'اختياري';
+            wrap.querySelectorAll('label').forEach(lbl => {
+              const cb = lbl.querySelector('input');
+              lbl.className = `flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border transition-colors cursor-pointer select-none ${
+                cb.checked ? 'bg-soft-mint/80 border-primary/35' : 'bg-main-bg border-border-subtle hover:border-primary/30'
+              }`;
+            });
+          };
+
+          wrap.querySelectorAll('input[name="doc-service-checkbox"]').forEach(cb => {
+            cb.addEventListener('change', syncSelectedCount);
+          });
+          syncSelectedCount();
+        }
+
+        function openDoctorDrawer(doctorRecord) {
+          state.editingDoctor = doctorRecord || null;
+          state.activeDrawer = 'doctor';
+          resetDoctorValidationUi();
+
+          const isEdit = Boolean(doctorRecord);
+          document.getElementById('doctor-drawer-title').textContent = isEdit ? 'تعديل بيانات الطبيب' : 'إضافة طبيب جديد';
+          document.getElementById('doctor-drawer-subtitle').textContent = isEdit
+            ? 'حدّث بيانات الطبيب مع الحفاظ على ارتباطاته القائمة بالخدمات.'
+            : 'أدخل بيانات الطبيب لإضافته إلى قائمة أطباء العيادة.';
+          document.getElementById('doc-submit-label').textContent = isEdit ? 'حفظ التعديلات' : 'حفظ الطبيب';
+
+          document.getElementById('doc-id-input').value = isEdit ? doctorRecord.id : '';
+          document.getElementById('doc-name-input').value = isEdit ? doctorRecord.name : '';
+          document.getElementById('doc-specialty-input').value = isEdit && doctorRecord.specialty ? doctorRecord.specialty : '';
+          document.getElementById('doc-title-input').value = isEdit && doctorRecord.title ? doctorRecord.title : '';
+
+          // Preserve existing doctor-to-service associations accurately
+          renderDoctorServicesMultiSelect(isEdit ? doctorRecord.serviceIds : []);
+
+          const activeToggle = document.getElementById('doc-active-toggle');
+          activeToggle.checked = isEdit && doctorRecord.isActive !== null ? doctorRecord.isActive : true;
+          updateActiveToggleHint('doc-active-toggle', 'doc-active-desc', 'نشط ويظهر ضمن أطباء العيادة', 'غير نشط حالياً');
+
+          drawerBackdrop.classList.remove('hidden');
+          doctorDrawer.classList.remove('translate-x-full');
+          document.body.style.overflow = 'hidden';
+          setTimeout(() => document.getElementById('doc-name-input').focus(), 60);
+        }
+
+        /* ==================== SUBMIT: UPSERT SERVICE (op: "upsert_service") ==================== */
+        document.getElementById('service-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (state.isSaving) return;
+          resetServiceValidationUi();
+
+          const nameInput = document.getElementById('svc-name-input');
+          const priceInput = document.getElementById('svc-price-input');
+          const durationInput = document.getElementById('svc-duration-input');
+
+          const name = nameInput.value.trim();
+          const description = document.getElementById('svc-desc-input').value.trim();
+          const rawPrice = priceInput.value.trim();
+          const rawDuration = durationInput.value.trim();
+          const prep = document.getElementById('svc-prep-input').value.trim();
+          const isActive = document.getElementById('svc-active-toggle').checked;
+          const existingId = document.getElementById('svc-id-input').value.trim();
+          const isEdit = Boolean(existingId);
+
+          let valid = true;
+
+          if (!name) {
+            document.getElementById('svc-name-error').classList.remove('hidden');
+            nameInput.classList.add('border-error');
+            valid = false;
+          }
+          if (rawPrice !== '' && (!Number.isFinite(Number(rawPrice)) || Number(rawPrice) < 0)) {
+            document.getElementById('svc-price-error').classList.remove('hidden');
+            priceInput.classList.add('border-error');
+            valid = false;
+          }
+          if (rawDuration !== '' && (!Number.isInteger(Number(rawDuration)) || Number(rawDuration) <= 0)) {
+            document.getElementById('svc-duration-error').classList.remove('hidden');
+            durationInput.classList.add('border-error');
+            valid = false;
+          }
+
+          if (!valid) {
+            document.getElementById('svc-form-alert-title').textContent = 'يرجى مراجعة البيانات المدخلة.';
+            document.getElementById('svc-form-alert-msg').textContent = 'تأكد من استكمال الحقول المحددة بشكل صحيح قبل الحفظ.';
+            document.getElementById('svc-form-alert').classList.remove('hidden');
+            return;
+          }
+
+          // Send ONLY populated & contract-aligned fields; preserve original ID on edit
+          const payload = {
+            op: 'upsert_service',
+            name,
+            isActive
+          };
+          if (isEdit) payload.id = existingId;
+          if (description !== '' || (isEdit && state.editingService && state.editingService.description)) {
+            payload.description = description;
+          }
+          if (rawPrice !== '') payload.price = Number(rawPrice);
+          if (rawDuration !== '') payload.durationMinutes = Number(rawDuration);
+          if (prep !== '' || (isEdit && state.editingService && state.editingService.preparationInstructions)) {
+            payload.preparationInstructions = prep;
+          }
+
+          const submitBtn = document.getElementById('svc-submit-btn');
+          const spinner = document.getElementById('svc-submit-spinner');
+          const label = document.getElementById('svc-submit-label');
+
+          state.isSaving = true;
+          submitBtn.disabled = true;
+          submitBtn.classList.add('opacity-75');
+          spinner.classList.remove('hidden');
+          label.textContent = isEdit ? 'جاري حفظ التعديلات...' : 'جاري حفظ الخدمة...';
+
+          try {
+            await callAdminEndpoint(payload);
+            state.isSaving = false;
+            closeActiveDrawer();
+            showToast(isEdit ? 'تم تحديث بيانات الخدمة بنجاح.' : 'تمت إضافة الخدمة بنجاح.', 'success');
+            await loadCatalog(true);
+          } catch (err) {
+            state.isSaving = false;
+            if (err && err.status === 401) {
+              closeActiveDrawer();
+              return showAccessGuard(401);
+            }
+            // Do NOT clear form or auto-close on save failure
+            const translated = translateSaveError(err);
+            document.getElementById('svc-form-alert-title').textContent = translated.title;
+            document.getElementById('svc-form-alert-msg').textContent = translated.msg;
+            document.getElementById('svc-form-alert').classList.remove('hidden');
+          } finally {
+            state.isSaving = false;
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-75');
+            spinner.classList.add('hidden');
+            label.textContent = isEdit ? 'حفظ التعديلات' : 'حفظ الخدمة';
+          }
+        });
+
+        /* ==================== SUBMIT: UPSERT DOCTOR (op: "upsert_doctor") ==================== */
+        document.getElementById('doctor-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (state.isSaving) return;
+          resetDoctorValidationUi();
+
+          const nameInput = document.getElementById('doc-name-input');
+          const name = nameInput.value.trim();
+          const specialty = document.getElementById('doc-specialty-input').value.trim();
+          const title = document.getElementById('doc-title-input').value.trim();
+          const isActive = document.getElementById('doc-active-toggle').checked;
+          const existingId = document.getElementById('doc-id-input').value.trim();
+          const isEdit = Boolean(existingId);
+
+          if (!name) {
+            document.getElementById('doc-name-error').classList.remove('hidden');
+            nameInput.classList.add('border-error');
+            document.getElementById('doc-form-alert-title').textContent = 'يرجى مراجعة البيانات المدخلة.';
+            document.getElementById('doc-form-alert-msg').textContent = 'يرجى إدخال اسم الطبيب للمتابعة.';
+            document.getElementById('doc-form-alert').classList.remove('hidden');
+            nameInput.focus();
+            return;
+          }
+
+          const checkedServices = Array.from(
+            document.querySelectorAll('#doc-services-multiselect input[name="doc-service-checkbox"]:checked')
+          ).map(cb => cb.value);
+
+          // Send ONLY populated & contract-aligned fields; preserve original ID & existing relationships
+          const payload = {
+            op: 'upsert_doctor',
+            name,
+            isActive
+          };
+          if (isEdit) payload.id = existingId;
+          if (specialty !== '' || (isEdit && state.editingDoctor && state.editingDoctor.specialty)) {
+            payload.specialty = specialty;
+          }
+          if (title !== '' || (isEdit && state.editingDoctor && state.editingDoctor.title)) {
+            payload.title = title;
+          }
+          if (state.services.length > 0 && (checkedServices.length > 0 || (isEdit && state.editingDoctor && state.editingDoctor.hasRelatedServicesField))) {
+            payload.serviceIds = checkedServices;
+          } else if (isEdit && state.editingDoctor && state.editingDoctor.serviceIds.length > 0) {
+            // Preserve existing associations if services list wasn't rendered
+            payload.serviceIds = state.editingDoctor.serviceIds;
+          }
+
+          const submitBtn = document.getElementById('doc-submit-btn');
+          const spinner = document.getElementById('doc-submit-spinner');
+          const label = document.getElementById('doc-submit-label');
+
+          state.isSaving = true;
+          submitBtn.disabled = true;
+          submitBtn.classList.add('opacity-75');
+          spinner.classList.remove('hidden');
+          label.textContent = isEdit ? 'جاري حفظ التعديلات...' : 'جاري حفظ الطبيب...';
+
+          try {
+            await callAdminEndpoint(payload);
+            state.isSaving = false;
+            closeActiveDrawer();
+            showToast(isEdit ? 'تم تحديث بيانات الطبيب بنجاح.' : 'تمت إضافة الطبيب بنجاح.', 'success');
+            await loadCatalog(true);
+          } catch (err) {
+            state.isSaving = false;
+            if (err && err.status === 401) {
+              closeActiveDrawer();
+              return showAccessGuard(401);
+            }
+            const translated = translateSaveError(err);
+            document.getElementById('doc-form-alert-title').textContent = translated.title;
+            document.getElementById('doc-form-alert-msg').textContent = translated.msg;
+            document.getElementById('doc-form-alert').classList.remove('hidden');
+          } finally {
+            state.isSaving = false;
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-75');
+            spinner.classList.add('hidden');
+            label.textContent = isEdit ? 'حفظ التعديلات' : 'حفظ الطبيب';
+          }
+        });
+
+        /* ==================== PREPARATION INSTRUCTIONS QUICK PREVIEW MODAL ==================== */
+        const prepModal = document.getElementById('prep-preview-modal');
+
+        function openPrepPreviewModal(serviceRecord) {
+          state.previewedService = serviceRecord;
+          document.getElementById('prep-modal-service').textContent = serviceRecord.name;
+          document.getElementById('prep-modal-body').textContent = serviceRecord.preparationInstructions || '';
+          prepModal.classList.remove('hidden');
+          document.getElementById('close-prep-modal').focus();
+        }
+
+        function closePrepPreviewModal() {
+          prepModal.classList.add('hidden');
+          state.previewedService = null;
+          if (state.lastTriggerEl && typeof state.lastTriggerEl.focus === 'function') {
+            state.lastTriggerEl.focus();
+          }
+        }
+
+        document.getElementById('close-prep-modal').addEventListener('click', closePrepPreviewModal);
+        document.getElementById('prep-modal-done-btn').addEventListener('click', closePrepPreviewModal);
+        prepModal.addEventListener('click', (e) => {
+          if (e.target === prepModal) closePrepPreviewModal();
+        });
+        document.getElementById('prep-modal-edit-btn').addEventListener('click', () => {
+          const svc = state.previewedService;
+          prepModal.classList.add('hidden');
+          if (svc) openServiceDrawer(svc);
+        });
+
+        /* ==================== FORM & SEARCH CONTROLS EVENTS ==================== */
+        document.getElementById('add-service-btn').addEventListener('click', (e) => {
+          state.lastTriggerEl = e.currentTarget;
+          openServiceDrawer(null);
+        });
+        document.getElementById('add-doctor-btn').addEventListener('click', (e) => {
+          state.lastTriggerEl = e.currentTarget;
+          openDoctorDrawer(null);
+        });
+
+        document.querySelectorAll('[data-trigger-add="service"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.lastTriggerEl = btn;
+            openServiceDrawer(null);
+          });
+        });
+        document.querySelectorAll('[data-trigger-add="doctor"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.lastTriggerEl = btn;
+            openDoctorDrawer(null);
+          });
+        });
+
+        document.querySelectorAll('[data-close-drawer]').forEach(btn => {
+          btn.addEventListener('click', closeActiveDrawer);
+        });
+        drawerBackdrop.addEventListener('click', closeActiveDrawer);
+
+        document.getElementById('svc-active-toggle').addEventListener('change', () => {
+          updateActiveToggleHint('svc-active-toggle', 'svc-active-desc', 'نشطة ومتاحة ضمن قائمة العيادة', 'غير نشطة حالياً');
+        });
+        document.getElementById('doc-active-toggle').addEventListener('change', () => {
+          updateActiveToggleHint('doc-active-toggle', 'doc-active-desc', 'نشط ويظهر ضمن أطباء العيادة', 'غير نشط حالياً');
+        });
+
+        // Clear field error on input
+        document.getElementById('svc-name-input').addEventListener('input', (e) => {
+          if (e.target.value.trim()) {
+            document.getElementById('svc-name-error').classList.add('hidden');
+            e.target.classList.remove('border-error');
+          }
+        });
+        document.getElementById('doc-name-input').addEventListener('input', (e) => {
+          if (e.target.value.trim()) {
+            document.getElementById('doc-name-error').classList.add('hidden');
+            e.target.classList.remove('border-error');
+          }
+        });
+
+        // Search & Filter inputs (Client-side over loaded catalog records)
+        document.getElementById('services-search-input').addEventListener('input', (e) => {
+          state.servicesSearch = e.target.value;
+          renderServicesSection();
+        });
+        document.getElementById('services-status-filter').addEventListener('change', (e) => {
+          state.servicesStatusFilter = e.target.value;
+          renderServicesSection();
+        });
+        document.getElementById('services-clear-search-btn').addEventListener('click', () => {
+          state.servicesSearch = '';
+          state.servicesStatusFilter = '';
+          document.getElementById('services-search-input').value = '';
+          document.getElementById('services-status-filter').value = '';
+          renderServicesSection();
+        });
+
+        document.getElementById('doctors-search-input').addEventListener('input', (e) => {
+          state.doctorsSearch = e.target.value;
+          renderDoctorsSection();
+        });
+        document.getElementById('doctors-status-filter').addEventListener('change', (e) => {
+          state.doctorsStatusFilter = e.target.value;
+          renderDoctorsSection();
+        });
+        document.getElementById('doctors-clear-search-btn').addEventListener('click', () => {
+          state.doctorsSearch = '';
+          state.doctorsStatusFilter = '';
+          document.getElementById('doctors-search-input').value = '';
+          document.getElementById('doctors-status-filter').value = '';
+          renderDoctorsSection();
+        });
+
+        /* ==================== SHELL INTERACTIONS (SIDEBAR, TOPBAR, LOGOUT, ESC KEY) ==================== */
+        const sidebar = document.getElementById('admin-sidebar');
+        const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+        const toggleDesktopBtn = document.getElementById('toggle-desktop-sidebar');
+        const collapseIcon = document.getElementById('collapse-icon');
+
+        function openMobileSidebar() {
+          sidebar.classList.remove('translate-x-full');
+          sidebarBackdrop.classList.remove('hidden');
+          document.body.style.overflow = 'hidden';
+        }
+
+        function closeMobileSidebar() {
+          sidebar.classList.add('translate-x-full');
+          sidebarBackdrop.classList.add('hidden');
+          document.body.style.overflow = '';
+        }
+
+        document.getElementById('open-mobile-sidebar').addEventListener('click', openMobileSidebar);
+        document.getElementById('close-mobile-sidebar').addEventListener('click', closeMobileSidebar);
+        sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+        toggleDesktopBtn.addEventListener('click', () => {
+          const collapsed = document.body.classList.toggle('sidebar-collapsed');
+          toggleDesktopBtn.setAttribute('aria-expanded', String(!collapsed));
+          collapseIcon.textContent = collapsed ? 'dock_to_right' : 'dock_to_left';
+        });
+
+        // Topbar Profile Menu
+        const profileWrap = document.getElementById('topbar-profile-wrap');
+        const profileBtn = document.getElementById('topbar-profile-btn');
+        const profileMenu = document.getElementById('topbar-profile-menu');
+        const profileChevron = document.getElementById('topbar-profile-chevron');
+
+        function closeProfileMenu() {
+          profileMenu.classList.add('hidden');
+          profileBtn.setAttribute('aria-expanded', 'false');
+          profileChevron.classList.remove('rotate-180');
+        }
+
+        profileBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isHidden = profileMenu.classList.contains('hidden');
+          if (isHidden) {
+            profileMenu.classList.remove('hidden');
+            profileBtn.setAttribute('aria-expanded', 'true');
+            profileChevron.classList.add('rotate-180');
+          } else {
+            closeProfileMenu();
+          }
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!profileWrap.contains(e.target)) closeProfileMenu();
+        });
+
+        // Logout Modal & Operation
+        const logoutModal = document.getElementById('logout-modal');
+        const logoutSpinner = document.getElementById('logout-spinner');
+
+        document.querySelectorAll('[data-action="logout"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            closeProfileMenu();
+            closeMobileSidebar();
+            logoutModal.classList.remove('hidden');
+          });
+        });
+
+        document.getElementById('cancel-logout-btn').addEventListener('click', () => {
+          logoutModal.classList.add('hidden');
+        });
+        logoutModal.addEventListener('click', (e) => {
+          if (e.target === logoutModal) logoutModal.classList.add('hidden');
+        });
+
+        document.getElementById('confirm-logout-btn').addEventListener('click', async () => {
+          logoutSpinner.classList.remove('hidden');
+          try {
+            await fetch(LOGOUT_ENDPOINT, { method: 'POST', credentials: 'include' });
+          } catch (e) {
+            console.warn('Logout network note:', e);
+          } finally {
+            window.location.href = 'auth.html';
+          }
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeProfileMenu();
+            if (!prepModal.classList.contains('hidden')) {
+              closePrepPreviewModal();
+              return;
+            }
+            if (!logoutModal.classList.contains('hidden')) {
+              logoutModal.classList.add('hidden');
+              return;
+            }
+            if (state.activeDrawer) {
+              closeActiveDrawer();
+              return;
+            }
+            closeMobileSidebar();
+          }
+        });
+
+        document.querySelectorAll('[data-action="refresh-catalog"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            closeProfileMenu();
+            loadCatalog(state.hasLoadedOnce);
+          });
+        });
+
+        /* ==================== INITIALIZATION ==================== */
+        const todayMeta = getClinicTodayParts();
+        document.getElementById('topbar-date-label').textContent = todayMeta.shortArabic;
+        document.getElementById('footer-year').textContent = todayMeta.year;
+
+        // Programmatic integration controller for QA / automated checks (no fake UI buttons or mock data)
+        window.A05Controller = {
+          reload: () => loadCatalog(state.hasLoadedOnce),
+          switchTab: setActiveTab,
+          loadPayload: (rawBackendResponse) => {
+            const parsed = parseCatalogResponse(rawBackendResponse);
+            if (parsed.staff) renderStaffIdentity(parsed.staff);
+            state.services = parsed.services;
+            state.doctors = parsed.doctors;
+            state.configuredCurrency = parsed.currency;
+            state.hasLoadedOnce = true;
+            document.getElementById('catalog-error-state').classList.add('hidden');
+            setActiveTab(state.activeTab);
+            renderServicesSection();
+            renderDoctorsSection();
+          },
+          showEmpty: () => {
+            state.services = [];
+            state.doctors = [];
+            state.hasLoadedOnce = true;
+            document.getElementById('catalog-error-state').classList.add('hidden');
+            setActiveTab(state.activeTab);
+            renderServicesSection();
+            renderDoctorsSection();
+          },
+          showAccessGuard
+        };
+
+        // Initial real backend fetch
+        loadCatalog(false);
+      } catch (err) {
+        console.error('Admin Catalog A05 initialization error:', err);
+      }
+    })();
+  </script>
+</body>
+</html>

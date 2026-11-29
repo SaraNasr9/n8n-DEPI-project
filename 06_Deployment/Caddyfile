@@ -12,6 +12,11 @@
 		reverse_proxy n8n:5678
 	}
 
+	# Forward the OAuth2 callback when N8N_WEBHOOK_URL points to Caddy's public URL
+	handle /rest/oauth2-credential/callback {
+		reverse_proxy n8n:5678
+	}
+
 	handle {
 		root * /srv
 		try_files {path} {path}.html /index.html

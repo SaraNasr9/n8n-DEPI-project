@@ -55,8 +55,15 @@
     return t > nowMs && a.status !== 'cancelled' && a.status !== 'completed' && a.status !== 'no_show';
   }
 
+  function effectiveStatus(a) {
+    if (!a) return 'unknown';
+    if (['cancelled', 'completed', 'no_show'].includes(a.status)) return a.status;
+    if (a.status === 'calendar_sync_failed' && !a.patientConfirmed) return 'calendar_sync_failed';
+    return a.patientConfirmed ? 'confirmed' : 'pending_calendar_sync';
+  }
+
   function isPendingAppt(a) {
-    return a.status === 'pending_calendar_sync' || a.status === 'calendar_sync_failed' || (a.status === 'confirmed' && !a.patientConfirmed);
+    return !a.patientConfirmed && (a.status === 'pending_calendar_sync' || a.status === 'calendar_sync_failed' || a.status === 'confirmed');
   }
 
   async function loadPatientPortal() {
@@ -229,8 +236,10 @@
           </thead>
           <tbody>
             ${list.map(a => {
-              const badge = typeof statusBadge === 'function' ? statusBadge(a.status) : `<span class="badge">${esc(a.status)}</span>`;
-              const isPendingSync = a.status === 'pending_calendar_sync';
+              const displayStatus = effectiveStatus(a);
+              const badge = typeof statusBadge === 'function' ? statusBadge(displayStatus) : `<span class="badge">${esc(displayStatus)}</span>`;
+              const dateText = typeof formatClinicDateAr === 'function' ? formatClinicDateAr(a.startsAt) : apptDateKey(a);
+              const timeText = typeof formatClinicTimeOnly === 'function' ? formatClinicTimeOnly(a.startsAt, a.startsLocal) : (a.startsLocal || '');
               return `
                 <tr id="appt-row-${esc(a.id)}">
                   <td class="cell-service">
@@ -240,14 +249,19 @@
                   <td class="cell-doctor">${esc(a.doctorName)}</td>
                   <td>
                     <div class="cell-datetime">
-                      <b dir="ltr">${esc(a.startsLocal || apptDateKey(a))}</b>
+                      <b>${esc(dateText)}</b>
+                      <span class="muted" dir="ltr" style="display:block; font-size:var(--text-xs); margin-top:2px;">${esc(timeText)}</span>
                     </div>
                   </td>
                   <td>
                     <div class="cell-status">
                       ${badge}
-                      ${a.patientConfirmed ? `<span class="confirmed-tag">✓ ${tr('status.patientConfirmed') || 'تم تأكيد الحضور'}</span>` : ''}
-                      ${isPendingSync ? `<span class="sync-note-inline">جاري المزامنة مع التقويم</span>` : ''}
+                      ${a.status === 'cancelled' && a.cancelledBy === 'staff' ? `
+                        <span style="display:block; margin-top:4px; font-size:var(--text-xs); font-weight:700; color:var(--color-error);">تم إلغاء الموعد من الإدارة</span>
+                      ` : ''}
+                      ${a.status === 'cancelled' && a.cancelReason ? `
+                        <span class="muted" style="display:block; margin-top:2px; font-size:var(--text-xs);">السبب: ${esc(a.cancelReason)}</span>
+                      ` : ''}
                     </div>
                   </td>
                   <td>
@@ -266,8 +280,8 @@
     return `
       <div class="appt-cards-grid">
         ${list.map(a => {
-          const badge = typeof statusBadge === 'function' ? statusBadge(a.status) : `<span class="badge">${esc(a.status)}</span>`;
-          const isPendingSync = a.status === 'pending_calendar_sync';
+          const displayStatus = effectiveStatus(a);
+          const badge = typeof statusBadge === 'function' ? statusBadge(displayStatus) : `<span class="badge">${esc(displayStatus)}</span>`;
           const upcoming = isUpcomingAppt(a, nowMs);
           return `
             <article class="appt-card" id="appt-${esc(a.id)}">
@@ -278,14 +292,19 @@
                 </div>
                 <div style="text-align:end;">
                   ${badge}
-                  ${a.patientConfirmed ? `<div class="confirmed-tag" style="margin-block-start:4px;">✓ ${tr('status.patientConfirmed') || 'تم تأكيد الحضور'}</div>` : ''}
+                  ${a.status === 'cancelled' && a.cancelledBy === 'staff' ? `
+                    <div style="margin-top:4px; font-size:var(--text-xs); font-weight:700; color:var(--color-error);">تم إلغاء الموعد من الإدارة</div>
+                  ` : ''}
+                  ${a.status === 'cancelled' && a.cancelReason ? `
+                    <div class="muted" style="margin-top:2px; font-size:var(--text-xs);">السبب: ${esc(a.cancelReason)}</div>
+                  ` : ''}
                 </div>
               </div>
 
               <div class="appt-details-row">
                 <div class="appt-detail-item">
                   <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                  <span dir="ltr"><b>${esc(a.startsLocal)}</b></span>
+                  <span><b>${esc(typeof formatClinicDateAr === 'function' ? formatClinicDateAr(a.startsAt) : apptDateKey(a))}</b> — <b dir="ltr">${esc(typeof formatClinicTimeOnly === 'function' ? formatClinicTimeOnly(a.startsAt, a.startsLocal) : a.startsLocal)}</b></span>
                 </div>
                 ${a.preparation ? `
                   <div class="appt-detail-item">
@@ -294,12 +313,6 @@
                   </div>
                 ` : ''}
               </div>
-
-              ${isPendingSync ? `
-                <div class="state-card state-warning" style="font-size:var(--text-xs); padding:var(--space-2) var(--space-3);">
-                  ${tr('booking.pendingSyncNote') || 'الموعد قيد المزامنة التلقائية مع التقويم، سيتم تحديث حالته فوراً.'}
-                </div>
-              ` : ''}
 
               ${upcoming && a.canChange ? `
                 <div class="appt-actions-bar">
@@ -327,6 +340,52 @@
     renderAppointments();
   }
 
+  const cancelModal = $('#cancelApptModal');
+  const cancelModalInfo = $('#cancelModalInfo');
+  const cancelReasonInput = $('#cancelReasonInput');
+  const cancelModalConfirm = $('#cancelModalConfirm');
+  const cancelModalBack = $('#cancelModalBack');
+  const cancelModalClose = $('#cancelModalClose');
+  let pendingCancelAppt = null;
+  let pendingCancelBtn = null;
+
+  function closeCancelModal() {
+    if (cancelModal) cancelModal.hidden = true;
+    pendingCancelAppt = null;
+    pendingCancelBtn = null;
+  }
+
+  if (cancelModalBack) cancelModalBack.addEventListener('click', closeCancelModal);
+  if (cancelModalClose) cancelModalClose.addEventListener('click', closeCancelModal);
+  if (cancelModal) {
+    cancelModal.addEventListener('click', (e) => { if (e.target === cancelModal) closeCancelModal(); });
+  }
+  if (cancelModalConfirm) {
+    cancelModalConfirm.addEventListener('click', async () => {
+      if (!pendingCancelAppt) return;
+      const reason = (cancelReasonInput ? cancelReasonInput.value.trim() : '') || 'تم الإلغاء من قبل المريض';
+      const targetId = pendingCancelAppt.id;
+      const triggerBtn = pendingCancelBtn;
+      if (typeof setBusy === 'function') setBusy(cancelModalConfirm, true, 1);
+      if (typeof setBusy === 'function' && triggerBtn) setBusy(triggerBtn, true, 1);
+
+      const r = await Api.apptAction({
+        appointmentId: targetId,
+        action: 'cancel',
+        reason,
+      });
+
+      if (typeof setBusy === 'function') setBusy(cancelModalConfirm, false);
+      if (typeof setBusy === 'function' && triggerBtn) setBusy(triggerBtn, false);
+      closeCancelModal();
+
+      if (typeof showMsg === 'function') {
+        showMsg(msgEl, r.message, r.ok ? 'success' : 'error');
+      }
+      loadPatientPortal();
+    });
+  }
+
   async function handleAppointmentAction(action, id, btn) {
     const a = appts.find(x => x.id === id);
     if (!a) return;
@@ -337,7 +396,9 @@
       newReschedSlot = null;
 
       reschedPanel.hidden = false;
-      reschedInfo.textContent = `${a.serviceName} — ${a.doctorName} (${a.startsLocal})`;
+      const tOnly = typeof formatClinicTimeOnly === 'function' ? formatClinicTimeOnly(a.startsAt, a.startsLocal) : a.startsLocal;
+      const dOnly = typeof formatClinicDateAr === 'function' ? formatClinicDateAr(a.startsAt) : apptDateKey(a);
+      reschedInfo.textContent = `${a.serviceName} — ${a.doctorName} (${dOnly} • ${tOnly})`;
       reschedDay.min = typeof todayLocal === 'function' ? todayLocal() : new Date().toISOString().slice(0, 10);
       reschedDay.value = apptDateKey(a) || reschedDay.min;
 
@@ -347,9 +408,17 @@
     }
 
     if (action === 'cancel') {
-      const confirmPrompt = tr('patient.cancelConfirmPrompt', { name: a.serviceName, time: a.startsLocal }) ||
-        `هل أنت متأكد من رغبتك في إلغاء موعد "${a.serviceName}" بتاريخ ${a.startsLocal}؟`;
-      if (!confirm(confirmPrompt)) return;
+      if (cancelModal) {
+        pendingCancelAppt = a;
+        pendingCancelBtn = btn;
+        const tOnly = typeof formatClinicTimeOnly === 'function' ? formatClinicTimeOnly(a.startsAt, a.startsLocal) : a.startsLocal;
+        const dOnly = typeof formatClinicDateAr === 'function' ? formatClinicDateAr(a.startsAt) : apptDateKey(a);
+        if (cancelModalInfo) cancelModalInfo.textContent = `${a.serviceName} — ${a.doctorName} (${dOnly}، ${tOnly})`;
+        if (cancelReasonInput) cancelReasonInput.value = '';
+        cancelModal.hidden = false;
+        if (cancelReasonInput) cancelReasonInput.focus();
+        return;
+      }
     }
 
     if (typeof setBusy === 'function') setBusy(btn, true, 1);
@@ -357,7 +426,6 @@
     const r = await Api.apptAction({
       appointmentId: id,
       action: action,
-      reason: action === 'cancel' ? 'cancelled by patient' : undefined
     });
 
     if (typeof setBusy === 'function') setBusy(btn, false);
@@ -397,7 +465,7 @@
       <div class="slots-container">
         ${slots.map((s, i) => `
           <button type="button" class="slot-btn" data-index="${i}">
-            <span class="slot-time">${esc(s.time)}</span>
+            <span class="slot-time" dir="ltr">${esc(typeof formatClinicTimeOnly === 'function' ? formatClinicTimeOnly(s.startsAt, s.time) : s.time)}</span>
           </button>
         `).join('')}
       </div>

@@ -151,6 +151,54 @@ function statusBadge(s) {
 
 const todayLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
+function formatClinicTimeOnly(isoStr, fallbackLocal) {
+  if (isoStr) {
+    const d = new Date(isoStr);
+    if (!isNaN(d.getTime())) {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Africa/Cairo',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      }).formatToParts(d);
+      const h = (parts.find(p => p.type === 'hour') || {}).value || '00';
+      const m = (parts.find(p => p.type === 'minute') || {}).value || '00';
+      const dp = ((parts.find(p => p.type === 'dayPeriod') || {}).value || '').toUpperCase();
+      return `${h}:${m} ${dp === 'AM' ? 'ص' : 'م'}`;
+    }
+  }
+  if (fallbackLocal) {
+    const match = /(\d{1,2}):(\d{2})/.exec(String(fallbackLocal));
+    if (match) {
+      const hh = Number(match[1]);
+      const h12 = String(hh % 12 === 0 ? 12 : hh % 12).padStart(2, '0');
+      return `${h12}:${match[2]} ${hh < 12 ? 'ص' : 'م'}`;
+    }
+  }
+  return '—';
+}
+
+function formatClinicDateAr(isoStr) {
+  if (!isoStr) return '—';
+  const d = new Date(isoStr);
+  if (isNaN(d.getTime())) return String(isoStr);
+  const days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Africa/Cairo',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    weekday: 'short',
+  }).formatToParts(d);
+  const wdMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  const wd = wdMap[(parts.find(p => p.type === 'weekday') || {}).value];
+  const day = Number((parts.find(p => p.type === 'day') || {}).value);
+  const month = Number((parts.find(p => p.type === 'month') || {}).value);
+  const year = (parts.find(p => p.type === 'year') || {}).value;
+  return `${days[wd] || ''}، ${day} ${months[month - 1] || ''} ${year}`;
+}
+
 function money(p, c) {
   if (p == null || p === '' || !Number.isFinite(Number(p))) return '-';
   const code = c || 'EGP';
@@ -173,6 +221,6 @@ const Session = {
 if (typeof window !== 'undefined') {
   Object.assign(window, {
     API_BASE, apiCall, newKey, Api, esc, $, showMsg, setBusy,
-    STATUS_LABEL, statusBadge, todayLocal, money, Session,
+    STATUS_LABEL, statusBadge, todayLocal, formatClinicTimeOnly, formatClinicDateAr, money, Session,
   });
 }

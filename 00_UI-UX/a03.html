@@ -1,0 +1,2095 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>مهام الموظفين — عيادة الرعاية المتكاملة</title>
+
+  <!-- Google Fonts: Mandatory Cairo & Material Symbols -->
+  <link href="https://fonts.googleapis.com" rel="preconnect" />
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#0F766E",
+            "primary-hover": "#0B5E58",
+            "secondary": "#0D9488",
+            "medical-blue": "#1E40AF",
+            "soft-blue": "#DBEAFE",
+            "soft-mint": "#F0FDFA",
+            "main-bg": "#F8FAFC",
+            "surface": "#FFFFFF",
+            "rail-bg": "#F1F5F9",
+            "main-text": "#102A43",
+            "secondary-text": "#64748B",
+            "border-subtle": "#E2E8F0",
+            "success": "#15803D",
+            "success-soft": "#DCFCE7",
+            "warning": "#B45309",
+            "warning-soft": "#FEF3C7",
+            "error": "#B91C1C",
+            "error-soft": "#FEE2E2",
+            "slate-teal": "#133238",
+            "slate-teal-mid": "#184047",
+            "slate-teal-deep": "#0F292E",
+            "sidebar-accent": "#A8E1D9",
+            "sidebar-muted": "#B8D0D1"
+          },
+          fontFamily: {
+            "sans": ["Cairo", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    @layer base {
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: 'Cairo', sans-serif;
+        background-color: #F8FAFC;
+        color: #102A43;
+        overscroll-behavior: none;
+      }
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Desktop Sidebar Collapsible Transitions (Reused from A01 & A02) */
+    .admin-sidebar {
+      width: 260px;
+      transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .admin-main-shell {
+      transition: padding-right 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (min-width: 1024px) {
+      .admin-main-shell {
+        padding-right: 260px;
+      }
+      body.sidebar-collapsed .admin-sidebar {
+        width: 78px;
+      }
+      body.sidebar-collapsed .admin-main-shell {
+        padding-right: 78px;
+      }
+      body.sidebar-collapsed .sidebar-label,
+      body.sidebar-collapsed .sidebar-brand-text,
+      body.sidebar-collapsed .sidebar-badge,
+      body.sidebar-collapsed .sidebar-footer-meta {
+        display: none;
+      }
+      body.sidebar-collapsed .sidebar-nav-link,
+      body.sidebar-collapsed .sidebar-brand-row,
+      body.sidebar-collapsed .sidebar-footer-card {
+        justify-content: center;
+        padding-right: 0;
+        padding-left: 0;
+      }
+    }
+
+    /* Right-side RTL Task Details Drawer Transition */
+    .details-drawer {
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Subtle reveal animation */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 200ms ease-out;
+    }
+
+    /* Accessible Focus Ring */
+    :focus-visible {
+      outline: 2px solid #0F766E;
+      outline-offset: 2px;
+    }
+
+    /* Clean thin scrollbar inside sidebar & drawer */
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.25);
+      border-radius: 9999px;
+    }
+
+    /* Hide scrollbar cleanly for quick category chips strip on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+
+<body class="bg-main-bg text-main-text antialiased min-h-screen overflow-x-hidden">
+
+  <!-- ==================== UNAUTHORIZED / SESSION EXPIRED ACCESS GUARD (HTTP 401 / 403) ==================== -->
+  <div id="access-guard-screen" class="hidden fixed inset-0 z-[120] bg-main-bg flex items-center justify-center p-5" role="alertdialog" aria-modal="true" aria-labelledby="guard-title">
+    <div class="w-full max-w-md rounded-2xl bg-surface border border-border-subtle shadow-lg p-7 sm:p-8 text-center flex flex-col items-center gap-4 animate-fade-up">
+      <div id="guard-icon-wrap" class="w-14 h-14 rounded-2xl bg-error-soft text-error flex items-center justify-center">
+        <span id="guard-icon" class="material-symbols-outlined text-3xl">gpp_bad</span>
+      </div>
+      <h1 id="guard-title" class="text-xl font-extrabold text-main-text">غير مصرح بالوصول إلى مهام الموظفين</h1>
+      <p id="guard-desc" class="text-sm text-secondary-text leading-relaxed">
+        هذه الواجهة مخصصة لموظفي العيادة المصرح لهم فقط. يرجى تسجيل الدخول بحساب موظف معتمد للمتابعة.
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2 w-full">
+        <a href="auth.html" class="flex-1 min-w-[150px] min-h-[44px] px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors">
+          <span class="material-symbols-outlined text-lg">login</span>
+          <span>تسجيل الدخول</span>
+        </a>
+        <a href="index.html" class="min-h-[44px] px-4 py-2.5 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text text-sm font-bold flex items-center justify-center transition-colors">
+          الموقع الرئيسي
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GLOBAL ACCESSIBLE TOAST & STATUS LIVE REGION ==================== -->
+  <div id="toast-container" aria-live="polite" aria-atomic="true" class="fixed bottom-5 left-5 z-[110] flex flex-col gap-2.5 w-[360px] max-w-[calc(100vw-2.5rem)] pointer-events-none"></div>
+
+  <!-- ==================== MOBILE / TABLET SIDEBAR BACKDROP ==================== -->
+  <div id="sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-main-text/45 backdrop-blur-[2px] lg:hidden transition-opacity" aria-hidden="true"></div>
+
+  <!-- ==================== APPLICATION SHELL (REUSED FROM A01 & A02) ==================== -->
+  <div id="admin-app-shell" class="min-h-screen flex flex-col">
+
+    <!-- ==================== RIGHT-SIDE PERSISTENT CALM SLATE-TEAL SIDEBAR (RTL) ==================== -->
+    <aside
+      id="admin-sidebar"
+      aria-label="القائمة الإدارية الرئيسية"
+      class="admin-sidebar fixed top-0 bottom-0 right-0 z-50 bg-gradient-to-b from-slate-teal via-slate-teal-mid to-slate-teal-deep text-slate-50 border-l border-white/10 shadow-[0_0_40px_rgba(15,41,46,0.22)] flex flex-col justify-between translate-x-full lg:translate-x-0"
+    >
+      <!-- Sidebar Top -->
+      <div class="flex flex-col flex-1 min-h-0">
+        <div class="sidebar-brand-row h-16 px-4 border-b border-white/10 flex items-center justify-between gap-2.5 shrink-0">
+          <a href="a01_dashboard.html" class="flex items-center gap-3 min-w-0 rounded-xl focus-visible:outline-sidebar-accent">
+            <div class="w-10 h-10 rounded-xl bg-sidebar-accent/15 border border-sidebar-accent/30 text-sidebar-accent flex items-center justify-center overflow-hidden shrink-0">
+              <img
+                src="https://lh3.googleusercontent.com/aida/ALJJyrBxCd8cQwvJwjJYTiyWlQdFjmaexbULbQjwB8pPluVhUXETxf2BPsma2dpphKEFx4SEgBRpr-0KgJPv2EJdlb_GGx4hBaaglvQhpTgcxWJob_qUUJcCawrxmMMFKd_Im3zRaZ6pOTfzKme2nfKyIVM-yp8IvTZ-0UUE4xqYhX531FaVFThznEo7a59GdAFQNa3H3NOhCaKTe1DTSbX5qrRjoVGTh58OJ5j3RND3fu4"
+                alt="شعار عيادة الرعاية المتكاملة"
+                class="w-full h-full object-cover"
+                onerror="handleLogoError(this)"
+              />
+            </div>
+            <div class="sidebar-brand-text flex flex-col min-w-0">
+              <span class="text-sm font-extrabold text-white leading-tight truncate">عيادة الرعاية المتكاملة</span>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sidebar-accent mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-sidebar-accent"></span>
+                لوحة الإدارة
+              </span>
+            </div>
+          </a>
+
+          <button id="close-mobile-sidebar" type="button" aria-label="إغلاق القائمة" class="lg:hidden w-9 h-9 rounded-xl hover:bg-white/10 text-sidebar-muted hover:text-white flex items-center justify-center transition-colors shrink-0">
+            <span class="material-symbols-outlined text-xl">close</span>
+          </button>
+        </div>
+
+        <!-- Main Navigation (Exact 5 items — A03 Active) -->
+        <nav aria-label="أقسام الإدارة" class="thin-scroll flex-1 overflow-y-auto px-3 py-5 flex flex-col gap-1.5">
+          <!-- 01 — لوحة التحكم -->
+          <a
+            href="a01_dashboard.html"
+            title="لوحة التحكم"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">dashboard</span>
+            <span class="sidebar-label text-sm truncate">لوحة التحكم</span>
+          </a>
+
+          <!-- 02 — المواعيد -->
+          <a
+            href="a02_appointments.html"
+            title="المواعيد"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">calendar_month</span>
+            <span class="sidebar-label text-sm truncate">المواعيد</span>
+          </a>
+
+          <!-- 03 — مهام الموظفين (Active) -->
+          <a
+            href="a03_tasks.html"
+            aria-current="page"
+            title="مهام الموظفين"
+            class="sidebar-nav-link relative flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl bg-white/[0.11] text-white font-bold shadow-xs transition-all"
+          >
+            <span aria-hidden="true" class="absolute right-0 top-2.5 bottom-2.5 w-1 rounded-l-full bg-sidebar-accent"></span>
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[22px] text-sidebar-accent shrink-0" style="font-variation-settings: 'FILL' 1;">assignment</span>
+              <span class="sidebar-label text-sm truncate">مهام الموظفين</span>
+            </div>
+            <!-- Shown only when real unresolved count > 0 -->
+            <span id="sidebar-unresolved-badge" class="sidebar-badge hidden px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/35 text-amber-200 text-[11px] font-extrabold tabular-nums">0</span>
+          </a>
+
+          <!-- 04 — تقييمات المرضى -->
+          <a
+            href="a04-feedback.html"
+            title="تقييمات المرضى"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">reviews</span>
+            <span class="sidebar-label text-sm truncate">تقييمات المرضى</span>
+          </a>
+
+          <!-- 05 — إدارة العيادة -->
+          <a
+            href="a05-catalog.html"
+            title="إدارة العيادة"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">stethoscope</span>
+            <span class="sidebar-label text-sm truncate">إدارة العيادة</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="p-3 border-t border-white/10 bg-slate-teal-deep/60 flex flex-col gap-2 shrink-0">
+        <div class="sidebar-footer-card flex items-center gap-3 px-2.5 py-2 rounded-xl bg-white/[0.05] border border-white/8">
+          <div id="sidebar-staff-avatar" class="w-9 h-9 rounded-full bg-sidebar-accent/20 border border-sidebar-accent/35 text-sidebar-accent text-xs font-extrabold flex items-center justify-center shrink-0">
+            م إ
+          </div>
+          <div class="sidebar-footer-meta flex flex-col min-w-0">
+            <span id="sidebar-staff-name" class="text-xs font-bold text-white truncate">موظف الإدارة</span>
+            <span id="sidebar-staff-role" class="text-[11px] text-sidebar-muted truncate">فريق إدارة العيادة</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          data-action="logout"
+          title="تسجيل الخروج"
+          class="sidebar-nav-link w-full min-h-[42px] flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-rose-200 hover:text-white hover:bg-rose-500/20 transition-colors cursor-pointer"
+        >
+          <span class="material-symbols-outlined text-lg shrink-0">logout</span>
+          <span class="sidebar-label truncate">تسجيل الخروج</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN WORKSPACE SHELL ==================== -->
+    <div class="admin-main-shell flex-1 flex flex-col min-w-0">
+
+      <!-- ==================== COMPACT ADMINISTRATIVE TOPBAR ==================== -->
+      <header class="sticky top-0 z-30 h-16 bg-surface/92 backdrop-blur-md border-b border-border-subtle">
+        <div class="h-full max-w-[1450px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+
+          <!-- Right: Sidebar Controls + Breadcrumb -->
+          <div class="flex items-center gap-3 min-w-0">
+            <button
+              id="open-mobile-sidebar"
+              type="button"
+              aria-label="فتح القائمة الجانبية"
+              class="lg:hidden w-10 h-10 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              <span class="material-symbols-outlined text-xl">menu</span>
+            </button>
+
+            <button
+              id="toggle-desktop-sidebar"
+              type="button"
+              aria-label="طي أو توسيع القائمة الجانبية"
+              aria-expanded="true"
+              class="hidden lg:flex w-9 h-9 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-secondary-text hover:text-main-text items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              <span id="collapse-icon" class="material-symbols-outlined text-xl">dock_to_left</span>
+            </button>
+
+            <nav aria-label="مسار الصفحة" class="flex items-center gap-1.5 text-xs sm:text-sm min-w-0">
+              <a href="a01_dashboard.html" class="font-semibold text-secondary-text hover:text-primary transition-colors truncate">لوحة التحكم</a>
+              <span class="text-border-subtle font-bold">/</span>
+              <span class="font-bold text-primary truncate">مهام الموظفين</span>
+            </nav>
+          </div>
+
+          <!-- Left: Dynamic Clinic Date + Staff Profile Dropdown -->
+          <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-main-bg border border-border-subtle text-xs font-semibold text-secondary-text tabular-nums">
+              <span class="material-symbols-outlined text-base text-primary">today</span>
+              <span id="topbar-date-label">—</span>
+            </div>
+
+            <div class="relative" id="topbar-profile-wrap">
+              <button
+                id="topbar-profile-btn"
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded="false"
+                class="inline-flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-full border border-border-subtle bg-surface hover:bg-main-bg transition-colors cursor-pointer"
+              >
+                <span id="topbar-staff-avatar" class="w-8 h-8 rounded-full bg-slate-teal text-sidebar-accent text-xs font-extrabold flex items-center justify-center shrink-0">
+                  م إ
+                </span>
+                <div class="hidden sm:flex flex-col text-right leading-tight max-w-[130px]">
+                  <span id="topbar-staff-name" class="text-xs font-bold text-main-text truncate">موظف الإدارة</span>
+                  <span id="topbar-staff-role" class="text-[10px] font-medium text-secondary-text truncate">فريق إدارة العيادة</span>
+                </div>
+                <span id="topbar-profile-chevron" class="material-symbols-outlined text-lg text-secondary-text transition-transform">expand_more</span>
+              </button>
+
+              <div
+                id="topbar-profile-menu"
+                role="menu"
+                class="hidden absolute left-0 top-[calc(100%+8px)] w-56 rounded-2xl bg-surface border border-border-subtle shadow-[0_18px_38px_-14px_rgba(16,42,67,0.18)] p-2 z-50 animate-fade-up"
+              >
+                <div class="px-3 py-2 border-b border-border-subtle mb-1">
+                  <span id="menu-staff-name" class="block text-xs font-extrabold text-main-text truncate">موظف الإدارة</span>
+                  <span id="menu-staff-role" class="block text-[11px] text-secondary-text truncate mt-0.5">فريق إدارة العيادة</span>
+                </div>
+                <button
+                  type="button"
+                  data-action="refresh-tasks"
+                  role="menuitem"
+                  class="w-full text-right flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-main-text hover:bg-rail-bg transition-colors cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-lg text-primary">refresh</span>
+                  <span>تحديث قائمة المهام</span>
+                </button>
+                <div class="my-1 border-t border-border-subtle"></div>
+                <button
+                  type="button"
+                  data-action="logout"
+                  role="menuitem"
+                  class="w-full text-right flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-error hover:bg-error-soft/70 transition-colors cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-lg">logout</span>
+                  <span>تسجيل الخروج</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </header>
+
+      <!-- ==================== MAIN CONTENT AREA ==================== -->
+      <main class="flex-1 w-full max-w-[1450px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 flex flex-col gap-6 lg:gap-7">
+
+        <!-- ==================== SECTION 01: PAGE HEADER (Canvas-First — No Card) ==================== -->
+        <section aria-labelledby="page-heading" class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div class="flex flex-col gap-1.5">
+            <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-primary">
+              <span class="w-2 h-2 rounded-full bg-primary"></span>
+              <span>إدارة ومتابعة المهام</span>
+              <span class="text-border-subtle">•</span>
+              <span id="header-clinic-date" class="text-secondary-text font-semibold tabular-nums">اليوم: —</span>
+            </div>
+            <h1 id="page-heading" class="text-2xl sm:text-[2rem] font-extrabold text-main-text leading-tight">
+              مهام الموظفين
+            </h1>
+            <p class="text-sm sm:text-[0.95rem] text-secondary-text leading-relaxed max-w-2xl">
+              تابع المهام التشغيلية والطلبات التي تحتاج إلى مراجعة أو تدخل من فريق العيادة.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <a
+              href="a01_dashboard.html"
+              class="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text text-xs sm:text-sm font-bold transition-colors"
+            >
+              <span class="material-symbols-outlined text-lg text-primary">arrow_forward</span>
+              <span>العودة للوحة التحكم</span>
+            </a>
+            <button
+              id="refresh-list-btn"
+              type="button"
+              data-action="refresh-tasks"
+              class="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer"
+            >
+              <span id="refresh-icon" class="material-symbols-outlined text-lg">refresh</span>
+              <span>تحديث</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 02: TASK OVERVIEW STRIP (Unified Telemetry Strip) ==================== -->
+        <section aria-labelledby="sec-overview-title" class="flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="sec-overview-title" class="text-xs sm:text-sm font-bold text-secondary-text flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-base text-primary">analytics</span>
+              <span>نظرة عامة على المهام</span>
+            </h2>
+            <span id="summary-scope-badge" class="text-[11px] font-semibold text-secondary-text tabular-nums"></span>
+          </div>
+
+          <!-- Telemetry Loading Skeleton -->
+          <div id="kpi-skeleton" class="rounded-2xl bg-surface border border-border-subtle grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-border-subtle overflow-hidden">
+            <div class="p-4 sm:p-5 animate-pulse flex flex-col gap-2.5">
+              <div class="w-24 h-3 rounded bg-rail-bg"></div>
+              <div class="w-12 h-7 rounded bg-rail-bg"></div>
+            </div>
+            <div class="p-4 sm:p-5 animate-pulse flex flex-col gap-2.5">
+              <div class="w-28 h-3 rounded bg-rail-bg"></div>
+              <div class="w-12 h-7 rounded bg-rail-bg"></div>
+            </div>
+            <div class="p-4 sm:p-5 animate-pulse flex flex-col gap-2.5">
+              <div class="w-20 h-3 rounded bg-rail-bg"></div>
+              <div class="w-12 h-7 rounded bg-rail-bg"></div>
+            </div>
+            <div class="p-4 sm:p-5 animate-pulse flex flex-col gap-2.5">
+              <div class="w-28 h-3 rounded bg-rail-bg"></div>
+              <div class="w-12 h-7 rounded bg-rail-bg"></div>
+            </div>
+          </div>
+
+          <!-- Populated Unified Telemetry Strip (Derived strictly from returned task records) -->
+          <div id="kpi-strip" class="hidden rounded-2xl bg-surface border border-border-subtle shadow-[0_2px_10px_rgba(16,42,67,0.03)] overflow-hidden">
+            <div id="kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-border-subtle">
+              <!-- Populated dynamically ONLY for calculable metrics -->
+            </div>
+            <!-- 4px Proportional Balance Bar (Unresolved vs Resolved) -->
+            <div id="kpi-ratio-bar" class="hidden h-1 w-full bg-rail-bg flex overflow-hidden" aria-hidden="true">
+              <div id="ratio-unresolved" class="h-full bg-warning transition-all duration-300" style="width: 0%;"></div>
+              <div id="ratio-resolved" class="h-full bg-success transition-all duration-300" style="width: 0%;"></div>
+              <div id="ratio-other" class="h-full bg-border-subtle transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SECTIONS 03 & 04: SOFT-TINTED COMMAND BAR + UNIFIED TRIAGE STREAM ==================== -->
+        <section aria-labelledby="sec-tasks-filter-title" class="rounded-2xl bg-surface border border-border-subtle shadow-[0_4px_18px_-8px_rgba(16,42,67,0.07)] overflow-hidden flex flex-col">
+
+          <!-- ========== SECTION 03: TASK FILTER TOOLBAR (Connected Soft-Mint Command Bar) ========== -->
+          <div class="bg-soft-mint/65 border-b border-primary/15 px-4 py-4 sm:px-6 sm:py-5 flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 id="sec-tasks-filter-title" class="text-base sm:text-lg font-extrabold text-main-text leading-snug">
+                  قائمة المهام
+                </h2>
+                <p class="text-xs text-secondary-text mt-0.5">
+                  قم بتصفية المهام حسب الحالة أو ابحث ضمن السجلات المحمّلة.
+                </p>
+              </div>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary bg-surface/85 border border-primary/15 px-3 py-1 rounded-full">
+                <span class="material-symbols-outlined text-[15px]">visibility</span>
+                <span>لضمان الدقة، يُنفّذ حل المهمة من داخل درج التفاصيل</span>
+              </span>
+            </div>
+
+            <!-- Primary Filter Form (Server Status Filter + Client Search + Apply/Reset) -->
+            <form id="task-filter-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end" novalidate>
+              <!-- Filter 01: Task Status (Backend-supported status filter) -->
+              <div class="lg:col-span-4 flex flex-col gap-1.5">
+                <label for="filter-status" class="text-xs font-bold text-main-text">حالة المهمة</label>
+                <div class="relative">
+                  <select
+                    id="filter-status"
+                    class="w-full h-11 pr-3.5 pl-9 rounded-xl bg-surface border border-border-subtle text-xs sm:text-sm text-main-text appearance-none focus:border-primary focus:outline-none transition-colors cursor-pointer"
+                  >
+                    <option value="">كل المهام</option>
+                    <option value="open">غير محلولة</option>
+                    <option value="resolved">تم حلها</option>
+                  </select>
+                  <span class="material-symbols-outlined text-lg text-secondary-text absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+                </div>
+              </div>
+
+              <!-- Optional Client-Side Search (Frontend-only over loaded records) -->
+              <div class="lg:col-span-5 flex flex-col gap-1.5">
+                <label for="local-search-input" class="text-xs font-bold text-main-text flex items-center justify-between gap-1">
+                  <span>بحث فوري</span>
+                  <span class="text-[10px] font-medium text-secondary-text">ضمن المهام المحمّلة</span>
+                </label>
+                <div class="relative">
+                  <input
+                    id="local-search-input"
+                    type="search"
+                    placeholder="ابحث في المهام..."
+                    class="w-full h-11 pr-9 pl-3 rounded-xl bg-surface border border-border-subtle text-xs sm:text-sm text-main-text placeholder:text-secondary-text focus:border-primary focus:outline-none transition-colors"
+                  />
+                  <span class="material-symbols-outlined text-lg text-secondary-text absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                </div>
+              </div>
+
+              <!-- Filter Action Buttons -->
+              <div class="sm:col-span-2 lg:col-span-3 flex items-center gap-2">
+                <button
+                  id="apply-filters-btn"
+                  type="submit"
+                  class="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-base">filter_alt</span>
+                  <span>تطبيق الفلاتر</span>
+                </button>
+                <button
+                  id="reset-filters-btn"
+                  type="button"
+                  class="min-h-[44px] px-3.5 py-2 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-secondary-text hover:text-main-text text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer shrink-0"
+                >
+                  <span class="material-symbols-outlined text-base">restart_alt</span>
+                  <span>إعادة تعيين</span>
+                </button>
+              </div>
+            </form>
+
+            <!-- Quick Local Category Filter Chips (Selected Option 3-أ: Client-side triage over loaded tasks) -->
+            <div class="pt-2 border-t border-primary/10 flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <span class="text-[11px] font-bold text-secondary-text shrink-0 flex items-center gap-1">
+                <span class="material-symbols-outlined text-sm text-primary">category</span>
+                <span>فرز سريع حسب النوع:</span>
+              </span>
+              <div id="category-chips-bar" role="group" aria-label="فرز سريع للمهام المحمّلة حسب النوع" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                <!-- Populated & updated dynamically with counts of loaded records -->
+              </div>
+            </div>
+          </div>
+
+          <!-- ========== SECTION 04: ALL TASKS TRIAGE STREAM HEADER ========== -->
+          <div class="px-4 py-3.5 sm:px-6 border-b border-border-subtle flex flex-wrap items-center justify-between gap-2 bg-surface">
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-main-text">جميع المهام</h3>
+              <p class="text-xs text-secondary-text">استعرض المهام المتاحة وتفاصيل كل مهمة.</p>
+            </div>
+            <span id="tasks-count-label" class="text-xs font-bold text-secondary-text tabular-nums"></span>
+          </div>
+
+          <!-- ========== STATE 1: TASK LIST LOADING SKELETON ========== -->
+          <div id="tasks-skeleton" class="p-4 sm:p-6 flex flex-col gap-3">
+            <div class="rounded-xl border border-border-subtle p-4 animate-pulse flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <div class="w-36 h-5 rounded-full bg-rail-bg"></div>
+                <div class="w-20 h-4 rounded bg-rail-bg"></div>
+              </div>
+              <div class="w-4/5 h-4 rounded bg-rail-bg"></div>
+              <div class="w-2/5 h-3.5 rounded bg-rail-bg"></div>
+            </div>
+            <div class="rounded-xl border border-border-subtle p-4 animate-pulse flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <div class="w-40 h-5 rounded-full bg-rail-bg"></div>
+                <div class="w-20 h-4 rounded bg-rail-bg"></div>
+              </div>
+              <div class="w-3/4 h-4 rounded bg-rail-bg"></div>
+              <div class="w-1/3 h-3.5 rounded bg-rail-bg"></div>
+            </div>
+            <div class="rounded-xl border border-border-subtle p-4 animate-pulse flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <div class="w-32 h-5 rounded-full bg-rail-bg"></div>
+                <div class="w-20 h-4 rounded bg-rail-bg"></div>
+              </div>
+              <div class="w-5/6 h-4 rounded bg-rail-bg"></div>
+              <div class="w-1/2 h-3.5 rounded bg-rail-bg"></div>
+            </div>
+          </div>
+
+          <!-- ========== STATE 2: POPULATED UNIFIED OPERATIONAL TRIAGE STREAM ========== -->
+          <!-- Desktop: unified surface with crisp hairline dividers & 4px semantic right-edge accents.
+               Mobile/Tablet: adapts cleanly into stacked task cards with full-width action buttons. -->
+          <div id="tasks-stream-wrap" class="hidden flex-col bg-main-bg/45 lg:bg-surface p-4 sm:p-5 lg:p-0 gap-3.5 lg:gap-0 lg:divide-y lg:divide-border-subtle/85">
+            <!-- Populated dynamically from backend response -->
+          </div>
+
+          <!-- ========== STATE 3A: EMPTY STATE — NO TASKS AT ALL ========== -->
+          <div id="tasks-empty-all" class="hidden py-14 px-6 text-center flex-col items-center gap-3">
+            <span class="w-14 h-14 rounded-2xl bg-soft-mint border border-primary/15 text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-3xl">task_alt</span>
+            </span>
+            <h3 class="text-base sm:text-lg font-extrabold text-main-text">لا توجد مهام حالياً</h3>
+            <p class="text-xs sm:text-sm text-secondary-text max-w-sm leading-relaxed">
+              لا توجد مهام تحتاج إلى متابعة في الوقت الحالي.
+            </p>
+          </div>
+
+          <!-- ========== STATE 3B: EMPTY STATE — NO FILTER RESULTS ========== -->
+          <div id="tasks-empty-filtered" class="hidden py-14 px-6 text-center flex-col items-center gap-3">
+            <span class="w-14 h-14 rounded-2xl bg-rail-bg border border-border-subtle text-secondary-text flex items-center justify-center">
+              <span class="material-symbols-outlined text-3xl">filter_list_off</span>
+            </span>
+            <h3 class="text-base sm:text-lg font-extrabold text-main-text">لم يتم العثور على مهام</h3>
+            <p class="text-xs sm:text-sm text-secondary-text max-w-sm leading-relaxed">
+              لا توجد مهام تطابق الفلاتر المحددة.
+            </p>
+            <button
+              id="empty-reset-btn"
+              type="button"
+              class="mt-1 min-h-[42px] px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <span class="material-symbols-outlined text-base">restart_alt</span>
+              <span>إعادة تعيين الفلاتر</span>
+            </button>
+          </div>
+
+          <!-- ========== STATE 4: API ERROR STATE ========== -->
+          <div id="tasks-error-state" class="hidden py-14 px-6 text-center flex-col items-center gap-3" role="alert">
+            <span class="w-14 h-14 rounded-2xl bg-error-soft text-error flex items-center justify-center">
+              <span class="material-symbols-outlined text-3xl">cloud_off</span>
+            </span>
+            <h3 class="text-base sm:text-lg font-extrabold text-error">تعذر تحميل المهام حالياً.</h3>
+            <p id="tasks-error-desc" class="text-xs sm:text-sm text-secondary-text max-w-md leading-relaxed">
+              حدث خطأ أثناء الاتصال بالخادم لجلب المهام. يرجى المحاولة مرة أخرى.
+            </p>
+            <button
+              id="error-retry-btn"
+              type="button"
+              data-action="refresh-tasks"
+              class="mt-1 min-h-[42px] px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <span class="material-symbols-outlined text-base">refresh</span>
+              <span>إعادة المحاولة</span>
+            </button>
+          </div>
+
+        </section>
+
+      </main>
+
+      <!-- ==================== COMPACT ADMINISTRATIVE FOOTER ==================== -->
+      <footer class="w-full border-t border-border-subtle bg-surface/75 mt-auto">
+        <div class="max-w-[1450px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-secondary-text">
+          <div class="flex items-center gap-2 font-semibold text-main-text/80">
+            <span class="material-symbols-outlined text-primary text-base">local_hospital</span>
+            <span>عيادة الرعاية المتكاملة — لوحة الإدارة</span>
+          </div>
+          <p class="text-center sm:text-left">جميع الحقوق محفوظة © <span id="footer-year" class="tabular-nums">2026</span> عيادة الرعاية المتكاملة.</p>
+        </div>
+      </footer>
+
+    </div>
+  </div>
+
+  <!-- ==================== SECTION 05: RIGHT-SIDE TASK DETAILS DRAWER (RTL) ==================== -->
+  <div id="details-drawer-backdrop" class="hidden fixed inset-0 z-[80] bg-main-text/45 backdrop-blur-[2px] transition-opacity" aria-hidden="true"></div>
+  <aside
+    id="details-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawer-title"
+    class="details-drawer fixed top-0 bottom-0 right-0 z-[85] w-full sm:max-w-[460px] bg-surface shadow-2xl border-l border-border-subtle flex flex-col translate-x-full"
+  >
+    <!-- Calm Slate-Teal Drawer Header -->
+    <div class="bg-gradient-to-l from-slate-teal via-slate-teal-mid to-slate-teal-deep text-white px-5 py-5 flex flex-col gap-4 shrink-0">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span id="drawer-header-icon" class="material-symbols-outlined text-sidebar-accent">assignment</span>
+          <h2 id="drawer-title" class="text-base sm:text-lg font-extrabold text-white">تفاصيل المهمة</h2>
+        </div>
+        <button
+          id="close-drawer-btn"
+          type="button"
+          aria-label="إغلاق تفاصيل المهمة"
+          class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+        >
+          <span class="material-symbols-outlined text-xl">close</span>
+        </button>
+      </div>
+
+      <!-- Task Identity Highlight inside Header -->
+      <div id="drawer-identity-card" class="rounded-xl bg-white/[0.08] border border-white/12 p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="drawer-cat-icon-wrap" class="w-9 h-9 rounded-lg bg-white/15 text-sidebar-accent flex items-center justify-center shrink-0">
+            <span id="drawer-cat-icon" class="material-symbols-outlined text-xl">assignment</span>
+          </span>
+          <div class="flex flex-col min-w-0">
+            <span id="drawer-cat-label" class="text-sm font-extrabold text-white truncate">—</span>
+            <span id="drawer-created-label" class="text-[11px] text-sidebar-muted tabular-nums truncate">—</span>
+          </div>
+        </div>
+        <div id="drawer-status-wrap">
+          <!-- Status badge injected dynamically -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Drawer Loading Skeleton (Used if async detail fetch/refresh occurs) -->
+    <div id="drawer-skeleton" class="hidden flex-1 p-5 flex-col gap-5 animate-pulse">
+      <div class="h-24 rounded-xl bg-rail-bg"></div>
+      <div class="h-10 rounded-lg bg-rail-bg"></div>
+      <div class="h-10 rounded-lg bg-rail-bg"></div>
+      <div class="h-10 rounded-lg bg-rail-bg"></div>
+    </div>
+
+    <!-- Drawer Unavailable State -->
+    <div id="drawer-error-state" class="hidden flex-1 p-6 text-center flex-col items-center justify-center gap-3">
+      <span class="w-12 h-12 rounded-2xl bg-error-soft text-error flex items-center justify-center">
+        <span class="material-symbols-outlined text-2xl">error_outline</span>
+      </span>
+      <h3 class="text-base font-extrabold text-main-text">تعذر تحميل تفاصيل المهمة</h3>
+      <p class="text-xs sm:text-sm text-secondary-text">يرجى المحاولة مرة أخرى.</p>
+      <button id="drawer-retry-btn" type="button" class="mt-1 min-h-[40px] px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer">
+        إعادة المحاولة
+      </button>
+    </div>
+
+    <!-- Drawer Editorial Body (Open Sections — Readable Wrapped Text, No Nested Cards) -->
+    <div id="drawer-body" class="thin-scroll flex-1 overflow-y-auto px-5 py-5 flex flex-col gap-6">
+      <!-- Populated dynamically with ONLY actual backend fields -->
+    </div>
+
+    <!-- Sticky Drawer Footer: Resolve Action ONLY here (Never auto-resolves on open) -->
+    <div id="drawer-footer" class="px-5 py-4 border-t border-border-subtle bg-main-bg/85 flex flex-col gap-2 shrink-0">
+      <!-- Populated dynamically: Active "حل المهمة" button for unresolved tasks, or clear resolved badge -->
+    </div>
+  </aside>
+
+  <!-- ==================== SECTION 06: RESOLVE TASK CONFIRMATION DIALOG ==================== -->
+  <div id="modal-resolve" class="hidden fixed inset-0 z-[95] bg-main-text/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="modal-resolve-title">
+    <div class="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-surface border border-border-subtle shadow-2xl p-6 flex flex-col gap-4 animate-fade-up">
+      <div class="flex items-start gap-3">
+        <span class="w-11 h-11 rounded-xl bg-soft-mint border border-primary/20 text-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-2xl">task_alt</span>
+        </span>
+        <div>
+          <h3 id="modal-resolve-title" class="text-lg font-extrabold text-main-text">هل تريد حل هذه المهمة؟</h3>
+          <p class="text-xs sm:text-sm text-secondary-text mt-0.5 leading-relaxed">
+            تأكد من مراجعة تفاصيل المهمة قبل تغيير حالتها إلى تم الحل.
+          </p>
+        </div>
+      </div>
+
+      <!-- Task Review Summary inside Dialog -->
+      <div id="resolve-summary" class="rounded-xl bg-main-bg border border-border-subtle p-4 flex flex-col gap-2.5 text-xs sm:text-sm">
+        <!-- Populated dynamically: Category, Description, Current Status -->
+      </div>
+
+      <!-- Resolve Error Banner -->
+      <div id="resolve-api-error" class="hidden rounded-xl bg-error-soft border border-error/25 p-3 text-xs font-bold text-error flex items-center gap-2" role="alert">
+        <span class="material-symbols-outlined text-base shrink-0">error</span>
+        <span id="resolve-api-error-msg"></span>
+      </div>
+
+      <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-1">
+        <button id="cancel-resolve-btn" type="button" class="min-h-[44px] px-4 py-2 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-sm font-bold text-main-text transition-colors cursor-pointer">
+          العودة
+        </button>
+        <button id="confirm-resolve-btn" type="button" class="min-h-[44px] px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer">
+          <span id="resolve-spinner" class="hidden animate-spin material-symbols-outlined text-lg">progress_activity</span>
+          <span id="resolve-btn-text">تأكيد حل المهمة</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== INLINE LOGOUT CONFIRMATION DIALOG (No window.confirm) ==================== -->
+  <div id="logout-modal" class="hidden fixed inset-0 z-[100] bg-main-text/45 backdrop-blur-[2px] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="logout-modal-title">
+    <div class="w-full max-w-sm rounded-2xl bg-surface border border-border-subtle shadow-2xl p-6 flex flex-col gap-4 animate-fade-up">
+      <div class="flex items-center gap-3">
+        <span class="w-10 h-10 rounded-xl bg-error-soft text-error flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined">logout</span>
+        </span>
+        <h3 id="logout-modal-title" class="text-base font-extrabold text-main-text">تسجيل الخروج من لوحة الإدارة</h3>
+      </div>
+      <p class="text-sm text-secondary-text leading-relaxed">
+        هل ترغب بإنهاء جلسة العمل الحالية وتسجيل الخروج؟
+      </p>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button id="cancel-logout-btn" type="button" class="px-4 py-2 rounded-xl border border-border-subtle text-sm font-bold text-main-text hover:bg-rail-bg transition-colors cursor-pointer">
+          إلغاء
+        </button>
+        <button id="confirm-logout-btn" type="button" class="px-4 py-2 rounded-xl bg-error hover:bg-red-800 text-white text-sm font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
+          <span id="logout-spinner" class="hidden animate-spin material-symbols-outlined text-base">progress_activity</span>
+          <span>تأكيد الخروج</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PRODUCTION STAFF TASKS SCRIPT (POST /webhook/v1/admin) ==================== -->
+  <script>
+    /**
+     * Safe logo image fallback without nested inline quotes.
+     */
+    window.handleLogoError = function (imgEl) {
+      try {
+        const parent = imgEl && imgEl.parentElement;
+        if (!parent) return;
+        parent.textContent = '';
+        const span = document.createElement('span');
+        span.className = 'material-symbols-outlined text-xl text-sidebar-accent';
+        span.textContent = 'local_hospital';
+        parent.appendChild(span);
+      } catch (err) {
+        console.error('Logo fallback error:', err);
+      }
+    };
+
+    (function initAdminTasksA03() {
+      try {
+        /* ==================== ENDPOINTS & CONFIGURATION ==================== */
+        const ADMIN_ENDPOINT = '/webhook/v1/admin';
+        const LOGOUT_ENDPOINT = '/webhook/v1/auth/logout';
+        const CLINIC_TIMEZONE = 'Asia/Riyadh';
+
+        const AR_MONTHS = [
+          'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+          'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+        ];
+        const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+        /* ==================== DOCUMENTED TASK CATEGORIES (Icon + Text — Never Color Alone) ==================== */
+        const TASK_CATEGORY_META = {
+          urgent_message: {
+            key: 'urgent_message',
+            label: 'رسالة عاجلة',
+            fullTitle: 'رسالة عاجلة من مريض',
+            fallbackDesc: 'توجد رسالة عاجلة تحتاج إلى مراجعة فريق العيادة.',
+            icon: 'sms_failed',
+            badgeCls: 'bg-warning-soft text-warning border-warning/30',
+            edgeCls: 'border-r-warning',
+            iconBoxCls: 'bg-warning-soft text-warning'
+          },
+          handover: {
+            key: 'handover',
+            label: 'تحويل لموظف',
+            fullTitle: 'طلب تدخل موظف',
+            fallbackDesc: 'توجد محادثة تحتاج إلى متابعة من أحد أفراد فريق العيادة.',
+            icon: 'how_to_reg',
+            badgeCls: 'bg-soft-blue text-medical-blue border-medical-blue/25',
+            edgeCls: 'border-r-medical-blue',
+            iconBoxCls: 'bg-soft-blue text-medical-blue'
+          },
+          calendar_sync_failure: {
+            key: 'calendar_sync_failure',
+            label: 'فشل مزامنة التقويم',
+            fullTitle: 'مشكلة في مزامنة الموعد',
+            fallbackDesc: 'تعذر إكمال مزامنة موعد مع تقويم العيادة ويحتاج الأمر إلى مراجعة.',
+            icon: 'event_busy',
+            badgeCls: 'bg-error-soft text-error border-error/25',
+            edgeCls: 'border-r-error',
+            iconBoxCls: 'bg-error-soft text-error'
+          },
+          no_response: {
+            key: 'no_response',
+            label: 'عدم تأكيد الحضور',
+            fullTitle: 'عدم تأكيد حضور المريض',
+            fallbackDesc: 'لم يتم تسجيل تأكيد حضور المريض للموعد حتى الآن.',
+            icon: 'pending_actions',
+            badgeCls: 'bg-warning-soft/85 text-warning border-warning/30',
+            edgeCls: 'border-r-warning',
+            iconBoxCls: 'bg-warning-soft/85 text-warning'
+          },
+          unknown: {
+            key: 'unknown',
+            label: 'مهمة تشغيلية',
+            fullTitle: 'مهمة تشغيلية للعيادة',
+            fallbackDesc: 'مهمة مسجلة تحتاج إلى مراجعة فريق العيادة.',
+            icon: 'assignment',
+            badgeCls: 'bg-rail-bg text-main-text border-border-subtle',
+            edgeCls: 'border-r-primary',
+            iconBoxCls: 'bg-soft-mint text-primary'
+          }
+        };
+
+        const QUICK_CATEGORY_CHIPS = [
+          { key: 'all', label: 'الكل', icon: 'apps' },
+          { key: 'urgent_message', label: 'رسالة عاجلة', icon: 'sms_failed' },
+          { key: 'handover', label: 'تحويل لموظف', icon: 'how_to_reg' },
+          { key: 'calendar_sync_failure', label: 'فشل مزامنة التقويم', icon: 'event_busy' },
+          { key: 'no_response', label: 'عدم تأكيد الحضور', icon: 'pending_actions' }
+        ];
+
+        /* ==================== APPLICATION STATE ==================== */
+        const state = {
+          // Server-bound filter (sent ONLY when non-empty)
+          statusFilter: '',
+          // Client-side local filters over loaded records
+          localSearch: '',
+          localCategory: 'all',
+          // Actual loaded task records from backend
+          tasks: [],
+          // Active inspected task in details drawer / resolve modal
+          activeTask: null,
+          // Element to return keyboard focus to on drawer/modal close
+          lastTriggerEl: null,
+          isLoading: false,
+          isResolving: false
+        };
+
+        /* ==================== UTILITIES ==================== */
+        function escapeHtml(val) {
+          return String(val == null ? '' : val)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function getClinicDateParts() {
+          const base = new Date();
+          try {
+            const fmt = new Intl.DateTimeFormat('en-US', {
+              timeZone: CLINIC_TIMEZONE,
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+              weekday: 'short'
+            });
+            const map = {};
+            fmt.formatToParts(base).forEach(p => { map[p.type] = p.value; });
+            const wdMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+            const wd = AR_DAYS[wdMap[map.weekday]] || '';
+            const dayNum = Number(map.day);
+            const monthName = AR_MONTHS[Number(map.month) - 1] || '';
+            return {
+              year: map.year,
+              fullArabic: `${wd}، ${dayNum} ${monthName} ${map.year}`,
+              shortArabic: `${dayNum} ${monthName} ${map.year}`
+            };
+          } catch (e) {
+            return {
+              year: String(base.getFullYear()),
+              fullArabic: `${AR_DAYS[base.getDay()]}، ${base.getDate()} ${AR_MONTHS[base.getMonth()]} ${base.getFullYear()}`,
+              shortArabic: `${base.getDate()} ${AR_MONTHS[base.getMonth()]} ${base.getFullYear()}`
+            };
+          }
+        }
+
+        function formatClinicTimestamp(raw) {
+          if (!raw) return null;
+          const dt = new Date(raw);
+          if (Number.isNaN(dt.getTime())) return String(raw);
+          try {
+            const fmt = new Intl.DateTimeFormat('en-US', {
+              timeZone: CLINIC_TIMEZONE,
+              year: 'numeric',
+              month: 'numeric',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: true
+            });
+            const map = {};
+            fmt.formatToParts(dt).forEach(p => { map[p.type] = p.value; });
+            const datePart = `${Number(map.day)} ${AR_MONTHS[Number(map.month) - 1]} ${map.year}`;
+            const timePart = `${map.hour}:${map.minute} ${map.dayPeriod === 'AM' ? 'ص' : 'م'}`;
+            return `${datePart} • ${timePart}`;
+          } catch (e) {
+            return String(raw);
+          }
+        }
+
+        function getInitials(name) {
+          const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+          if (parts.length === 0) return 'م إ';
+          if (parts.length === 1) return parts[0].charAt(0);
+          return `${parts[0].charAt(0)} ${parts[parts.length - 1].charAt(0)}`;
+        }
+
+        /**
+         * Maps raw backend kind/type to one of the 4 documented categories,
+         * or cleanly preserves unknown kinds without inventing interpretations.
+         */
+        function classifyTaskKind(rawKind) {
+          const k = String(rawKind || '').toLowerCase().trim();
+          if (k === 'urgent_message' || k === 'urgent') return TASK_CATEGORY_META.urgent_message;
+          if (k === 'handover' || k === 'human_handover') return TASK_CATEGORY_META.handover;
+          if (k === 'calendar_sync_failure' || k === 'calendar_sync_failed' || k === 'calendar_sync') {
+            return TASK_CATEGORY_META.calendar_sync_failure;
+          }
+          if (k === 'no_response' || k === 'attendance_no_response') return TASK_CATEGORY_META.no_response;
+          return TASK_CATEGORY_META.unknown;
+        }
+
+        /**
+         * Evaluates task resolution state strictly from backend status fields.
+         * Never invents intermediate statuses.
+         */
+        function classifyTaskStatus(rawStatus, resolvedAt) {
+          const s = String(rawStatus || '').toLowerCase().trim();
+          if (s === 'resolved' || s === 'done' || s === 'closed' || s === 'completed' || Boolean(resolvedAt)) {
+            return {
+              isResolved: true,
+              isUnresolved: false,
+              known: true,
+              label: 'تم الحل',
+              icon: 'check_circle',
+              badgeCls: 'bg-success-soft text-success border-success/25'
+            };
+          }
+          if (s === 'open' || s === 'unresolved' || s === 'pending' || s === 'new') {
+            return {
+              isResolved: false,
+              isUnresolved: true,
+              known: true,
+              label: 'غير محلولة',
+              icon: 'radio_button_unchecked',
+              badgeCls: 'bg-warning-soft text-warning border-warning/30'
+            };
+          }
+          if (rawStatus) {
+            return {
+              isResolved: false,
+              isUnresolved: true,
+              known: false,
+              label: String(rawStatus),
+              icon: 'info',
+              badgeCls: 'bg-rail-bg text-main-text border-border-subtle'
+            };
+          }
+          return {
+            isResolved: false,
+            isUnresolved: false,
+            known: false,
+            label: 'غير محدد',
+            icon: 'info',
+            badgeCls: 'bg-rail-bg text-secondary-text border-border-subtle'
+          };
+        }
+
+        /**
+         * Normalizes a backend task record without inventing missing values
+         * and without exposing internal technical payloads/credentials.
+         */
+        function normalizeTaskRecord(raw) {
+          if (!raw || typeof raw !== 'object') return null;
+
+          // Strictly use real backend identifier — never list index
+          const id = raw.id || raw.taskId || raw.task_id || '';
+          const rawKind = raw.kind || raw.type || raw.taskType || raw.task_type || '';
+          const category = classifyTaskKind(rawKind);
+          const rawStatus = raw.status || raw.taskStatus || raw.task_status || null;
+          const resolvedAt = raw.resolvedAt || raw.resolved_at || null;
+          const statusInfo = classifyTaskStatus(rawStatus, resolvedAt);
+
+          const detailsText = raw.details || raw.description || raw.message || raw.summary || raw.reason || null;
+          const shortSummary = raw.summary || raw.title || (detailsText ? String(detailsText) : category.fallbackDesc);
+
+          const createdAtRaw = raw.createdAt || raw.created_at || null;
+          const userInfo = raw.patientName || raw.userName || raw.user_name || (raw.user && (raw.user.fullName || raw.user.name)) || raw.userId || raw.user_id || null;
+          const userEmail = raw.patientEmail || raw.userEmail || (raw.user && raw.user.email) || null;
+          const userPhone = raw.patientPhone || raw.userPhone || (raw.user && raw.user.phone) || null;
+
+          // Related appointment context only when actually provided
+          const appointmentObj = raw.appointment || null;
+          const appointmentId = raw.appointmentId || raw.appointment_id || (appointmentObj && appointmentObj.id) || null;
+          const appointmentService = raw.serviceName || (appointmentObj && (appointmentObj.serviceName || appointmentObj.service)) || null;
+          const appointmentDoctor = raw.doctorName || (appointmentObj && (appointmentObj.doctorName || appointmentObj.doctor)) || null;
+          const appointmentStartsAt = raw.appointmentStartsAt || (appointmentObj && (appointmentObj.startsAt || appointmentObj.starts_at)) || null;
+
+          // Chat session reference kept strictly secondary inside drawer if present
+          const chatSessionRef = raw.chatSessionId || raw.chat_session_id || null;
+
+          return {
+            id: id ? String(id) : '',
+            rawKind: rawKind ? String(rawKind) : '',
+            category,
+            rawStatus,
+            statusInfo,
+            shortSummary: String(shortSummary),
+            fullDetails: detailsText ? String(detailsText) : category.fallbackDesc,
+            createdAtRaw,
+            createdAtDisplay: formatClinicTimestamp(createdAtRaw),
+            resolvedAtDisplay: formatClinicTimestamp(resolvedAt),
+            userInfo,
+            userEmail,
+            userPhone,
+            appointmentId,
+            appointmentService,
+            appointmentDoctor,
+            appointmentStartsAtDisplay: formatClinicTimestamp(appointmentStartsAt),
+            chatSessionRef
+          };
+        }
+
+        /* ==================== ACCESSIBLE TOAST NOTIFICATIONS ==================== */
+        function showToast(message, tone) {
+          const container = document.getElementById('toast-container');
+          const styleMap = {
+            success: { wrap: 'bg-surface border-success/35 text-main-text', icon: 'check_circle', iconCls: 'text-success bg-success-soft' },
+            warning: { wrap: 'bg-surface border-warning/35 text-main-text', icon: 'info', iconCls: 'text-warning bg-warning-soft' },
+            error: { wrap: 'bg-surface border-error/35 text-main-text', icon: 'error', iconCls: 'text-error bg-error-soft' }
+          }[tone || 'success'];
+
+          const el = document.createElement('div');
+          el.className = `pointer-events-auto rounded-xl border shadow-lg p-3.5 flex items-center gap-3 animate-fade-up ${styleMap.wrap}`;
+          el.innerHTML = `
+            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${styleMap.iconCls}">
+              <span class="material-symbols-outlined text-lg">${styleMap.icon}</span>
+            </span>
+            <span class="text-xs sm:text-sm font-bold flex-1 leading-snug">${escapeHtml(message)}</span>
+            <button type="button" aria-label="إغلاق الإشعار" class="text-secondary-text hover:text-main-text p-1 cursor-pointer">
+              <span class="material-symbols-outlined text-base">close</span>
+            </button>
+          `;
+          el.querySelector('button').addEventListener('click', () => el.remove());
+          container.appendChild(el);
+          setTimeout(() => {
+            if (el.parentElement) el.remove();
+          }, 4800);
+        }
+
+        /* ==================== ACCESS GUARD (HTTP 401 / 403) ==================== */
+        function showAccessGuard(statusCode) {
+          document.getElementById('admin-app-shell').classList.add('hidden');
+          const guard = document.getElementById('access-guard-screen');
+          const title = document.getElementById('guard-title');
+          const desc = document.getElementById('guard-desc');
+          const icon = document.getElementById('guard-icon');
+          const iconWrap = document.getElementById('guard-icon-wrap');
+
+          if (statusCode === 401) {
+            title.textContent = 'انتهت جلسة تسجيل الدخول';
+            desc.textContent = 'يرجى تسجيل الدخول مجدداً بحساب موظف معتمد لمتابعة إدارة مهام الموظفين.';
+            icon.textContent = 'lock_clock';
+            iconWrap.className = 'w-14 h-14 rounded-2xl bg-warning-soft text-warning flex items-center justify-center';
+          } else {
+            title.textContent = 'غير مصرح بالوصول إلى مهام الموظفين';
+            desc.textContent = 'هذه الصفحة مخصصة لصلاحية موظفي العيادة فقط ولا يمكن عرض مهام الفريق لحسابات المرضى.';
+            icon.textContent = 'gpp_bad';
+            iconWrap.className = 'w-14 h-14 rounded-2xl bg-error-soft text-error flex items-center justify-center';
+          }
+          guard.classList.remove('hidden');
+        }
+
+        /* ==================== API CLIENT (POST /webhook/v1/admin — Standard Envelope) ==================== */
+        async function callAdminEndpoint(payload) {
+          const response = await fetch(ADMIN_ENDPOINT, {
+            method: 'POST',
+            credentials: 'include', // Staff HttpOnly session cookie
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify(payload)
+          });
+
+          let body = null;
+          try {
+            body = await response.json();
+          } catch (e) {
+            body = null;
+          }
+
+          if (response.status === 401 || response.status === 403) {
+            const err = new Error('AUTH_ERROR');
+            err.status = response.status;
+            err.body = body;
+            throw err;
+          }
+
+          if (!response.ok || (body && body.success === false)) {
+            const err = new Error('API_ERROR');
+            err.status = response.status;
+            err.body = body;
+            err.code = body && body.error && (typeof body.error === 'string' ? body.error : body.error.code);
+            throw err;
+          }
+
+          return { status: response.status, body };
+        }
+
+        /* ==================== RENDER: STAFF IDENTITY ==================== */
+        function renderStaffIdentity(staff) {
+          if (!staff) return;
+          const name = staff.name || staff.fullName || 'موظف الإدارة';
+          const role = staff.role || 'فريق إدارة العيادة';
+          const initials = getInitials(name);
+
+          ['sidebar-staff-avatar', 'topbar-staff-avatar'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = initials;
+          });
+          ['sidebar-staff-name', 'topbar-staff-name', 'menu-staff-name'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = name;
+          });
+          ['sidebar-staff-role', 'topbar-staff-role', 'menu-staff-role'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = role;
+          });
+        }
+
+        /* ==================== CLIENT-SIDE FILTERING PIPELINE ==================== */
+        function getVisibleTasks() {
+          const q = state.localSearch.trim().toLowerCase();
+          return state.tasks.filter(task => {
+            if (state.localCategory !== 'all' && task.category.key !== state.localCategory) {
+              return false;
+            }
+            if (!q) return true;
+            const searchable = [
+              task.category.label,
+              task.category.fullTitle,
+              task.shortSummary,
+              task.fullDetails,
+              task.statusInfo.label,
+              task.userInfo,
+              task.appointmentService,
+              task.appointmentDoctor,
+              task.id
+            ].filter(Boolean).join(' ').toLowerCase();
+            return searchable.includes(q);
+          });
+        }
+
+        /* ==================== RENDER: SECTION 02 — UNIFIED TELEMETRY STRIP ==================== */
+        function renderTelemetryStrip(allLoadedTasks, isLoading, isError) {
+          const skeleton = document.getElementById('kpi-skeleton');
+          const strip = document.getElementById('kpi-strip');
+          const grid = document.getElementById('kpi-grid');
+          const ratioBar = document.getElementById('kpi-ratio-bar');
+          const scopeBadge = document.getElementById('summary-scope-badge');
+          const sidebarBadge = document.getElementById('sidebar-unresolved-badge');
+
+          if (isLoading) {
+            skeleton.classList.remove('hidden');
+            strip.classList.add('hidden');
+            scopeBadge.textContent = '';
+            return;
+          }
+
+          skeleton.classList.add('hidden');
+
+          if (isError || !Array.isArray(allLoadedTasks)) {
+            strip.classList.add('hidden');
+            scopeBadge.textContent = '';
+            return;
+          }
+
+          const total = allLoadedTasks.length;
+          const hasReliableStatus = total > 0 && allLoadedTasks.some(t => t.statusInfo.known);
+          const hasReliableKinds = total > 0 && allLoadedTasks.some(t => t.category.key !== 'unknown');
+
+          const unresolvedCount = allLoadedTasks.filter(t => t.statusInfo.isUnresolved).length;
+          const resolvedCount = allLoadedTasks.filter(t => t.statusInfo.isResolved).length;
+          const reviewAttentionCount = allLoadedTasks.filter(t =>
+            t.statusInfo.isUnresolved &&
+            (t.category.key === 'urgent_message' || t.category.key === 'calendar_sync_failure')
+          ).length;
+
+          // Sync real unresolved count badge on Sidebar
+          if (hasReliableStatus && unresolvedCount > 0) {
+            sidebarBadge.textContent = unresolvedCount;
+            sidebarBadge.classList.remove('hidden');
+          } else {
+            sidebarBadge.classList.add('hidden');
+          }
+
+          // Build ONLY reliably calculable metrics
+          const metrics = [
+            {
+              label: 'إجمالي المهام',
+              value: total,
+              icon: 'assignment',
+              iconCls: 'bg-soft-mint text-primary',
+              valueCls: 'text-main-text',
+              sub: 'سجلات المهام المحمّلة'
+            }
+          ];
+
+          if (total === 0 || hasReliableStatus) {
+            metrics.push({
+              label: 'مهام غير محلولة',
+              value: unresolvedCount,
+              icon: 'pending_actions',
+              iconCls: unresolvedCount > 0 ? 'bg-warning-soft text-warning' : 'bg-rail-bg text-secondary-text',
+              valueCls: unresolvedCount > 0 ? 'text-warning' : 'text-main-text',
+              sub: unresolvedCount > 0 ? 'بانتظار مراجعة الفريق' : 'لا توجد مهام معلّقة'
+            });
+
+            metrics.push({
+              label: 'مهام تم حلها',
+              value: resolvedCount,
+              icon: 'task_alt',
+              iconCls: 'bg-success-soft text-success',
+              valueCls: 'text-success',
+              sub: 'مهام مكتملة المعالجة'
+            });
+          }
+
+          if (hasReliableStatus && hasReliableKinds) {
+            metrics.push({
+              label: 'مهام تحتاج مراجعة',
+              value: reviewAttentionCount,
+              icon: 'notification_important',
+              iconCls: reviewAttentionCount > 0 ? 'bg-error-soft text-error' : 'bg-rail-bg text-secondary-text',
+              valueCls: reviewAttentionCount > 0 ? 'text-error' : 'text-main-text',
+              sub: 'رسائل عاجلة أو مشاكل مزامنة'
+            });
+          }
+
+          strip.classList.remove('hidden');
+          scopeBadge.textContent = state.statusFilter
+            ? 'محسوبة وفق حالة الفلتر المحدد'
+            : 'محسوبة من المهام المحمّلة حالياً';
+
+          const lgCols = metrics.length === 1
+            ? 'lg:grid-cols-1'
+            : metrics.length === 2
+              ? 'lg:grid-cols-2'
+              : metrics.length === 3
+                ? 'lg:grid-cols-3'
+                : 'lg:grid-cols-4';
+
+          grid.className = `grid grid-cols-2 ${lgCols} divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-border-subtle`;
+
+          grid.innerHTML = metrics.map(m => `
+            <div class="p-4 sm:p-5 flex flex-col justify-between gap-2 transition-colors hover:bg-main-bg/60">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-secondary-text">${escapeHtml(m.label)}</span>
+                <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${m.iconCls}">
+                  <span class="material-symbols-outlined text-lg">${m.icon}</span>
+                </span>
+              </div>
+              <span class="text-2xl sm:text-[1.85rem] font-extrabold tabular-nums leading-none ${m.valueCls}">${escapeHtml(m.value)}</span>
+              <span class="text-[11px] text-secondary-text">${escapeHtml(m.sub)}</span>
+            </div>
+          `).join('');
+
+          if (total > 0 && hasReliableStatus) {
+            const unresPct = (unresolvedCount / total) * 100;
+            const resPct = (resolvedCount / total) * 100;
+            const otherPct = Math.max(0, 100 - unresPct - resPct);
+            document.getElementById('ratio-unresolved').style.width = `${unresPct}%`;
+            document.getElementById('ratio-resolved').style.width = `${resPct}%`;
+            document.getElementById('ratio-other').style.width = `${otherPct}%`;
+            ratioBar.classList.remove('hidden');
+          } else {
+            ratioBar.classList.add('hidden');
+          }
+        }
+
+        /* ==================== RENDER: QUICK LOCAL CATEGORY FILTER CHIPS ==================== */
+        function renderCategoryChips() {
+          const bar = document.getElementById('category-chips-bar');
+          const counts = {
+            all: state.tasks.length,
+            urgent_message: 0,
+            handover: 0,
+            calendar_sync_failure: 0,
+            no_response: 0
+          };
+
+          state.tasks.forEach(t => {
+            if (counts[t.category.key] !== undefined) {
+              counts[t.category.key]++;
+            }
+          });
+
+          bar.innerHTML = QUICK_CATEGORY_CHIPS.map(chip => {
+            const active = state.localCategory === chip.key;
+            const count = counts[chip.key] || 0;
+            return `
+              <button
+                type="button"
+                data-cat-chip="${chip.key}"
+                aria-pressed="${active}"
+                class="shrink-0 min-h-[34px] px-3 py-1 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                  active
+                    ? 'bg-primary text-white border-primary shadow-xs'
+                    : 'bg-surface border-border-subtle text-main-text hover:border-primary/45 hover:bg-soft-mint/60'
+                }"
+              >
+                <span class="material-symbols-outlined text-[15px] ${active ? 'text-sidebar-accent' : 'text-secondary-text'}">${chip.icon}</span>
+                <span>${escapeHtml(chip.label)}</span>
+                <span class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold tabular-nums ${
+                  active ? 'bg-white/20 text-white' : 'bg-rail-bg text-secondary-text'
+                }">${count}</span>
+              </button>
+            `;
+          }).join('');
+
+          bar.querySelectorAll('[data-cat-chip]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.localCategory = btn.getAttribute('data-cat-chip');
+              renderCategoryChips();
+              if (!state.isLoading) {
+                renderTasksStream();
+              }
+            });
+          });
+        }
+
+        /* ==================== RENDER: SECTION 04 — UNIFIED OPERATIONAL TRIAGE STREAM ==================== */
+        function hideAllTaskViews() {
+          document.getElementById('tasks-skeleton').classList.add('hidden');
+          document.getElementById('tasks-stream-wrap').classList.add('hidden');
+          document.getElementById('tasks-stream-wrap').classList.remove('flex');
+          document.getElementById('tasks-empty-all').classList.add('hidden');
+          document.getElementById('tasks-empty-all').classList.remove('flex');
+          document.getElementById('tasks-empty-filtered').classList.add('hidden');
+          document.getElementById('tasks-empty-filtered').classList.remove('flex');
+          document.getElementById('tasks-error-state').classList.add('hidden');
+          document.getElementById('tasks-error-state').classList.remove('flex');
+        }
+
+        function renderTasksStream() {
+          const visible = getVisibleTasks();
+          const countLabel = document.getElementById('tasks-count-label');
+          hideAllTaskViews();
+
+          const hasAnyActiveFilter = Boolean(state.statusFilter || state.localSearch.trim() || state.localCategory !== 'all');
+
+          if (visible.length === 0) {
+            countLabel.textContent = '0 مهمة';
+            if (hasAnyActiveFilter) {
+              const el = document.getElementById('tasks-empty-filtered');
+              el.classList.remove('hidden');
+              el.classList.add('flex');
+            } else {
+              const el = document.getElementById('tasks-empty-all');
+              el.classList.remove('hidden');
+              el.classList.add('flex');
+            }
+            return;
+          }
+
+          countLabel.textContent = `${visible.length} مهمة معروضة`;
+
+          const wrap = document.getElementById('tasks-stream-wrap');
+          wrap.classList.remove('hidden');
+          wrap.classList.add('flex');
+
+          wrap.innerHTML = visible.map((task, idx) => {
+            const cat = task.category;
+            const st = task.statusInfo;
+            const isResolved = st.isResolved;
+            const edgeCls = isResolved ? 'border-r-success/55' : cat.edgeCls;
+
+            // Optional compact metadata pills (only rendered if backend actually provided them)
+            const metaChips = [];
+            if (task.userInfo) {
+              metaChips.push(`
+                <span class="inline-flex items-center gap-1 text-xs text-secondary-text">
+                  <span class="material-symbols-outlined text-[15px] text-primary/80">person</span>
+                  <span class="font-semibold text-main-text/85">${escapeHtml(task.userInfo)}</span>
+                </span>
+              `);
+            }
+            if (task.appointmentService || task.appointmentStartsAtDisplay) {
+              const aptText = [task.appointmentService, task.appointmentStartsAtDisplay].filter(Boolean).join(' • ');
+              metaChips.push(`
+                <span class="inline-flex items-center gap-1 text-xs text-secondary-text">
+                  <span class="material-symbols-outlined text-[15px] text-primary/80">event</span>
+                  <span class="tabular-nums">${escapeHtml(aptText)}</span>
+                </span>
+              `);
+            }
+            if (task.createdAtDisplay) {
+              metaChips.push(`
+                <span class="inline-flex items-center gap-1 text-xs text-secondary-text tabular-nums">
+                  <span class="material-symbols-outlined text-[15px]">schedule</span>
+                  <span>${escapeHtml(task.createdAtDisplay)}</span>
+                </span>
+              `);
+            }
+
+            return `
+              <article
+                class="group rounded-xl lg:rounded-none bg-surface border border-border-subtle lg:border-0 border-r-4 ${edgeCls} p-4 sm:p-5 lg:px-6 lg:py-5 hover:bg-main-bg/65 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${isResolved ? 'opacity-80' : ''}"
+              >
+                <!-- Right Side: Category + Status + Readable Description + Metadata -->
+                <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                  <span class="hidden sm:flex w-10 h-10 rounded-xl items-center justify-center shrink-0 mt-0.5 ${isResolved ? 'bg-success-soft text-success' : cat.iconBoxCls}">
+                    <span class="material-symbols-outlined text-xl">${cat.icon}</span>
+                  </span>
+
+                  <div class="flex flex-col gap-2 min-w-0 flex-1">
+                    <!-- Task Header Row -->
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-bold ${cat.badgeCls}">
+                        <span class="material-symbols-outlined text-[15px]">${cat.icon}</span>
+                        <span>${escapeHtml(cat.label)}</span>
+                      </span>
+
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-xs font-bold ${st.badgeCls}">
+                        <span class="material-symbols-outlined text-[14px]">${st.icon}</span>
+                        <span>${escapeHtml(st.label)}</span>
+                      </span>
+                    </div>
+
+                    <!-- Readable Task Description (Never compressed into tiny table cell) -->
+                    <p class="text-sm sm:text-[15px] font-semibold text-main-text leading-relaxed break-words">
+                      ${escapeHtml(task.shortSummary)}
+                    </p>
+
+                    <!-- Optional Operational Metadata -->
+                    ${metaChips.length > 0 ? `
+                      <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5">
+                        ${metaChips.join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                </div>
+
+                <!-- Left Side: ONLY "عرض التفاصيل" Action (Resolve strictly inside Details Drawer) -->
+                <div class="flex items-center justify-end lg:shrink-0 pt-2.5 lg:pt-0 border-t lg:border-t-0 border-border-subtle/75">
+                  <button
+                    type="button"
+                    data-open-task-index="${idx}"
+                    data-open-task-id="${escapeHtml(task.id)}"
+                    class="w-full lg:w-auto min-h-[44px] lg:min-h-[40px] px-4 py-2 rounded-xl border border-primary/30 bg-soft-mint/75 hover:bg-primary text-primary hover:text-white text-xs sm:text-sm font-bold transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span class="material-symbols-outlined text-[18px]">visibility</span>
+                    <span>عرض التفاصيل</span>
+                  </button>
+                </div>
+              </article>
+            `;
+          }).join('');
+
+          wrap.querySelectorAll('[data-open-task-index]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const idAttr = btn.getAttribute('data-open-task-id');
+              const idxAttr = Number(btn.getAttribute('data-open-task-index'));
+              const record = (idAttr ? visible.find(t => t.id === idAttr) : null) || visible[idxAttr];
+              state.lastTriggerEl = btn;
+              if (record) {
+                openTaskDetailsDrawer(record);
+              }
+            });
+          });
+        }
+
+        /* ==================== SECTION 05: RIGHT-SIDE TASK DETAILS DRAWER ==================== */
+        const detailsDrawer = document.getElementById('details-drawer');
+        const detailsBackdrop = document.getElementById('details-drawer-backdrop');
+        const drawerSkeleton = document.getElementById('drawer-skeleton');
+        const drawerErrorState = document.getElementById('drawer-error-state');
+        const drawerBody = document.getElementById('drawer-body');
+        const drawerFooter = document.getElementById('drawer-footer');
+
+        function renderDetailRow(label, value, isLtr) {
+          if (value == null || String(value).trim() === '') return '';
+          return `
+            <div class="flex items-start justify-between gap-3 py-2.5 border-b border-border-subtle/70 last:border-b-0 text-xs sm:text-sm">
+              <span class="text-secondary-text font-medium shrink-0">${escapeHtml(label)}</span>
+              <span class="font-bold text-main-text text-left break-all" ${isLtr ? 'dir="ltr"' : ''}>${escapeHtml(value)}</span>
+            </div>
+          `;
+        }
+
+        function setDrawerViewMode(mode) {
+          drawerSkeleton.classList.add('hidden');
+          drawerSkeleton.classList.remove('flex');
+          drawerErrorState.classList.add('hidden');
+          drawerErrorState.classList.remove('flex');
+          drawerBody.classList.add('hidden');
+          drawerBody.classList.remove('flex');
+
+          if (mode === 'loading') {
+            drawerSkeleton.classList.remove('hidden');
+            drawerSkeleton.classList.add('flex');
+          } else if (mode === 'error') {
+            drawerErrorState.classList.remove('hidden');
+            drawerErrorState.classList.add('flex');
+          } else {
+            drawerBody.classList.remove('hidden');
+            drawerBody.classList.add('flex');
+          }
+        }
+
+        function openTaskDetailsDrawer(task) {
+          if (!task) {
+            setDrawerViewMode('error');
+            drawerFooter.innerHTML = '';
+            detailsBackdrop.classList.remove('hidden');
+            detailsDrawer.classList.remove('translate-x-full');
+            document.body.style.overflow = 'hidden';
+            return;
+          }
+
+          state.activeTask = task;
+          const cat = task.category;
+          const st = task.statusInfo;
+
+          // Update Slate-Teal Header
+          document.getElementById('drawer-header-icon').textContent = cat.icon;
+          document.getElementById('drawer-cat-icon').textContent = cat.icon;
+          document.getElementById('drawer-cat-label').textContent = cat.fullTitle;
+          document.getElementById('drawer-created-label').textContent = task.createdAtDisplay
+            ? `تاريخ الإنشاء: ${task.createdAtDisplay}`
+            : cat.label;
+
+          document.getElementById('drawer-status-wrap').innerHTML = `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold ${st.badgeCls}">
+              <span class="material-symbols-outlined text-[15px]">${st.icon}</span>
+              <span>${escapeHtml(st.label)}</span>
+            </span>
+          `;
+
+          // Build Editorial Body (Full wrapped text + ONLY returned backend fields)
+          const infoRows = [
+            renderDetailRow('فئة المهمة', cat.label, false),
+            renderDetailRow('الحالة الحالية', st.label, false),
+            renderDetailRow('مرجع المهمة', task.id || null, true),
+            renderDetailRow('تاريخ الإنشاء', task.createdAtDisplay, false),
+            renderDetailRow('تاريخ الحل', task.resolvedAtDisplay, false),
+            renderDetailRow('المستخدم المرتبط', task.userInfo, false),
+            renderDetailRow('البريد الإلكتروني', task.userEmail, true),
+            renderDetailRow('رقم الهاتف', task.userPhone, true),
+            renderDetailRow('مرجع المحادثة', task.chatSessionRef, true)
+          ].filter(Boolean).join('');
+
+          const appointmentRows = [
+            renderDetailRow('مرجع الموعد', task.appointmentId, true),
+            renderDetailRow('الخدمة الطبية', task.appointmentService, false),
+            renderDetailRow('الطبيب', task.appointmentDoctor, false),
+            renderDetailRow('وقت الموعد', task.appointmentStartsAtDisplay, false)
+          ].filter(Boolean).join('');
+
+          // Contextual operational note for no_response (explicitly avoids claiming auto-cancellation)
+          const noResponseNote = cat.key === 'no_response' ? `
+            <div class="rounded-xl bg-soft-blue/55 border border-medical-blue/20 p-3.5 flex items-start gap-2.5 text-xs text-main-text leading-relaxed">
+              <span class="material-symbols-outlined text-medical-blue text-lg shrink-0 mt-0.5">info</span>
+              <span>لم يتم تسجيل تأكيد حضور المريض حتى الآن؛ يُرجى التواصل للمتابعة، علماً بأن النظام لا يلغي الموعد تلقائياً.</span>
+            </div>
+          ` : '';
+
+          drawerBody.innerHTML = `
+            <section class="flex flex-col gap-2">
+              <h3 class="text-xs font-extrabold text-primary flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-base">description</span>
+                <span>تفاصيل المهمة</span>
+              </h3>
+              <div class="rounded-xl bg-main-bg border border-border-subtle p-4 text-sm text-main-text leading-[1.85] whitespace-pre-line break-words">
+                ${escapeHtml(task.fullDetails)}
+              </div>
+              ${noResponseNote}
+            </section>
+
+            ${infoRows ? `
+              <section>
+                <h3 class="text-xs font-extrabold text-primary mb-2 flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-base">info</span>
+                  <span>معلومات المهمة</span>
+                </h3>
+                <div class="flex flex-col">${infoRows}</div>
+              </section>
+            ` : ''}
+
+            ${appointmentRows ? `
+              <section>
+                <h3 class="text-xs font-extrabold text-primary mb-2 flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-base">calendar_month</span>
+                  <span>الموعد المرتبط</span>
+                </h3>
+                <div class="flex flex-col">${appointmentRows}</div>
+              </section>
+            ` : ''}
+          `;
+
+          // Sticky Drawer Footer: Active "حل المهمة" ONLY for unresolved tasks with a real backend taskId
+          if (st.isResolved) {
+            drawerFooter.innerHTML = `
+              <div class="rounded-xl bg-success-soft/75 border border-success/25 px-4 py-3 flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-success">
+                <span class="material-symbols-outlined text-lg">check_circle</span>
+                <span>هذه المهمة تم حلها بالفعل</span>
+              </div>
+            `;
+          } else if (task.id) {
+            drawerFooter.innerHTML = `
+              <button
+                id="drawer-resolve-btn"
+                type="button"
+                aria-label="حل المهمة: ${escapeHtml(cat.label)}"
+                class="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-lg">task_alt</span>
+                <span>حل المهمة</span>
+              </button>
+            `;
+            document.getElementById('drawer-resolve-btn').addEventListener('click', () => {
+              openResolveDialog(task);
+            });
+          } else {
+            drawerFooter.innerHTML = `
+              <p class="text-xs text-secondary-text text-center py-1">
+                لا يتوفر معرّف صالح لتنفيذ حل هذه المهمة.
+              </p>
+            `;
+          }
+
+          setDrawerViewMode('content');
+          detailsBackdrop.classList.remove('hidden');
+          detailsDrawer.classList.remove('translate-x-full');
+          document.body.style.overflow = 'hidden';
+          document.getElementById('close-drawer-btn').focus();
+        }
+
+        function closeTaskDetailsDrawer() {
+          detailsDrawer.classList.add('translate-x-full');
+          detailsBackdrop.classList.add('hidden');
+          document.body.style.overflow = '';
+          if (state.lastTriggerEl && typeof state.lastTriggerEl.focus === 'function') {
+            state.lastTriggerEl.focus();
+          }
+        }
+
+        document.getElementById('close-drawer-btn').addEventListener('click', closeTaskDetailsDrawer);
+        detailsBackdrop.addEventListener('click', closeTaskDetailsDrawer);
+        document.getElementById('drawer-retry-btn').addEventListener('click', () => {
+          closeTaskDetailsDrawer();
+          loadTasks();
+        });
+
+        /* ==================== SECTION 06: RESOLVE TASK CONFIRMATION DIALOG ==================== */
+        const modalResolve = document.getElementById('modal-resolve');
+        const confirmResolveBtn = document.getElementById('confirm-resolve-btn');
+        const resolveSpinner = document.getElementById('resolve-spinner');
+        const resolveBtnText = document.getElementById('resolve-btn-text');
+        const resolveErrBox = document.getElementById('resolve-api-error');
+        const resolveErrMsg = document.getElementById('resolve-api-error-msg');
+
+        function openResolveDialog(task) {
+          if (!task || !task.id || task.statusInfo.isResolved) return;
+          state.activeTask = task;
+          resolveErrBox.classList.add('hidden');
+
+          document.getElementById('resolve-summary').innerHTML = `
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-secondary-text font-medium">فئة المهمة</span>
+              <span class="font-bold text-main-text">${escapeHtml(task.category.label)}</span>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-secondary-text font-medium">الحالة الحالية</span>
+              <span class="font-bold text-warning">${escapeHtml(task.statusInfo.label)}</span>
+            </div>
+            <div class="pt-2 border-t border-border-subtle/80 flex flex-col gap-1">
+              <span class="text-secondary-text font-medium">وصف المهمة</span>
+              <p class="text-main-text font-semibold leading-relaxed break-words">${escapeHtml(task.shortSummary)}</p>
+            </div>
+          `;
+
+          modalResolve.classList.remove('hidden');
+          confirmResolveBtn.focus();
+        }
+
+        function closeResolveDialog() {
+          if (state.isResolving) return;
+          modalResolve.classList.add('hidden');
+          const drawerResolveBtn = document.getElementById('drawer-resolve-btn');
+          if (drawerResolveBtn && !detailsDrawer.classList.contains('translate-x-full')) {
+            drawerResolveBtn.focus();
+          }
+        }
+
+        document.getElementById('cancel-resolve-btn').addEventListener('click', closeResolveDialog);
+        modalResolve.addEventListener('click', (e) => {
+          if (e.target === modalResolve) closeResolveDialog();
+        });
+
+        /**
+         * Translates backend resolve_task errors into exact required Arabic copy.
+         */
+        function translateResolveError(err) {
+          if (!err) return 'تعذر تحديث حالة المهمة. يرجى المحاولة مرة أخرى.';
+          const code = String(err.code || '').toUpperCase();
+          if (code === 'ALREADY_RESOLVED' || code === 'TASK_ALREADY_RESOLVED') {
+            return 'هذه المهمة تم حلها بالفعل.';
+          }
+          if (err.status === 403) {
+            return 'ليس لديك صلاحية لتنفيذ هذا الإجراء.';
+          }
+          if (err.status === 422 || code === 'INVALID_STATE') {
+            return 'تعذر حل المهمة في حالتها الحالية.';
+          }
+          return 'تعذر تحديث حالة المهمة. يرجى المحاولة مرة أخرى.';
+        }
+
+        async function executeResolveTask() {
+          if (state.isResolving || !state.activeTask || !state.activeTask.id) return;
+
+          resolveErrBox.classList.add('hidden');
+          state.isResolving = true;
+          confirmResolveBtn.disabled = true;
+          confirmResolveBtn.classList.add('opacity-75');
+          resolveSpinner.classList.remove('hidden');
+          resolveBtnText.textContent = 'جاري حل المهمة...';
+
+          try {
+            // Exact documented backend contract: { op: "resolve_task", taskId }
+            await callAdminEndpoint({
+              op: 'resolve_task',
+              taskId: state.activeTask.id
+            });
+
+            state.isResolving = false;
+            modalResolve.classList.add('hidden');
+            closeTaskDetailsDrawer();
+            showToast('تم حل المهمة بنجاح.', 'success');
+
+            // Refresh tasks list from backend — never mutate locally without API success
+            await loadTasks();
+          } catch (err) {
+            state.isResolving = false;
+            if (err && err.status === 401) {
+              modalResolve.classList.add('hidden');
+              return showAccessGuard(401);
+            }
+            resolveErrMsg.textContent = translateResolveError(err);
+            resolveErrBox.classList.remove('hidden');
+          } finally {
+            state.isResolving = false;
+            confirmResolveBtn.disabled = false;
+            confirmResolveBtn.classList.remove('opacity-75');
+            resolveSpinner.classList.add('hidden');
+            resolveBtnText.textContent = 'تأكيد حل المهمة';
+          }
+        }
+
+        confirmResolveBtn.addEventListener('click', executeResolveTask);
+
+        /* ==================== FETCH TASKS FROM POST /webhook/v1/admin ==================== */
+        function setLoadingUi() {
+          hideAllTaskViews();
+          document.getElementById('tasks-skeleton').classList.remove('hidden');
+          document.getElementById('tasks-count-label').textContent = 'جاري التحميل...';
+          renderTelemetryStrip([], true, false);
+        }
+
+        function setErrorUi(customDesc) {
+          hideAllTaskViews();
+          renderTelemetryStrip([], false, true);
+          document.getElementById('tasks-count-label').textContent = '';
+          document.getElementById('tasks-error-desc').textContent = customDesc || 'حدث خطأ أثناء الاتصال بالخادم لجلب المهام. يرجى المحاولة مرة أخرى.';
+          const errEl = document.getElementById('tasks-error-state');
+          errEl.classList.remove('hidden');
+          errEl.classList.add('flex');
+        }
+
+        async function loadTasks() {
+          if (state.isLoading) return;
+          state.isLoading = true;
+          const refreshIcon = document.getElementById('refresh-icon');
+          refreshIcon.classList.add('animate-spin');
+          setLoadingUi();
+
+          // Exact backend contract: { op: "tasks" } + optional status only when selected
+          const payload = { op: 'tasks' };
+          if (state.statusFilter) {
+            payload.status = state.statusFilter;
+          }
+
+          try {
+            const { body } = await callAdminEndpoint(payload);
+            const dataNode = body && body.data !== undefined ? body.data : body;
+
+            if (dataNode && dataNode.staff) {
+              renderStaffIdentity(dataNode.staff);
+            } else if (body && body.staff) {
+              renderStaffIdentity(body.staff);
+            }
+
+            const rawList = Array.isArray(dataNode)
+              ? dataNode
+              : (dataNode && (dataNode.tasks || dataNode.items || dataNode.records)) || [];
+
+            state.tasks = rawList.map(normalizeTaskRecord).filter(Boolean);
+
+            renderTelemetryStrip(state.tasks, false, false);
+            renderCategoryChips();
+            renderTasksStream();
+
+            // Support deep-linking from A01 via ?id=...
+            const urlTaskId = new URLSearchParams(window.location.search).get('id');
+            if (urlTaskId) {
+              const target = state.tasks.find(t => t.id === urlTaskId);
+              if (target) openTaskDetailsDrawer(target);
+            }
+          } catch (err) {
+            if (err && (err.status === 401 || err.status === 403)) {
+              return showAccessGuard(err.status);
+            }
+            setErrorUi();
+          } finally {
+            state.isLoading = false;
+            refreshIcon.classList.remove('animate-spin');
+          }
+        }
+
+        /* ==================== FILTER EVENTS ==================== */
+        document.getElementById('task-filter-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          state.statusFilter = document.getElementById('filter-status').value.trim();
+          loadTasks();
+        });
+
+        document.getElementById('local-search-input').addEventListener('input', (e) => {
+          state.localSearch = e.target.value;
+          if (!state.isLoading) {
+            renderTasksStream();
+          }
+        });
+
+        function resetAllFilters() {
+          state.statusFilter = '';
+          state.localSearch = '';
+          state.localCategory = 'all';
+          document.getElementById('filter-status').value = '';
+          document.getElementById('local-search-input').value = '';
+          renderCategoryChips();
+          loadTasks();
+        }
+
+        document.getElementById('reset-filters-btn').addEventListener('click', resetAllFilters);
+        document.getElementById('empty-reset-btn').addEventListener('click', resetAllFilters);
+
+        /* ==================== SHELL INTERACTIONS (SIDEBAR, TOPBAR, LOGOUT, ESC KEY) ==================== */
+        const sidebar = document.getElementById('admin-sidebar');
+        const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+        const toggleDesktopBtn = document.getElementById('toggle-desktop-sidebar');
+        const collapseIcon = document.getElementById('collapse-icon');
+
+        function openMobileSidebar() {
+          sidebar.classList.remove('translate-x-full');
+          sidebarBackdrop.classList.remove('hidden');
+          document.body.style.overflow = 'hidden';
+        }
+
+        function closeMobileSidebar() {
+          sidebar.classList.add('translate-x-full');
+          sidebarBackdrop.classList.add('hidden');
+          document.body.style.overflow = '';
+        }
+
+        document.getElementById('open-mobile-sidebar').addEventListener('click', openMobileSidebar);
+        document.getElementById('close-mobile-sidebar').addEventListener('click', closeMobileSidebar);
+        sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+        toggleDesktopBtn.addEventListener('click', () => {
+          const collapsed = document.body.classList.toggle('sidebar-collapsed');
+          toggleDesktopBtn.setAttribute('aria-expanded', String(!collapsed));
+          collapseIcon.textContent = collapsed ? 'dock_to_right' : 'dock_to_left';
+        });
+
+        // Topbar Profile Menu
+        const profileWrap = document.getElementById('topbar-profile-wrap');
+        const profileBtn = document.getElementById('topbar-profile-btn');
+        const profileMenu = document.getElementById('topbar-profile-menu');
+        const profileChevron = document.getElementById('topbar-profile-chevron');
+
+        function closeProfileMenu() {
+          profileMenu.classList.add('hidden');
+          profileBtn.setAttribute('aria-expanded', 'false');
+          profileChevron.classList.remove('rotate-180');
+        }
+
+        profileBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isHidden = profileMenu.classList.contains('hidden');
+          if (isHidden) {
+            profileMenu.classList.remove('hidden');
+            profileBtn.setAttribute('aria-expanded', 'true');
+            profileChevron.classList.add('rotate-180');
+          } else {
+            closeProfileMenu();
+          }
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!profileWrap.contains(e.target)) closeProfileMenu();
+        });
+
+        // Keyboard Escape handling
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeProfileMenu();
+            if (!modalResolve.classList.contains('hidden')) {
+              closeResolveDialog();
+              return;
+            }
+            if (!logoutModal.classList.contains('hidden')) {
+              logoutModal.classList.add('hidden');
+              return;
+            }
+            if (!detailsDrawer.classList.contains('translate-x-full')) {
+              closeTaskDetailsDrawer();
+            }
+          }
+        });
+
+        // Logout Modal & Operation
+        const logoutModal = document.getElementById('logout-modal');
+        const logoutSpinner = document.getElementById('logout-spinner');
+
+        document.querySelectorAll('[data-action="logout"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            closeProfileMenu();
+            closeMobileSidebar();
+            logoutModal.classList.remove('hidden');
+          });
+        });
+
+        document.getElementById('cancel-logout-btn').addEventListener('click', () => {
+          logoutModal.classList.add('hidden');
+        });
+        logoutModal.addEventListener('click', (e) => {
+          if (e.target === logoutModal) logoutModal.classList.add('hidden');
+        });
+
+        document.getElementById('confirm-logout-btn').addEventListener('click', async () => {
+          logoutSpinner.classList.remove('hidden');
+          try {
+            await fetch(LOGOUT_ENDPOINT, { method: 'POST', credentials: 'include' });
+          } catch (e) {
+            console.warn('Logout network note:', e);
+          } finally {
+            window.location.href = 'auth.html';
+          }
+        });
+
+        document.querySelectorAll('[data-action="refresh-tasks"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            closeProfileMenu();
+            loadTasks();
+          });
+        });
+
+        /* ==================== INITIALIZATION ==================== */
+        const todayMeta = getClinicDateParts();
+        document.getElementById('topbar-date-label').textContent = todayMeta.shortArabic;
+        document.getElementById('header-clinic-date').textContent = `اليوم: ${todayMeta.fullArabic}`;
+        document.getElementById('footer-year').textContent = todayMeta.year;
+
+        renderCategoryChips();
+
+        // Programmatic integration controller for QA / automated checks (no fake UI buttons)
+        window.A03Controller = {
+          reload: loadTasks,
+          loadRecords: (rawTasks) => {
+            state.tasks = (rawTasks || []).map(normalizeTaskRecord).filter(Boolean);
+            renderTelemetryStrip(state.tasks, false, false);
+            renderCategoryChips();
+            renderTasksStream();
+          },
+          showEmpty: () => {
+            state.tasks = [];
+            renderTelemetryStrip([], false, false);
+            renderCategoryChips();
+            renderTasksStream();
+          },
+          showError: setErrorUi,
+          showDrawerError: () => openTaskDetailsDrawer(null),
+          showAccessGuard
+        };
+
+        // Initial real backend fetch
+        loadTasks();
+      } catch (err) {
+        console.error('Admin Tasks A03 initialization error:', err);
+      }
+    })();
+  </script>
+</body>
+</html>

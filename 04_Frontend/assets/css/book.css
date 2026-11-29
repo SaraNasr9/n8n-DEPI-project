@@ -337,7 +337,7 @@ button.chip{min-height:44px}
   .ticket{transform:none!important}
 }
 @media print{
-  .header,.hero,.stepper,.result-actions,.mbar,.feedback,#copy-code-btn{display:none!important}
+  .header,.hero,.stepper,.result-actions,.confirm-alert-box,.mbar,.feedback,#copy-code-btn{display:none!important}
   main{padding:0}
   #step-3{margin:0}
   .pass{animation:none;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}

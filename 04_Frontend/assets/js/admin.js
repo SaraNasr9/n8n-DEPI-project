@@ -14,7 +14,9 @@
     calendar_sync_failed: { label: 'فشل المزامنة', classes: 'bg-rose-50 text-rose-700 border-rose-200', icon: 'sync_problem' },
     completed: { label: 'اكتملت الزيارة', classes: 'bg-teal-50 text-teal-800 border-teal-200', icon: 'verified' },
     no_show: { label: 'لم يحضر', classes: 'bg-slate-100 text-slate-700 border-slate-200', icon: 'person_off' },
-    cancelled: { label: 'ملغي', classes: 'bg-rose-50 text-rose-700 border-rose-200', icon: 'cancel' }
+    cancelled: { label: 'ملغي', classes: 'bg-rose-50 text-rose-700 border-rose-200', icon: 'cancel' },
+    cancelled_patient: { label: 'ملغي من قِبل المريض', classes: 'bg-rose-100 text-rose-800 border-rose-300 font-extrabold', icon: 'person_cancel' },
+    cancelled_staff: { label: 'ملغي من إدارة العيادة', classes: 'bg-slate-100 text-slate-700 border-slate-300 font-bold', icon: 'admin_panel_settings' }
   };
 
   const TASK_TYPES = {
@@ -29,11 +31,18 @@
   let currentUser = null;
   let catalogCache = null;
   let appointmentsCache = [];
+  let dashboardAppointmentsCache = [];
   let tasksCache = [];
   let feedbackCache = null;
   let activeAppointmentForAction = null;
   let activeStatusAction = null;
   let activeTaskFilter = 'all';
+
+  function localDateStr(offsetDays = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
 
   // Helpers
   function formatClinicDate(isoOrDateStr) {
@@ -63,6 +72,13 @@
     }
   }
 
+  function formatTimeOnly(a) {
+    if (typeof formatClinicTimeOnly === 'function') {
+      return formatClinicTimeOnly(a && a.startsAt, (a && (a.startsLocal || a.time)) || '');
+    }
+    return formatTime((a && (a.startsAt || a.time)) || '');
+  }
+
   function formatTodayLocal() {
     const d = new Date();
     const dayName = DAYS_AR[d.getDay()] || '';
@@ -75,6 +91,24 @@
   function getStatusMeta(status) {
     const key = String(status || '').toLowerCase();
     return STATUS_CONFIG[key] || { label: status || 'غير محدد', classes: 'bg-slate-100 text-slate-700 border-slate-200', icon: 'info' };
+  }
+
+  function effectiveStatus(a) {
+    if (!a) return 'unknown';
+    if (a.status === 'cancelled') {
+      if (a.cancelledBy === 'patient') return 'cancelled_patient';
+      if (a.cancelledBy === 'staff') return 'cancelled_staff';
+      return 'cancelled';
+    }
+    if (['completed', 'no_show'].includes(a.status)) return a.status;
+    if (a.status === 'calendar_sync_failed' && !a.patientConfirmed) return 'calendar_sync_failed';
+    return a.patientConfirmed ? 'confirmed' : 'pending_calendar_sync';
+  }
+
+  function formatMoney(price, currency) {
+    if (price == null || price === '') return '—';
+    const unit = (!currency || currency === 'EGP') ? 'ج.م' : currency === 'SAR' ? 'ر.س' : currency;
+    return `${Number(price).toLocaleString('ar-EG')} ${unit}`;
   }
 
   function showToast(message, type = 'success') {
@@ -323,7 +357,7 @@
   }
 
   async function loadDashboardAppointments() {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDateStr(0);
     const r = await Api.admin('appointments', { date: today });
     const skel = document.getElementById('dash-appts-skeleton');
     const tableWrap = document.getElementById('dash-appts-table-wrap');
@@ -332,8 +366,11 @@
     const empty = document.getElementById('dash-appts-empty');
 
     if (skel) skel.classList.add('hidden');
+    dashboardAppointmentsCache = r.ok && Array.isArray(r.data) ? r.data : [];
 
     if (!r.ok || !r.data || !r.data.length) {
+      if (tableBody) tableBody.innerHTML = '';
+      if (mobileCards) mobileCards.innerHTML = '';
       if (tableWrap) tableWrap.classList.add('hidden');
       if (mobileCards) mobileCards.classList.add('hidden');
       if (empty) { empty.classList.remove('hidden'); empty.classList.add('flex'); }
@@ -348,10 +385,10 @@
 
     if (tableBody) {
       tableBody.innerHTML = appts.map(a => {
-        const st = getStatusMeta(a.status);
+        const st = getStatusMeta(effectiveStatus(a));
         return `
           <tr class="hover:bg-main-bg/75 transition-colors">
-            <td class="py-3.5 px-5 font-bold text-main-text tabular-nums whitespace-nowrap" dir="ltr">${esc(a.startsLocal || a.time || '—')}</td>
+            <td class="py-3.5 px-5 font-bold text-main-text tabular-nums whitespace-nowrap" dir="ltr">${esc(formatTimeOnly(a))}</td>
             <td class="py-3.5 px-4 font-semibold text-main-text">${esc(a.patientName || 'مريض')}</td>
             <td class="py-3.5 px-4">
               <span class="font-semibold text-main-text block">${esc(a.serviceName || '—')}</span>
@@ -376,16 +413,21 @@
 
     if (mobileCards) {
       mobileCards.innerHTML = appts.map(a => {
-        const st = getStatusMeta(a.status);
+        const st = getStatusMeta(effectiveStatus(a));
         return `
           <div class="rounded-xl border border-border-subtle bg-surface p-3.5 flex flex-col gap-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-main-text text-xs tabular-nums" dir="ltr">${esc(a.startsLocal || a.time || '—')}</span>
+              <span class="font-bold text-main-text text-xs tabular-nums" dir="ltr">${esc(formatTimeOnly(a))}</span>
               <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${st.classes}">
                 <span class="material-symbols-outlined text-[13px]">${st.icon}</span>
                 <span>${esc(st.label)}</span>
               </span>
             </div>
+            ${(a.status === 'cancelled' && a.cancelReason) ? `
+              <div class="text-xs font-bold text-rose-800/90 mt-0.5">
+                السبب: ${esc(a.cancelReason)}
+              </div>
+            ` : ''}
             <div>
               <span class="font-bold text-main-text block text-sm">${esc(a.patientName || 'مريض')}</span>
               <span class="text-xs text-secondary-text block">${esc(a.serviceName || '')} — ${esc(a.doctorName || '')}</span>
@@ -553,6 +595,8 @@
     const empty = document.getElementById('appointments-empty');
 
     if (skel) skel.classList.remove('hidden');
+    if (tableBody) tableBody.innerHTML = '';
+    if (mobileCards) mobileCards.innerHTML = '';
     if (tableWrap) tableWrap.classList.add('hidden');
     if (mobileCards) mobileCards.classList.add('hidden');
     if (empty) { empty.classList.add('hidden'); empty.classList.remove('flex'); }
@@ -565,6 +609,7 @@
     if (skel) skel.classList.add('hidden');
 
     if (!res.ok) {
+      appointmentsCache = [];
       if (res.status === 401 || res.status === 403) return showAccessGuard(res.status);
       showToast(res.message || 'تعذر تحميل المواعيد', 'error');
       return;
@@ -579,6 +624,10 @@
     }
 
     if (!list.length) {
+      if (tableBody) tableBody.innerHTML = '';
+      if (mobileCards) mobileCards.innerHTML = '';
+      if (tableWrap) tableWrap.classList.add('hidden');
+      if (mobileCards) mobileCards.classList.add('hidden');
       if (empty) { empty.classList.remove('hidden'); empty.classList.add('flex'); }
       return;
     }
@@ -589,28 +638,35 @@
     // Desktop Table
     if (tableBody) {
       tableBody.innerHTML = list.map(a => {
-        const st = getStatusMeta(a.status);
+        const st = getStatusMeta(effectiveStatus(a));
         const canOperate = ['confirmed', 'pending_calendar_sync', 'calendar_sync_failed'].includes(a.status);
 
         return `
           <tr class="hover:bg-main-bg/75 transition-colors">
             <td class="py-3.5 px-5 whitespace-nowrap">
-              <span class="font-extrabold text-main-text tabular-nums block" dir="ltr">${esc(a.startsLocal || a.time || '—')}</span>
+              <span class="font-extrabold text-main-text tabular-nums block" dir="ltr">${esc(formatTimeOnly(a))}</span>
               <span class="text-xs text-secondary-text tabular-nums block">${esc(formatClinicDate(a.startsAt || a.date))}</span>
             </td>
             <td class="py-3.5 px-4">
               <span class="font-bold text-main-text block">${esc(a.patientName || 'مريض')}</span>
               <span class="text-xs text-secondary-text block tabular-nums" dir="ltr">${esc(a.patientPhone || '')}</span>
             </td>
-            <td class="py-3.5 px-4 font-semibold text-main-text">${esc(a.serviceName || '—')}</td>
+            <td class="py-3.5 px-4">
+              <span class="font-semibold text-main-text block">${esc(a.serviceName || '—')}</span>
+              <span class="text-xs text-primary font-bold block tabular-nums">${esc(formatMoney(a.price, a.currency))}${a.paymentMethod ? ` • ${esc(a.paymentMethod)}` : ''}</span>
+            </td>
             <td class="py-3.5 px-4 text-secondary-text font-medium">${esc(a.doctorName || '—')}</td>
             <td class="py-3.5 px-4 whitespace-nowrap">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold ${st.classes}">
                 <span class="material-symbols-outlined text-[15px]">${st.icon}</span>
                 <span>${esc(st.label)}</span>
               </span>
-              ${a.patientConfirmed ? '<div class="text-[11px] font-bold text-success mt-1">✓ حضور مؤكد</div>' : ''}
               ${a.syncError ? `<div class="text-[10px] text-error mt-0.5 max-w-[150px] truncate" title="${esc(a.syncError)}">${esc(a.syncError)}</div>` : ''}
+              ${(a.status === 'cancelled' && a.cancelReason) ? `
+                <div class="text-[11px] font-bold text-rose-800/90 mt-1 max-w-[170px] truncate" title="${esc(a.cancelReason)}">
+                  السبب: ${esc(a.cancelReason)}
+                </div>
+              ` : ''}
             </td>
             <td class="py-3.5 px-5 text-left whitespace-nowrap">
               <div class="flex items-center justify-end gap-1.5">
@@ -638,18 +694,23 @@
     // Mobile Stacked Cards
     if (mobileCards) {
       mobileCards.innerHTML = list.map(a => {
-        const st = getStatusMeta(a.status);
+        const st = getStatusMeta(effectiveStatus(a));
         const canOperate = ['confirmed', 'pending_calendar_sync', 'calendar_sync_failed'].includes(a.status);
 
         return `
           <div class="rounded-xl border border-border-subtle bg-surface p-4 flex flex-col gap-3 shadow-xs">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-main-text text-xs tabular-nums" dir="ltr">${esc(a.startsLocal || a.time || '—')} • ${esc(formatClinicDate(a.startsAt || a.date))}</span>
+              <span class="font-bold text-main-text text-xs tabular-nums" dir="ltr">${esc(formatTimeOnly(a))} • ${esc(formatClinicDate(a.startsAt || a.date))}</span>
               <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${st.classes}">
                 <span class="material-symbols-outlined text-[13px]">${st.icon}</span>
                 <span>${esc(st.label)}</span>
               </span>
             </div>
+            ${(a.status === 'cancelled' && a.cancelReason) ? `
+              <div class="text-xs font-bold text-rose-800/90 mt-0.5">
+                السبب: ${esc(a.cancelReason)}
+              </div>
+            ` : ''}
             <div>
               <span class="font-extrabold text-main-text block text-sm">${esc(a.patientName || 'مريض')}</span>
               <span class="text-xs text-secondary-text block tabular-nums" dir="ltr">${esc(a.patientPhone || '')}</span>
@@ -693,13 +754,13 @@
 
   function wireApptInspectButtons() {
     document.querySelectorAll('.btn-inspect-appt').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.onclick = () => {
         const apptId = btn.dataset.apptId;
-        const appt = appointmentsCache.find(x => x.id === apptId);
+        const appt = appointmentsCache.find(x => x.id === apptId) || dashboardAppointmentsCache.find(x => x.id === apptId);
         if (!appt) return;
         renderAppointmentDrawer(appt);
         openDrawer('appointment-drawer');
-      });
+      };
     });
   }
 
@@ -709,8 +770,14 @@
     const footerEl = document.getElementById('drawer-appt-footer');
     if (refEl) refEl.textContent = `معرف الموعد: ${a.id || '—'}`;
 
-    const st = getStatusMeta(a.status);
+    const st = getStatusMeta(effectiveStatus(a));
     const canOperate = ['confirmed', 'pending_calendar_sync', 'calendar_sync_failed'].includes(a.status);
+    const acctName = a.accountName || a.patientName || 'مريض';
+    const acctPhone = a.accountPhone || a.patientPhone || '';
+    const acctEmail = a.accountEmail || a.patientEmail || '';
+    const bookName = a.contactName || a.patientName || 'مريض';
+    const bookPhone = a.contactPhone || a.patientPhone || '';
+    const bookEmail = a.contactEmail || a.patientEmail || '';
 
     if (bodyEl) {
       bodyEl.innerHTML = `
@@ -723,16 +790,31 @@
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <span class="text-xs font-bold text-secondary-text">بيانات المريض:</span>
-          <div class="p-3.5 rounded-xl bg-surface border border-border-subtle flex flex-col gap-1.5">
-            <span class="text-sm font-extrabold text-main-text">${esc(a.patientName || 'مريض')}</span>
+          <span class="text-xs font-bold text-secondary-text">حساب المريض:</span>
+          <div class="p-3.5 rounded-xl bg-main-bg/60 border border-border-subtle flex flex-col gap-1.5">
+            <span class="text-sm font-extrabold text-main-text">${esc(acctName)}</span>
             <div class="flex items-center gap-2 text-xs text-secondary-text">
               <span class="material-symbols-outlined text-base text-primary">phone</span>
-              <a href="tel:${esc(a.patientPhone || '')}" class="tabular-nums hover:underline" dir="ltr">${esc(a.patientPhone || 'غير مسجل')}</a>
+              <a href="tel:${esc(acctPhone)}" class="tabular-nums hover:underline" dir="ltr">${esc(acctPhone || 'غير مسجل')}</a>
             </div>
             <div class="flex items-center gap-2 text-xs text-secondary-text">
               <span class="material-symbols-outlined text-base text-primary">mail</span>
-              <a href="mailto:${esc(a.patientEmail || '')}" class="hover:underline" dir="ltr">${esc(a.patientEmail || 'غير مسجل')}</a>
+              <a href="mailto:${esc(acctEmail)}" class="hover:underline" dir="ltr">${esc(acctEmail || 'غير مسجل')}</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <span class="text-xs font-bold text-secondary-text">بيانات المريض (المُرسلة في الحجز):</span>
+          <div class="p-3.5 rounded-xl bg-surface border border-border-subtle flex flex-col gap-1.5">
+            <span class="text-sm font-extrabold text-main-text">${esc(bookName)}</span>
+            <div class="flex items-center gap-2 text-xs text-secondary-text">
+              <span class="material-symbols-outlined text-base text-primary">phone</span>
+              <a href="tel:${esc(bookPhone)}" class="tabular-nums hover:underline" dir="ltr">${esc(bookPhone || 'غير مسجل')}</a>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-secondary-text">
+              <span class="material-symbols-outlined text-base text-primary">mail</span>
+              <a href="mailto:${esc(bookEmail)}" class="hover:underline" dir="ltr">${esc(bookEmail || 'غير مسجل')}</a>
             </div>
           </div>
         </div>
@@ -754,9 +836,31 @@
             </div>
             <div class="flex justify-between text-xs">
               <span class="text-secondary-text">الوقت المحدد:</span>
-              <span class="font-bold text-primary tabular-nums" dir="ltr">${esc(a.startsLocal || a.time || '—')}</span>
+              <span class="font-bold text-primary tabular-nums" dir="ltr">${esc(formatTimeOnly(a))}</span>
+            </div>
+            ${a.visitType ? `
+              <div class="flex justify-between text-xs">
+                <span class="text-secondary-text">نوع الزيارة:</span>
+                <span class="font-bold text-main-text">${esc(a.visitType)}</span>
+              </div>
+            ` : ''}
+            <div class="flex justify-between text-xs pt-1.5 border-t border-border-subtle/70">
+              <span class="text-secondary-text">المبلغ:</span>
+              <span class="font-extrabold text-primary tabular-nums">${esc(formatMoney(a.price, a.currency))}</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span class="text-secondary-text">طريقة الدفع / التأمين:</span>
+              <span class="font-bold text-main-text">${esc(a.paymentMethod || 'دفع مباشر بالعيادة')}</span>
             </div>
           </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl ${a.notes ? 'bg-soft-mint/60 border-primary/20' : 'bg-main-bg border-border-subtle'} border flex flex-col gap-1">
+          <span class="text-xs font-bold ${a.notes ? 'text-primary' : 'text-secondary-text'} flex items-center gap-1">
+            <span class="material-symbols-outlined text-base">notes</span>
+            ملاحظات المريض للطبيب
+          </span>
+          <span class="text-xs ${a.notes ? 'text-main-text' : 'text-secondary-text'} leading-relaxed whitespace-pre-line">${esc(a.notes || 'لا توجد ملاحظات')}</span>
         </div>
 
         ${a.syncError ? `
@@ -769,10 +873,21 @@
           </div>
         ` : ''}
 
-        ${a.cancelReason ? `
-          <div class="p-3.5 rounded-xl bg-slate-100 border border-border-subtle flex flex-col gap-1">
-            <span class="text-xs font-bold text-secondary-text">سبب الإلغاء:</span>
-            <span class="text-xs text-main-text leading-relaxed">${esc(a.cancelReason)}</span>
+        ${(a.cancelReason || a.status === 'cancelled') ? `
+          <div class="p-3.5 rounded-xl ${a.cancelledBy === 'patient' ? 'bg-rose-50/90 border-2 border-rose-200' : 'bg-slate-100 border border-border-subtle'} flex flex-col gap-2 shadow-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold ${a.cancelledBy === 'patient' ? 'text-rose-800' : 'text-slate-800'} flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[17px] ${a.cancelledBy === 'patient' ? 'text-rose-700' : 'text-slate-600'}">${a.cancelledBy === 'patient' ? 'person_cancel' : 'admin_panel_settings'}</span>
+                <span>${a.cancelledBy === 'patient' ? 'قام المستخدم (المريض) بإلغاء هذا الموعد' : (a.cancelledBy === 'staff' ? 'تم إلغاء الموعد بواسطة إدارة العيادة' : 'تفاصيل إلغاء الموعد')}</span>
+              </span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-black ${a.cancelledBy === 'patient' ? 'bg-rose-200 text-rose-900 border border-rose-300' : 'bg-slate-200 text-slate-800 border border-slate-300'}">
+                ${a.cancelledBy === 'patient' ? 'إلغاء من المريض' : 'إلغاء من الإدارة'}
+              </span>
+            </div>
+            <div class="p-2.5 rounded-lg bg-surface border border-border-subtle/80 flex flex-col gap-1 text-xs">
+              <span class="text-secondary-text font-bold">سبب الإلغاء المدخل:</span>
+              <span class="font-extrabold text-main-text whitespace-pre-line leading-relaxed text-sm">${esc(a.cancelReason || (a.cancelledBy === 'patient' ? 'تم الإلغاء من قبل المريض دون إدخال سبب إضافي' : 'تم الإلغاء بدون ذكر سبب'))}</span>
+            </div>
           </div>
         ` : ''}
       `;
@@ -1563,9 +1678,11 @@
       }
     });
 
-    // Close Drawers & Modals
-    document.querySelectorAll('.drawer-close-btn').forEach(b => b.addEventListener('click', closeAllDrawers));
-    document.querySelectorAll('.modal-cancel-btn').forEach(b => b.addEventListener('click', closeAllModals));
+    // Close Drawers & Modals (delegated so dynamically rendered footer buttons work too)
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('.drawer-close-btn')) closeAllDrawers();
+      if (e.target.closest('.modal-cancel-btn')) closeAllModals();
+    });
     document.getElementById('drawer-backdrop')?.addEventListener('click', closeAllDrawers);
 
     document.addEventListener('keydown', (e) => {
@@ -1613,18 +1730,14 @@
     document.getElementById('appt-filter-doctor')?.addEventListener('change', loadAppointments);
 
     document.getElementById('quick-date-today')?.addEventListener('click', () => {
-      const today = new Date().toISOString().slice(0, 10);
       const dateInp = document.getElementById('appt-filter-date');
-      if (dateInp) dateInp.value = today;
+      if (dateInp) dateInp.value = localDateStr(0);
       loadAppointments();
     });
 
     document.getElementById('quick-date-tomorrow')?.addEventListener('click', () => {
-      const d = new Date();
-      d.setDate(d.getDate() + 1);
-      const tom = d.toISOString().slice(0, 10);
       const dateInp = document.getElementById('appt-filter-date');
-      if (dateInp) dateInp.value = tom;
+      if (dateInp) dateInp.value = localDateStr(1);
       loadAppointments();
     });
 
@@ -1638,7 +1751,7 @@
       const dateInp = document.getElementById('appt-filter-date');
       const docInp = document.getElementById('appt-filter-doctor');
       const stInp = document.getElementById('appt-filter-status');
-      if (dateInp) dateInp.value = new Date().toISOString().slice(0, 10);
+      if (dateInp) dateInp.value = localDateStr(0);
       if (docInp) docInp.value = '';
       if (stInp) stInp.value = '';
       loadAppointments();
@@ -1655,7 +1768,7 @@
     });
 
     const dateFilter = document.getElementById('appt-filter-date');
-    if (dateFilter) dateFilter.value = new Date().toISOString().slice(0, 10);
+    if (dateFilter) dateFilter.value = localDateStr(0);
 
     setupGlobalControls();
 

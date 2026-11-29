@@ -60,7 +60,9 @@ LANGUAGE sql STABLE SET search_path = app, public AS $$
     'startsLocal', app._local(a.starts_at), 'doctorId', d.id, 'doctorName', d.full_name,
     'serviceId', s.id, 'serviceName', s.name, 'price', s.price, 'currency', s.currency,
     'preparation', s.preparation, 'patientConfirmed', a.patient_confirmed_at IS NOT NULL,
-    'source', a.source, 'syncError', a.sync_error, 'cancelReason', a.cancel_reason,
+    'visitType', a.visit_type, 'paymentMethod', a.payment_method, 'notes', a.notes,
+    'contactName', a.contact_name, 'contactPhone', a.contact_phone, 'contactEmail', a.contact_email,
+    'source', a.source, 'syncError', a.sync_error, 'cancelReason', a.cancel_reason, 'cancelledBy', a.cancelled_by,
     'hasFeedback', EXISTS (SELECT 1 FROM app.feedback f WHERE f.appointment_id = a.id),
     'canChange', a.status IN ('pending_calendar_sync','confirmed','calendar_sync_failed') AND a.starts_at > now())
   FROM app.appointments a JOIN app.doctors d ON d.id = a.doctor_id JOIN app.services s ON s.id = a.service_id
@@ -291,8 +293,15 @@ BEGIN
   ELSE
     SELECT duration_minutes INTO v_dur FROM app.services WHERE id = v_srv;
     BEGIN
-      INSERT INTO app.appointments(patient_id, doctor_id, service_id, starts_at, ends_at, source)
+      INSERT INTO app.appointments(patient_id, doctor_id, service_id, starts_at, ends_at,
+                                   contact_name, contact_phone, contact_email, visit_type, payment_method, notes, source)
       VALUES (v_user, v_doc, v_srv, v_start, v_start + make_interval(mins => v_dur),
+              left(trim(coalesce(p->>'patientName','')), 120),
+              left(trim(coalesce(p->>'patientPhone','')), 40),
+              left(trim(coalesce(p->>'patientEmail','')), 200),
+              left(trim(coalesce(p->>'visitType','')), 60),
+              left(trim(coalesce(p->>'paymentMethod','')), 120),
+              left(trim(coalesce(p->>'notes','')), 1000),
               CASE WHEN p->>'source' IN ('web','chat','staff') THEN p->>'source' ELSE 'web' END)
       RETURNING id INTO v_id;
     EXCEPTION WHEN exclusion_violation THEN      -- lost the race: database guard wins
@@ -343,6 +352,7 @@ BEGIN
     v_res := app._r(false,422,'CHANGE_CUTOFF', format('Changes are allowed up to %s minutes before the appointment. Please call the clinic.', c.cancel_cutoff_minutes));
   ELSIF v_act = 'cancel' THEN
     UPDATE app.appointments SET status='cancelled', cancel_reason=left(coalesce(p->>'reason',''),300),
+           cancelled_by=CASE WHEN v_role='staff' THEN 'staff' ELSE 'patient' END,
            updated_at=now(), version=version+1 WHERE id = a.id;
     UPDATE app.reminders SET status='skipped' WHERE appointment_id = a.id AND status IN ('pending','processing');
     INSERT INTO app.outbox_events(event_type, appointment_id) VALUES ('calendar.delete', a.id);
@@ -776,7 +786,13 @@ BEGIN
 
   ELSIF v_op = 'appointments' THEN
     BEGIN v_date := nullif(p->>'date','')::date; EXCEPTION WHEN others THEN RETURN app._r(false,400,'INVALID_DATE','Date must be YYYY-MM-DD.'); END;
-    RETURN app._r(true,200,'OK','OK', coalesce((SELECT jsonb_agg(app._appt(a.id) || jsonb_build_object('patientName',u.full_name,'patientEmail',u.email,'patientPhone',u.phone)
+    RETURN app._r(true,200,'OK','OK', coalesce((SELECT jsonb_agg(app._appt(a.id) || jsonb_build_object(
+                    'patientName', coalesce(nullif(a.contact_name,''), u.full_name),
+                    'patientEmail', coalesce(nullif(a.contact_email,''), u.email),
+                    'patientPhone', coalesce(nullif(a.contact_phone,''), u.phone),
+                    'accountName', u.full_name,
+                    'accountPhone', u.phone,
+                    'accountEmail', u.email)
                     ORDER BY a.starts_at) FROM app.appointments a JOIN app.users u ON u.id=a.patient_id
        WHERE (v_date IS NULL OR (a.starts_at AT TIME ZONE v_tz)::date = v_date)
          AND (coalesce(p->>'status','') = '' OR a.status = p->>'status')

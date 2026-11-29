@@ -151,6 +151,25 @@
     </section>
   </main>
 
+  <!-- Cancel Appointment Modal -->
+  <div id="cancelApptModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle">
+    <div class="modal-dialog">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px;">
+        <h3 id="cancelModalTitle" style="margin:0; font-size:1.1rem; font-weight:800;">تأكيد إلغاء الموعد</h3>
+        <button type="button" class="btn small ghost" id="cancelModalClose" aria-label="إغلاق">✕</button>
+      </div>
+      <p id="cancelModalInfo" class="muted" style="margin:0 0 14px; font-size:0.9rem;"></p>
+      <div class="form-group" style="margin-bottom:16px;">
+        <label for="cancelReasonInput" style="display:block; font-weight:700; margin-bottom:6px;">سبب الإلغاء <span class="muted" style="font-weight:400;">(اختياري)</span></label>
+        <textarea id="cancelReasonInput" rows="3" maxlength="300" placeholder="اكتب سبب الإلغاء ليظهر لإدارة العيادة..." style="width:100%; padding:10px 12px; border:1px solid var(--color-border); border-radius:var(--radius-md); font:inherit;"></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn ghost" id="cancelModalBack">تراجع</button>
+        <button type="button" class="btn danger" id="cancelModalConfirm">تأكيد الإلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <script src="assets/js/i18n.js"></script>
   <script src="assets/js/api.js"></script>
   <script src="assets/js/layout.js"></script>

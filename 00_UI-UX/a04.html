@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>تقييمات المرضى — عيادة الرعاية المتكاملة</title>
+
+  <!-- Google Fonts: Mandatory Cairo & Material Symbols -->
+  <link href="https://fonts.googleapis.com" rel="preconnect" />
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#0F766E",
+            "primary-hover": "#0B5E58",
+            "secondary": "#0D9488",
+            "medical-blue": "#1E40AF",
+            "soft-blue": "#DBEAFE",
+            "soft-mint": "#F0FDFA",
+            "main-bg": "#F8FAFC",
+            "surface": "#FFFFFF",
+            "rail-bg": "#F1F5F9",
+            "main-text": "#102A43",
+            "secondary-text": "#64748B",
+            "border-subtle": "#E2E8F0",
+            "success": "#15803D",
+            "success-soft": "#DCFCE7",
+            "warning": "#B45309",
+            "warning-soft": "#FEF3C7",
+            "error": "#B91C1C",
+            "error-soft": "#FEE2E2",
+            "slate-teal": "#133238",
+            "slate-teal-mid": "#184047",
+            "slate-teal-deep": "#0F292E",
+            "sidebar-accent": "#A8E1D9",
+            "sidebar-muted": "#B8D0D1"
+          },
+          fontFamily: {
+            "sans": ["Cairo", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    @layer base {
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: 'Cairo', sans-serif;
+        background-color: #F8FAFC;
+        color: #102A43;
+        overscroll-behavior: none;
+      }
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Desktop Sidebar Collapsible Transitions (Reused from A01–A03) */
+    .admin-sidebar {
+      width: 260px;
+      transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .admin-main-shell {
+      transition: padding-right 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (min-width: 1024px) {
+      .admin-main-shell {
+        padding-right: 260px;
+      }
+      body.sidebar-collapsed .admin-sidebar {
+        width: 78px;
+      }
+      body.sidebar-collapsed .admin-main-shell {
+        padding-right: 78px;
+      }
+      body.sidebar-collapsed .sidebar-label,
+      body.sidebar-collapsed .sidebar-brand-text,
+      body.sidebar-collapsed .sidebar-badge,
+      body.sidebar-collapsed .sidebar-footer-meta {
+        display: none;
+      }
+      body.sidebar-collapsed .sidebar-nav-link,
+      body.sidebar-collapsed .sidebar-brand-row,
+      body.sidebar-collapsed .sidebar-footer-card {
+        justify-content: center;
+        padding-right: 0;
+        padding-left: 0;
+      }
+    }
+
+    /* Subtle reveal animation */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 200ms ease-out;
+    }
+
+    /* Accessible Focus Ring */
+    :focus-visible {
+      outline: 2px solid #0F766E;
+      outline-offset: 2px;
+    }
+
+    /* Clean thin scrollbar */
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.25);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+
+<body class="bg-main-bg text-main-text antialiased min-h-screen overflow-x-hidden">
+
+  <!-- ==================== UNAUTHORIZED / SESSION EXPIRED ACCESS GUARD (HTTP 401 / 403) ==================== -->
+  <div id="access-guard-screen" class="hidden fixed inset-0 z-[120] bg-main-bg flex items-center justify-center p-5" role="alertdialog" aria-modal="true" aria-labelledby="guard-title">
+    <div class="w-full max-w-md rounded-2xl bg-surface border border-border-subtle shadow-lg p-7 sm:p-8 text-center flex flex-col items-center gap-4 animate-fade-up">
+      <div id="guard-icon-wrap" class="w-14 h-14 rounded-2xl bg-error-soft text-error flex items-center justify-center">
+        <span id="guard-icon" class="material-symbols-outlined text-3xl">gpp_bad</span>
+      </div>
+      <h1 id="guard-title" class="text-xl font-extrabold text-main-text">غير مصرح بالوصول إلى تقييمات المرضى</h1>
+      <p id="guard-desc" class="text-sm text-secondary-text leading-relaxed">
+        هذه الصفحة مخصصة لموظفي العيادة المصرح لهم فقط. يرجى تسجيل الدخول بحساب موظف معتمد للمتابعة.
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2 w-full">
+        <a href="auth.html" class="flex-1 min-w-[150px] min-h-[44px] px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors">
+          <span class="material-symbols-outlined text-lg">login</span>
+          <span>تسجيل الدخول</span>
+        </a>
+        <a href="index.html" class="min-h-[44px] px-4 py-2.5 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text text-sm font-bold flex items-center justify-center transition-colors">
+          الموقع الرئيسي
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MOBILE / TABLET SIDEBAR BACKDROP ==================== -->
+  <div id="sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-main-text/45 backdrop-blur-[2px] lg:hidden transition-opacity" aria-hidden="true"></div>
+
+  <!-- ==================== APPLICATION SHELL (REUSED FROM A01–A03) ==================== -->
+  <div id="admin-app-shell" class="min-h-screen flex flex-col">
+
+    <!-- ==================== RIGHT-SIDE PERSISTENT CALM SLATE-TEAL SIDEBAR (RTL) ==================== -->
+    <aside
+      id="admin-sidebar"
+      aria-label="القائمة الإدارية الرئيسية"
+      class="admin-sidebar fixed top-0 bottom-0 right-0 z-50 bg-gradient-to-b from-slate-teal via-slate-teal-mid to-slate-teal-deep text-slate-50 border-l border-white/10 shadow-[0_0_40px_rgba(15,41,46,0.22)] flex flex-col justify-between translate-x-full lg:translate-x-0"
+    >
+      <!-- Sidebar Top -->
+      <div class="flex flex-col flex-1 min-h-0">
+        <div class="sidebar-brand-row h-16 px-4 border-b border-white/10 flex items-center justify-between gap-2.5 shrink-0">
+          <a href="a01_dashboard.html" class="flex items-center gap-3 min-w-0 rounded-xl focus-visible:outline-sidebar-accent">
+            <div class="w-10 h-10 rounded-xl bg-sidebar-accent/15 border border-sidebar-accent/30 text-sidebar-accent flex items-center justify-center overflow-hidden shrink-0">
+              <img
+                src="https://lh3.googleusercontent.com/aida/ALJJyrBxCd8cQwvJwjJYTiyWlQdFjmaexbULbQjwB8pPluVhUXETxf2BPsma2dpphKEFx4SEgBRpr-0KgJPv2EJdlb_GGx4hBaaglvQhpTgcxWJob_qUUJcCawrxmMMFKd_Im3zRaZ6pOTfzKme2nfKyIVM-yp8IvTZ-0UUE4xqYhX531FaVFThznEo7a59GdAFQNa3H3NOhCaKTe1DTSbX5qrRjoVGTh58OJ5j3RND3fu4"
+                alt="شعار عيادة الرعاية المتكاملة"
+                class="w-full h-full object-cover"
+                onerror="handleLogoError(this)"
+              />
+            </div>
+            <div class="sidebar-brand-text flex flex-col min-w-0">
+              <span class="text-sm font-extrabold text-white leading-tight truncate">عيادة الرعاية المتكاملة</span>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sidebar-accent mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-sidebar-accent"></span>
+                لوحة الإدارة
+              </span>
+            </div>
+          </a>
+
+          <button id="close-mobile-sidebar" type="button" aria-label="إغلاق القائمة" class="lg:hidden w-9 h-9 rounded-xl hover:bg-white/10 text-sidebar-muted hover:text-white flex items-center justify-center transition-colors shrink-0">
+            <span class="material-symbols-outlined text-xl">close</span>
+          </button>
+        </div>
+
+        <!-- Main Navigation (Exact 5 items — A04 Active) -->
+        <nav aria-label="أقسام الإدارة" class="thin-scroll flex-1 overflow-y-auto px-3 py-5 flex flex-col gap-1.5">
+          <!-- 01 — لوحة التحكم -->
+          <a
+            href="a01_dashboard.html"
+            title="لوحة التحكم"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">dashboard</span>
+            <span class="sidebar-label text-sm truncate">لوحة التحكم</span>
+          </a>
+
+          <!-- 02 — المواعيد -->
+          <a
+            href="a02_appointments.html"
+            title="المواعيد"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">calendar_month</span>
+            <span class="sidebar-label text-sm truncate">المواعيد</span>
+          </a>
+
+          <!-- 03 — مهام الموظفين -->
+          <a
+            href="a03_tasks.html"
+            title="مهام الموظفين"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">assignment</span>
+            <span class="sidebar-label text-sm truncate">مهام الموظفين</span>
+          </a>
+
+          <!-- 04 — تقييمات المرضى (Active) -->
+          <a
+            href="a04_feedback.html"
+            aria-current="page"
+            title="تقييمات المرضى"
+            class="sidebar-nav-link relative flex items-center gap-3 px-3.5 py-3 rounded-xl bg-white/[0.11] text-white font-bold shadow-xs transition-all"
+          >
+            <span aria-hidden="true" class="absolute right-0 top-2.5 bottom-2.5 w-1 rounded-l-full bg-sidebar-accent"></span>
+            <span class="material-symbols-outlined text-[22px] text-sidebar-accent shrink-0" style="font-variation-settings: 'FILL' 1;">reviews</span>
+            <span class="sidebar-label text-sm truncate">تقييمات المرضى</span>
+          </a>
+
+          <!-- 05 — إدارة العيادة -->
+          <a
+            href="a05-catalog.html"
+            title="إدارة العيادة"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">stethoscope</span>
+            <span class="sidebar-label text-sm truncate">إدارة العيادة</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="p-3 border-t border-white/10 bg-slate-teal-deep/60 flex flex-col gap-2 shrink-0">
+        <div class="sidebar-footer-card flex items-center gap-3 px-2.5 py-2 rounded-xl bg-white/[0.05] border border-white/8">
+          <div id="sidebar-staff-avatar" class="w-9 h-9 rounded-full bg-sidebar-accent/20 border border-sidebar-accent/35 text-sidebar-accent text-xs font-extrabold flex items-center justify-center shrink-0">
+            م إ
+          </div>
+          <div class="sidebar-footer-meta flex flex-col min-w-0">
+            <span id="sidebar-staff-name" class="text-xs font-bold text-white truncate">موظف الإدارة</span>
+            <span id="sidebar-staff-role" class="text-[11px] text-sidebar-muted truncate">فريق إدارة العيادة</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          data-action="logout"
+          title="تسجيل الخروج"
+          class="sidebar-nav-link w-full min-h-[42px] flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-rose-200 hover:text-white hover:bg-rose-500/20 transition-colors cursor-pointer"
+        >
+          <span class="material-symbols-outlined text-lg shrink-0">logout</span>
+          <span class="sidebar-label truncate">تسجيل الخروج</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN WORKSPACE SHELL ==================== -->
+    <div class="admin-main-shell flex-1 flex flex-col min-w-0">
+
+      <!-- ==================== COMPACT ADMINISTRATIVE TOPBAR ==================== -->
+      <header class="sticky top-0 z-30 h-16 bg-surface/92 backdrop-blur-md border-b border-border-subtle">
+        <div class="h-full max-w-[1450px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+
+          <!-- Right: Sidebar Controls + Breadcrumb -->
+          <div class="flex items-center gap-3 min-w-0">
+            <button
+              id="open-mobile-sidebar"
+              type="button"
+              aria-label="فتح القائمة الجانبية"
+              class="lg:hidden w-10 h-10 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              <span class="material-symbols-outlined text-xl">menu</span>
+            </button>
+
+            <button
+              id="toggle-desktop-sidebar"
+              type="button"
+              aria-label="طي أو توسيع القائمة الجانبية"
+              aria-expanded="true"
+              class="hidden lg:flex w-9 h-9 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-secondary-text hover:text-main-text items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              <span id="collapse-icon" class="material-symbols-outlined text-xl">dock_to_left</span>
+            </button>
+
+            <nav aria-label="مسار الصفحة" class="flex items-center gap-1.5 text-xs sm:text-sm min-w-0">
+              <a href="a01_dashboard.html" class="font-semibold text-secondary-text hover:text-primary transition-colors truncate">لوحة التحكم</a>
+              <span class="text-border-subtle font-bold">/</span>
+              <span class="font-bold text-primary truncate">تقييمات المرضى</span>
+            </nav>
+          </div>
+
+          <!-- Left: Dynamic Clinic Date + Staff Profile Dropdown -->
+          <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-main-bg border border-border-subtle text-xs font-semibold text-secondary-text tabular-nums">
+              <span class="material-symbols-outlined text-base text-primary">today</span>
+              <span id="topbar-date-label">—</span>
+            </div>
+
+            <div class="relative" id="topbar-profile-wrap">
+              <button
+                id="topbar-profile-btn"
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded="false"
+                class="inline-flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-full border border-border-subtle bg-surface hover:bg-main-bg transition-colors cursor-pointer"
+              >
+                <span id="topbar-staff-avatar" class="w-8 h-8 rounded-full bg-slate-teal text-sidebar-accent text-xs font-extrabold flex items-center justify-center shrink-0">
+                  م إ
+                </span>
+                <div class="hidden sm:flex flex-col text-right leading-tight max-w-[130px]">
+                  <span id="topbar-staff-name" class="text-xs font-bold text-main-text truncate">موظف الإدارة</span>
+                  <span id="topbar-staff-role" class="text-[10px] font-medium text-secondary-text truncate">فريق إدارة العيادة</span>
+                </div>
+                <span id="topbar-profile-chevron" class="material-symbols-outlined text-lg text-secondary-text transition-transform">expand_more</span>
+              </button>
+
+              <div
+                id="topbar-profile-menu"
+                role="menu"
+                class="hidden absolute left-0 top-[calc(100%+8px)] w-56 rounded-2xl bg-surface border border-border-subtle shadow-[0_18px_38px_-14px_rgba(16,42,67,0.18)] p-2 z-50 animate-fade-up"
+              >
+                <div class="px-3 py-2 border-b border-border-subtle mb-1">
+                  <span id="menu-staff-name" class="block text-xs font-extrabold text-main-text truncate">موظف الإدارة</span>
+                  <span id="menu-staff-role" class="block text-[11px] text-secondary-text truncate mt-0.5">فريق إدارة العيادة</span>
+                </div>
+                <button
+                  type="button"
+                  data-action="refresh-feedback"
+                  role="menuitem"
+                  class="w-full text-right flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-main-text hover:bg-rail-bg transition-colors cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-lg text-primary">refresh</span>
+                  <span>تحديث بيانات التقييمات</span>
+                </button>
+                <div class="my-1 border-t border-border-subtle"></div>
+                <button
+                  type="button"
+                  data-action="logout"
+                  role="menuitem"
+                  class="w-full text-right flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-error hover:bg-error-soft/70 transition-colors cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-lg">logout</span>
+                  <span>تسجيل الخروج</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </header>
+
+      <!-- ==================== MAIN CONTENT AREA ==================== -->
+      <main class="flex-1 w-full max-w-[1450px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 flex flex-col gap-7 lg:gap-8">
+
+        <!-- ==================== SECTIONS 01 & 02: CANVAS-FIRST PAGE HEADER + COMPACT PERIOD DROPDOWN ==================== -->
+        <section aria-labelledby="page-heading" class="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+          <!-- Page Introduction (Canvas-First — No Card) -->
+          <div class="flex flex-col gap-1.5">
+            <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-primary">
+              <span class="w-2 h-2 rounded-full bg-primary"></span>
+              <span>تحليل تجربة المرضى</span>
+              <span class="text-border-subtle">•</span>
+              <span id="active-period-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-soft-mint border border-primary/20 text-primary font-bold">
+                <span class="material-symbols-outlined text-[14px]">date_range</span>
+                <span id="active-period-text">آخر 7 أيام</span>
+              </span>
+            </div>
+            <h1 id="page-heading" class="text-2xl sm:text-[2rem] font-extrabold text-main-text leading-tight">
+              تقييمات المرضى
+            </h1>
+            <p class="text-sm sm:text-[0.95rem] text-secondary-text leading-relaxed max-w-2xl">
+              راجع آراء المرضى وتعرف على مستوى رضاهم عن الخدمات الطبية المقدمة.
+            </p>
+          </div>
+
+          <!-- Section 02: Compact Period Dropdown + Reset Action (Selected Option: ب — All Screen Sizes) -->
+          <div class="flex flex-col sm:flex-row sm:items-end gap-2.5 w-full lg:w-auto shrink-0">
+            <div class="flex flex-col gap-1 flex-1 sm:flex-initial sm:min-w-[205px]">
+              <label for="period-days-select" class="text-xs font-bold text-main-text">الفترة الزمنية</label>
+              <div class="relative">
+                <select
+                  id="period-days-select"
+                  class="w-full h-11 pr-10 pl-9 rounded-xl bg-surface border border-border-subtle hover:border-primary/50 text-xs sm:text-sm font-bold text-main-text appearance-none focus:border-primary focus:outline-none shadow-xs transition-colors cursor-pointer"
+                >
+                  <option value="7" selected>آخر 7 أيام</option>
+                  <option value="30">آخر 30 يوماً</option>
+                  <option value="90">آخر 90 يوماً</option>
+                  <option value="">كل الفترة</option>
+                </select>
+                <span class="material-symbols-outlined text-lg text-primary absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">calendar_month</span>
+                <span class="material-symbols-outlined text-lg text-secondary-text absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                id="reset-period-btn"
+                type="button"
+                class="flex-1 sm:flex-initial min-h-[44px] px-3.5 py-2 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-secondary-text hover:text-main-text text-xs sm:text-sm font-bold transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-base">restart_alt</span>
+                <span>إعادة تعيين</span>
+              </button>
+
+              <button
+                id="refresh-feedback-btn"
+                type="button"
+                data-action="refresh-feedback"
+                aria-label="تحديث التقييمات"
+                class="min-h-[44px] px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span id="refresh-icon" class="material-symbols-outlined text-lg">refresh</span>
+                <span class="hidden sm:inline">تحديث</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== GLOBAL LOADING STATUS BANNER + SKELETON STAGE ==================== -->
+        <div id="feedback-loading-stage" class="flex flex-col gap-6" aria-live="polite" aria-busy="true">
+          <div class="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-surface border border-border-subtle text-xs font-bold text-primary shadow-xs">
+            <span class="material-symbols-outlined text-base animate-spin">progress_activity</span>
+            <span>جاري تحميل التقييمات...</span>
+          </div>
+
+          <!-- Skeleton: Asymmetric Analytical Stage (5 + 7 cols) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 rounded-2xl bg-soft-mint border border-primary/15 p-6 animate-pulse flex flex-col gap-4">
+              <div class="w-28 h-4 rounded bg-primary/15"></div>
+              <div class="w-24 h-12 rounded-xl bg-primary/15"></div>
+              <div class="grid grid-cols-2 gap-3 pt-4 border-t border-primary/10">
+                <div class="h-14 rounded-xl bg-surface/80"></div>
+                <div class="h-14 rounded-xl bg-surface/80"></div>
+              </div>
+            </div>
+            <div class="lg:col-span-7 rounded-2xl bg-surface border border-border-subtle p-6 animate-pulse flex flex-col gap-3.5">
+              <div class="w-36 h-5 rounded bg-rail-bg"></div>
+              <div class="h-5 rounded-full bg-rail-bg"></div>
+              <div class="h-5 rounded-full bg-rail-bg"></div>
+              <div class="h-5 rounded-full bg-rail-bg"></div>
+              <div class="h-5 rounded-full bg-rail-bg"></div>
+              <div class="h-5 rounded-full bg-rail-bg"></div>
+            </div>
+          </div>
+
+          <!-- Skeleton: 3-Column Open Service Mini Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-pulse">
+            <div class="h-28 rounded-2xl bg-surface border border-border-subtle"></div>
+            <div class="h-28 rounded-2xl bg-surface border border-border-subtle"></div>
+            <div class="h-28 rounded-2xl bg-surface border border-border-subtle"></div>
+          </div>
+
+          <!-- Skeleton: Comments List -->
+          <div class="rounded-2xl bg-surface border border-border-subtle p-6 animate-pulse flex flex-col gap-4">
+            <div class="w-40 h-5 rounded bg-rail-bg"></div>
+            <div class="h-20 rounded-xl bg-rail-bg/75"></div>
+            <div class="h-20 rounded-xl bg-rail-bg/75"></div>
+          </div>
+        </div>
+
+        <!-- ==================== GLOBAL API ERROR STATE ==================== -->
+        <section id="feedback-error-stage" class="hidden rounded-2xl bg-surface border border-error/25 py-14 px-6 text-center flex-col items-center gap-3 animate-fade-up" role="alert">
+          <span class="w-14 h-14 rounded-2xl bg-error-soft text-error flex items-center justify-center">
+            <span class="material-symbols-outlined text-3xl">cloud_off</span>
+          </span>
+          <h2 class="text-lg font-extrabold text-error">تعذر تحميل بيانات التقييمات</h2>
+          <p id="feedback-error-desc" class="text-xs sm:text-sm text-secondary-text max-w-md leading-relaxed">
+            حدث خطأ أثناء تحميل البيانات. يرجى المحاولة مرة أخرى.
+          </p>
+          <button
+            id="error-retry-btn"
+            type="button"
+            data-action="refresh-feedback"
+            class="mt-1 w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold shadow-xs transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <span class="material-symbols-outlined text-lg">refresh</span>
+            <span>إعادة المحاولة</span>
+          </button>
+        </section>
+
+        <!-- ==================== GLOBAL EMPTY STATE (NO FEEDBACK RESPONSES AT ALL) ==================== -->
+        <section id="feedback-empty-stage" class="hidden rounded-2xl bg-surface border border-border-subtle py-16 px-6 text-center flex-col items-center gap-3 animate-fade-up">
+          <span class="w-16 h-16 rounded-2xl bg-soft-mint border border-primary/15 text-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-3xl">rate_review</span>
+          </span>
+          <h2 class="text-lg font-extrabold text-main-text">لا توجد تقييمات حتى الآن</h2>
+          <p class="text-xs sm:text-sm text-secondary-text max-w-md leading-relaxed">
+            ستظهر تقييمات المرضى هنا بعد إرسالهم لملاحظاتهم حول الزيارات.
+          </p>
+        </section>
+
+        <!-- ==================== POPULATED / PARTIAL DATA WORKSPACE ==================== -->
+        <div id="feedback-populated-stage" class="hidden flex-col gap-7 lg:gap-8 animate-fade-up">
+
+          <!-- ========== SECTIONS 03 & 04: ASYMMETRIC ANALYTICAL STAGE (5 Cols Soft Mint Focal + 7 Cols White Distribution) ========== -->
+          <section aria-labelledby="sec-overview-heading" class="flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="sec-overview-heading" class="text-lg sm:text-xl font-bold text-main-text">نظرة عامة على التقييمات</h2>
+              <span id="overview-period-note" class="text-xs font-semibold text-secondary-text"></span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
+
+              <!-- Right (5 Cols): Soft Mint Focal Summary Panel (Breaks 4-White-Box Monotony) -->
+              <div class="lg:col-span-5 rounded-2xl bg-soft-mint border border-primary/20 p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-[0_2px_10px_rgba(15,118,110,0.04)]">
+                <!-- Primary Average Rating Focal Display -->
+                <div id="avg-rating-block" class="flex flex-col gap-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-bold text-main-text">متوسط التقييم</span>
+                    <span class="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center shrink-0">
+                      <span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">star</span>
+                    </span>
+                  </div>
+
+                  <div class="flex flex-wrap items-baseline gap-2.5">
+                    <span id="metric-avg-value" class="text-4xl sm:text-[2.6rem] font-extrabold text-primary tabular-nums leading-none">—</span>
+                    <span id="metric-avg-scale" class="text-sm font-bold text-secondary-text tabular-nums"></span>
+                  </div>
+
+                  <!-- Accessible Stars + Textual Period Label (Never relies on star color alone) -->
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    <div id="metric-avg-stars" class="flex items-center gap-0.5" aria-hidden="true"></div>
+                    <span id="metric-avg-sr" class="text-xs font-semibold text-secondary-text"></span>
+                  </div>
+                </div>
+
+                <!-- Secondary Supported Summary Metrics (Omitted cleanly if unavailable) -->
+                <div id="secondary-metrics-grid" class="pt-4 border-t border-primary/15 grid grid-cols-2 gap-3">
+                  <!-- Populated strictly from available backend metrics: Total Responses, Evaluated Services, Compact Breakdown -->
+                </div>
+              </div>
+
+              <!-- Left (7 Cols): Pure White Sheet — Section 04: Rating Distribution Chart -->
+              <div aria-labelledby="sec-dist-heading" class="lg:col-span-7 rounded-2xl bg-surface border border-border-subtle p-5 sm:p-6 shadow-[0_2px_10px_rgba(16,42,67,0.03)] flex flex-col justify-between gap-4">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h3 id="sec-dist-heading" class="text-base sm:text-lg font-bold text-main-text">توزيع التقييمات</h3>
+                    <p class="text-xs sm:text-sm text-secondary-text mt-0.5">
+                      تعرف على توزيع آراء المرضى من خلال التقييمات المسجلة.
+                    </p>
+                  </div>
+                  <span id="dist-scale-badge" class="hidden px-2.5 py-1 rounded-lg bg-main-bg border border-border-subtle text-[11px] font-bold text-secondary-text tabular-nums"></span>
+                </div>
+
+                <!-- Horizontal Distribution Bars (Medical Teal Only) -->
+                <div id="rating-dist-bars" class="flex flex-col gap-3 my-auto" role="list" aria-label="مخطط توزيع التقييمات">
+                  <!-- Populated strictly from backend distribution data -->
+                </div>
+
+                <!-- Neutral Unavailable Message when Distribution Missing -->
+                <div id="rating-dist-empty" class="hidden my-auto py-8 px-4 rounded-xl bg-main-bg border border-dashed border-border-subtle text-center flex-col items-center gap-2">
+                  <span class="material-symbols-outlined text-2xl text-secondary-text">bar_chart</span>
+                  <p class="text-xs sm:text-sm font-semibold text-secondary-text">تفاصيل توزيع التقييمات غير متاحة حالياً.</p>
+                </div>
+              </div>
+
+            </div>
+          </section>
+
+          <!-- ========== SECTION 05: FEEDBACK BY SERVICE (Open 3-Column Flexible Mini Cards Directly on Canvas) ========== -->
+          <section aria-labelledby="sec-services-heading" class="flex flex-col gap-4">
+            <div class="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 id="sec-services-heading" class="text-lg sm:text-xl font-bold text-main-text">التقييمات حسب الخدمة</h2>
+                <p class="text-xs sm:text-sm text-secondary-text mt-0.5">
+                  قارن تقييمات الخدمات المختلفة عند توفر بيانات كافية.
+                </p>
+              </div>
+              <span id="services-count-badge" class="hidden text-xs font-bold text-secondary-text tabular-nums"></span>
+            </div>
+
+            <!-- Open 3-Column Mini Cards Grid on Desktop directly over #F8FAFC Canvas (Selected Option: ب) -->
+            <div id="services-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <!-- Populated strictly from backend service-level aggregations -->
+            </div>
+
+            <!-- Empty State: No Service Distribution -->
+            <div id="services-empty-state" class="hidden rounded-2xl bg-surface/80 border border-dashed border-border-subtle py-8 px-5 text-center flex-col items-center gap-2">
+              <span class="w-11 h-11 rounded-xl bg-rail-bg text-secondary-text flex items-center justify-center">
+                <span class="material-symbols-outlined text-2xl">medical_services</span>
+              </span>
+              <h3 class="text-sm font-extrabold text-main-text">بيانات الخدمات غير متاحة</h3>
+              <p class="text-xs sm:text-sm text-secondary-text">لا تتوفر حالياً بيانات كافية لعرض مقارنة الخدمات.</p>
+            </div>
+          </section>
+
+          <!-- ========== SECTION 07: LOW-RATING FEEDBACK (Full-Width Calm Horizontal Strip ABOVE Comments — Selected Option: ب) ========== -->
+          <section id="low-rating-section" aria-labelledby="sec-low-rating-heading" class="hidden rounded-2xl bg-warning-soft/35 border border-warning/25 border-r-4 border-r-warning p-5 sm:p-6 flex-col gap-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <span class="w-10 h-10 rounded-xl bg-warning-soft text-warning border border-warning/20 flex items-center justify-center shrink-0 mt-0.5">
+                  <span class="material-symbols-outlined text-xl">priority_high</span>
+                </span>
+                <div>
+                  <h2 id="sec-low-rating-heading" class="text-base sm:text-lg font-extrabold text-main-text leading-snug">
+                    تقييمات تحتاج إلى اهتمام
+                  </h2>
+                  <p class="text-xs sm:text-sm text-secondary-text mt-0.5">
+                    راجع التقييمات المنخفضة والملاحظات التي قد تساعد على تحسين تجربة المرضى.
+                  </p>
+                </div>
+              </div>
+              <span id="low-rating-count-pill" class="hidden px-3 py-1 rounded-full bg-surface border border-warning/25 text-warning text-xs font-extrabold tabular-nums shrink-0"></span>
+            </div>
+
+            <!-- Populated Low-Rating Cards (Horizontal Grid on Desktop — Strictly Read-Only) -->
+            <div id="low-rating-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              <!-- Populated strictly from backend-classified low-rating entries -->
+            </div>
+
+            <!-- Explicit Empty Low-Rating State (Only shown when backend explicitly returns empty low-rating list) -->
+            <div id="low-rating-empty" class="hidden rounded-xl bg-surface/85 border border-warning/15 px-4 py-3.5 text-xs sm:text-sm font-semibold text-secondary-text flex items-center gap-2">
+              <span class="material-symbols-outlined text-lg text-primary">info</span>
+              <span>لا توجد ملاحظات منخفضة التقييم للعرض</span>
+            </div>
+          </section>
+
+          <!-- ========== SECTIONS 08 & 06: LOCAL FILTER TOOLBAR + EDITORIAL PATIENT COMMENTS STREAM ========== -->
+          <section aria-labelledby="sec-comments-heading" class="rounded-2xl bg-surface border border-border-subtle shadow-[0_4px_18px_-8px_rgba(16,42,67,0.06)] overflow-hidden flex flex-col">
+
+            <!-- Header -->
+            <div class="px-5 py-4 sm:px-6 sm:py-5 border-b border-border-subtle flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 id="sec-comments-heading" class="text-lg sm:text-xl font-bold text-main-text leading-snug">
+                  آراء وملاحظات المرضى
+                </h2>
+                <p class="text-xs sm:text-sm text-secondary-text mt-0.5">
+                  استعرض التعليقات التي شاركها المرضى بعد زياراتهم.
+                </p>
+              </div>
+              <span id="comments-count-label" class="text-xs font-bold text-secondary-text tabular-nums"></span>
+            </div>
+
+            <!-- Section 08: Frontend-Only Local Filter Bar (Shown ONLY when feedback records are loaded) -->
+            <div id="comments-filter-bar" class="hidden bg-soft-mint/60 border-b border-primary/15 px-5 py-4 sm:px-6 flex-col gap-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+                <!-- Local Comment Search -->
+                <div class="lg:col-span-5 flex flex-col gap-1">
+                  <label for="comment-search-input" class="text-xs font-bold text-main-text flex items-center justify-between gap-1">
+                    <span>البحث في التعليقات</span>
+                    <span class="text-[10px] font-medium text-secondary-text">ضمن السجلات المحمّلة</span>
+                  </label>
+                  <div class="relative">
+                    <input
+                      id="comment-search-input"
+                      type="search"
+                      placeholder="ابحث في التعليقات..."
+                      class="w-full h-10 pr-9 pl-3 rounded-xl bg-surface border border-border-subtle text-xs sm:text-sm text-main-text placeholder:text-secondary-text focus:border-primary focus:outline-none transition-colors"
+                    />
+                    <span class="material-symbols-outlined text-lg text-secondary-text absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                  </div>
+                </div>
+
+                <!-- Local Rating Filter (Populated dynamically from loaded records) -->
+                <div id="local-rating-filter-wrap" class="lg:col-span-3 flex flex-col gap-1">
+                  <label for="local-rating-select" class="text-xs font-bold text-main-text">مستوى التقييم</label>
+                  <div class="relative">
+                    <select
+                      id="local-rating-select"
+                      class="w-full h-10 pr-3 pl-8 rounded-xl bg-surface border border-border-subtle text-xs sm:text-sm text-main-text appearance-none focus:border-primary focus:outline-none cursor-pointer"
+                    >
+                      <option value="">كل التقييمات</option>
+                    </select>
+                    <span class="material-symbols-outlined text-lg text-secondary-text absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+                  </div>
+                </div>
+
+                <!-- Local Service Filter (Populated dynamically if service names exist in records) -->
+                <div id="local-service-filter-wrap" class="lg:col-span-2 flex flex-col gap-1">
+                  <label for="local-service-select" class="text-xs font-bold text-main-text">الخدمة الطبية</label>
+                  <div class="relative">
+                    <select
+                      id="local-service-select"
+                      class="w-full h-10 pr-3 pl-8 rounded-xl bg-surface border border-border-subtle text-xs sm:text-sm text-main-text appearance-none focus:border-primary focus:outline-none cursor-pointer"
+                    >
+                      <option value="">كل الخدمات</option>
+                    </select>
+                    <span class="material-symbols-outlined text-lg text-secondary-text absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+                  </div>
+                </div>
+
+                <!-- Local Reset Button -->
+                <div class="lg:col-span-2 flex items-end">
+                  <button
+                    id="reset-local-filters-btn"
+                    type="button"
+                    class="w-full h-10 px-3 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-secondary-text hover:text-main-text text-xs font-bold transition-colors inline-flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <span class="material-symbols-outlined text-base">restart_alt</span>
+                    <span>إعادة تعيين الفلاتر</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 06: Populated Editorial Patient Comments Stream -->
+            <div id="comments-list-wrap" class="hidden flex-col divide-y divide-border-subtle/85">
+              <!-- Populated dynamically — respects strict privacy rules -->
+            </div>
+
+            <!-- Empty State: No Written Comments -->
+            <div id="comments-empty-written" class="hidden py-12 px-6 text-center flex-col items-center gap-2.5">
+              <span class="w-12 h-12 rounded-2xl bg-rail-bg text-secondary-text flex items-center justify-center">
+                <span class="material-symbols-outlined text-2xl">chat_bubble_outline</span>
+              </span>
+              <h3 class="text-sm sm:text-base font-extrabold text-main-text">لا توجد تعليقات مكتوبة</h3>
+              <p class="text-xs sm:text-sm text-secondary-text max-w-sm">
+                لم يضف المرضى تعليقات على التقييمات المعروضة.
+              </p>
+            </div>
+
+            <!-- Empty State: Local Filter / Search No Matches -->
+            <div id="comments-empty-search" class="hidden py-12 px-6 text-center flex-col items-center gap-3">
+              <span class="w-12 h-12 rounded-2xl bg-rail-bg text-secondary-text flex items-center justify-center">
+                <span class="material-symbols-outlined text-2xl">search_off</span>
+              </span>
+              <h3 class="text-sm sm:text-base font-extrabold text-main-text">لا توجد تقييمات تطابق البحث.</h3>
+              <button
+                id="empty-search-reset-btn"
+                type="button"
+                class="min-h-[40px] px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-base">restart_alt</span>
+                <span>إعادة تعيين الفلاتر</span>
+              </button>
+            </div>
+
+            <!-- Optional Client-Side Pagination (Shown ONLY when loaded comments > 10) -->
+            <div id="comments-pagination-bar" class="hidden px-5 py-3.5 sm:px-6 border-t border-border-subtle bg-main-bg/60 flex flex-wrap items-center justify-between gap-3">
+              <span id="comments-pagination-info" class="text-xs font-semibold text-secondary-text tabular-nums"></span>
+              <div class="flex items-center gap-1.5">
+                <button
+                  id="comments-prev-page"
+                  type="button"
+                  class="min-h-[36px] px-3 py-1.5 rounded-lg border border-border-subtle bg-surface hover:bg-rail-bg text-xs font-bold text-main-text disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  السابق
+                </button>
+                <span id="comments-page-pill" class="px-3 py-1.5 rounded-lg bg-soft-mint border border-primary/20 text-xs font-extrabold text-primary tabular-nums">1</span>
+                <button
+                  id="comments-next-page"
+                  type="button"
+                  class="min-h-[36px] px-3 py-1.5 rounded-lg border border-border-subtle bg-surface hover:bg-rail-bg text-xs font-bold text-main-text disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  التالي
+                </button>
+              </div>
+            </div>
+
+          </section>
+
+        </div>
+
+      </main>
+
+      <!-- ==================== COMPACT ADMINISTRATIVE FOOTER ==================== -->
+      <footer class="w-full border-t border-border-subtle bg-surface/75 mt-auto">
+        <div class="max-w-[1450px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-secondary-text">
+          <div class="flex items-center gap-2 font-semibold text-main-text/80">
+            <span class="material-symbols-outlined text-primary text-base">local_hospital</span>
+            <span>عيادة الرعاية المتكاملة — لوحة الإدارة</span>
+          </div>
+          <p class="text-center sm:text-left">جميع الحقوق محفوظة © <span id="footer-year" class="tabular-nums">2026</span> عيادة الرعاية المتكاملة.</p>
+        </div>
+      </footer>
+
+    </div>
+  </div>
+
+  <!-- ==================== INLINE LOGOUT CONFIRMATION DIALOG (No window.confirm) ==================== -->
+  <div id="logout-modal" class="hidden fixed inset-0 z-[100] bg-main-text/45 backdrop-blur-[2px] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="logout-modal-title">
+    <div class="w-full max-w-sm rounded-2xl bg-surface border border-border-subtle shadow-2xl p-6 flex flex-col gap-4 animate-fade-up">
+      <div class="flex items-center gap-3">
+        <span class="w-10 h-10 rounded-xl bg-error-soft text-error flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined">logout</span>
+        </span>
+        <h3 id="logout-modal-title" class="text-base font-extrabold text-main-text">تسجيل الخروج من لوحة الإدارة</h3>
+      </div>
+      <p class="text-sm text-secondary-text leading-relaxed">
+        هل ترغب بإنهاء جلسة العمل الحالية وتسجيل الخروج؟
+      </p>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button id="cancel-logout-btn" type="button" class="px-4 py-2 rounded-xl border border-border-subtle text-sm font-bold text-main-text hover:bg-rail-bg transition-colors cursor-pointer">
+          إلغاء
+        </button>
+        <button id="confirm-logout-btn" type="button" class="px-4 py-2 rounded-xl bg-error hover:bg-red-800 text-white text-sm font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
+          <span id="logout-spinner" class="hidden animate-spin material-symbols-outlined text-base">progress_activity</span>
+          <span>تأكيد الخروج</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PRODUCTION FEEDBACK MANAGEMENT SCRIPT (POST /webhook/v1/admin) ==================== -->
+  <script>
+    /**
+     * Safe logo image fallback without nested inline quotes.
+     */
+    window.handleLogoError = function (imgEl) {
+      try {
+        const parent = imgEl && imgEl.parentElement;
+        if (!parent) return;
+        parent.textContent = '';
+        const span = document.createElement('span');
+        span.className = 'material-symbols-outlined text-xl text-sidebar-accent';
+        span.textContent = 'local_hospital';
+        parent.appendChild(span);
+      } catch (err) {
+        console.error('Logo fallback error:', err);
+      }
+    };
+
+    (function initAdminFeedbackA04() {
+      try {
+        /* ==================== ENDPOINTS & CONFIGURATION ==================== */
+        const ADMIN_ENDPOINT = '/webhook/v1/admin';
+        const LOGOUT_ENDPOINT = '/webhook/v1/auth/logout';
+        const CLINIC_TIMEZONE = 'Asia/Riyadh';
+        const DEFAULT_DAYS = '7';
+        const COMMENTS_PAGE_SIZE = 10;
+        const LONG_COMMENT_THRESHOLD = 220;
+
+        const PERIOD_LABELS = {
+          '7': 'آخر 7 أيام',
+          '30': 'آخر 30 يوماً',
+          '90': 'آخر 90 يوماً',
+          '': 'كل الفترة'
+        };
+
+        const AR_MONTHS = [
+          'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+          'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+        ];
+
+        /* ==================== APPLICATION STATE ==================== */
+        const state = {
+          selectedDays: DEFAULT_DAYS,
+          // Normalized payload from WF-11 (never invented)
+          data: {
+            averageRating: null,
+            maxScale: null,
+            totalResponses: null,
+            distribution: null,
+            services: null,
+            lowRatingItems: null,
+            hasExplicitLowRatingField: false,
+            records: null
+          },
+          // Frontend-only local filters over loaded feedback records
+          localFilters: {
+            search: '',
+            rating: '',
+            service: ''
+          },
+          commentsPage: 1,
+          expandedComments: new Set(),
+          isLoading: false
+        };
+
+        /* ==================== UTILITIES ==================== */
+        function escapeHtml(val) {
+          return String(val == null ? '' : val)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function toFiniteNumber(val) {
+          if (val === null || val === undefined || val === '') return null;
+          const n = Number(val);
+          return Number.isFinite(n) ? n : null;
+        }
+
+        function getClinicTodayParts() {
+          const base = new Date();
+          try {
+            const fmt = new Intl.DateTimeFormat('en-US', {
+              timeZone: CLINIC_TIMEZONE,
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit'
+            });
+            const map = {};
+            fmt.formatToParts(base).forEach(p => { map[p.type] = p.value; });
+            return {
+              year: map.year,
+              shortArabic: `${Number(map.day)} ${AR_MONTHS[Number(map.month) - 1]} ${map.year}`
+            };
+          } catch (e) {
+            return {
+              year: String(base.getFullYear()),
+              shortArabic: `${base.getDate()} ${AR_MONTHS[base.getMonth()]} ${base.getFullYear()}`
+            };
+          }
+        }
+
+        function formatFeedbackDate(raw) {
+          if (!raw) return null;
+          const dt = new Date(raw);
+          if (Number.isNaN(dt.getTime())) return String(raw);
+          try {
+            const fmt = new Intl.DateTimeFormat('en-US', {
+              timeZone: CLINIC_TIMEZONE,
+              year: 'numeric',
+              month: 'numeric',
+              day: 'numeric'
+            });
+            const map = {};
+            fmt.formatToParts(dt).forEach(p => { map[p.type] = p.value; });
+            return `${Number(map.day)} ${AR_MONTHS[Number(map.month) - 1]} ${map.year}`;
+          } catch (e) {
+            return String(raw);
+          }
+        }
+
+        function getInitials(name) {
+          const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+          if (parts.length === 0) return 'م إ';
+          if (parts.length === 1) return parts[0].charAt(0);
+          return `${parts[0].charAt(0)} ${parts[parts.length - 1].charAt(0)}`;
+        }
+
+        function getSelectedPeriodLabel() {
+          return PERIOD_LABELS[state.selectedDays] || (state.selectedDays ? `آخر ${state.selectedDays} يوماً` : 'كل الفترة');
+        }
+
+        /**
+         * Renders accessible star icons using ONLY the actual scale (if known).
+         * Always accompanied by numeric text so status is never communicated by color alone.
+         */
+        function buildStarsHtml(ratingValue, maxScale, sizeClass) {
+          const rating = toFiniteNumber(ratingValue);
+          if (rating === null) return '';
+          const scale = toFiniteNumber(maxScale);
+          // Only render star strip when a reasonable integer scale exists (e.g. 5 or 10)
+          if (!scale || scale < 1 || scale > 10) {
+            return `<span class="material-symbols-outlined ${sizeClass || 'text-base'} text-primary" style="font-variation-settings: 'FILL' 1;">star</span>`;
+          }
+          const rounded = Math.round(rating);
+          let html = '';
+          for (let i = 1; i <= scale; i++) {
+            const filled = i <= rounded;
+            html += `<span class="material-symbols-outlined ${sizeClass || 'text-base'} ${filled ? 'text-primary' : 'text-border-subtle'}" style="font-variation-settings: 'FILL' ${filled ? 1 : 0};">star</span>`;
+          }
+          return html;
+        }
+
+        /* ==================== FLEXIBLE & STRICT DATA NORMALIZATION ==================== */
+        /**
+         * Normalizes any WF-11 feedback payload structure strictly from returned values.
+         * Never invents missing metrics, scales, comments, or low-rating thresholds.
+         */
+        function normalizeFeedbackItem(raw, idx) {
+          if (!raw || typeof raw !== 'object') return null;
+          const rating = toFiniteNumber(raw.rating !== undefined ? raw.rating : (raw.score !== undefined ? raw.score : raw.stars));
+          const rawComment = raw.comment !== undefined ? raw.comment : (raw.text !== undefined ? raw.text : (raw.feedbackText !== undefined ? raw.feedbackText : raw.message));
+          const comment = (rawComment != null && String(rawComment).trim() !== '') ? String(rawComment).trim() : null;
+          const serviceName = raw.serviceName || raw.service_name || (raw.service && raw.service.name) || null;
+          const doctorName = raw.doctorName || raw.doctor_name || (raw.doctor && raw.doctor.name) || null;
+          const createdAt = raw.createdAt || raw.created_at || raw.submittedAt || raw.submitted_at || raw.date || null;
+          const isLowRating = raw.isLowRating === true || raw.is_low_rating === true || raw.lowRating === true;
+
+          // Privacy rule: intentionally ignore email, patientId, sessionId, token, medical notes
+          return {
+            key: String(raw.id || raw.feedbackId || `fb-${idx}`),
+            rating,
+            comment,
+            serviceName: serviceName ? String(serviceName) : null,
+            doctorName: doctorName ? String(doctorName) : null,
+            dateDisplay: formatFeedbackDate(createdAt),
+            isLowRating
+          };
+        }
+
+        function normalizeDistribution(rawDist) {
+          if (!rawDist) return null;
+          const rows = [];
+
+          if (Array.isArray(rawDist)) {
+            rawDist.forEach(item => {
+              if (!item || typeof item !== 'object') return;
+              const level = toFiniteNumber(item.rating !== undefined ? item.rating : (item.stars !== undefined ? item.stars : item.level));
+              const count = toFiniteNumber(item.count !== undefined ? item.count : item.responses);
+              const pct = toFiniteNumber(item.percentage !== undefined ? item.percentage : item.percent);
+              if (level !== null && count !== null) {
+                rows.push({ level, count, percentage: pct });
+              }
+            });
+          } else if (typeof rawDist === 'object') {
+            Object.keys(rawDist).forEach(k => {
+              const level = toFiniteNumber(k);
+              const count = toFiniteNumber(rawDist[k]);
+              if (level !== null && count !== null) {
+                rows.push({ level, count, percentage: null });
+              }
+            });
+          }
+
+          if (rows.length === 0) return null;
+          rows.sort((a, b) => b.level - a.level);
+          return rows;
+        }
+
+        function normalizeServices(rawServices) {
+          if (!Array.isArray(rawServices)) return null;
+          const list = rawServices
+            .filter(item => item && typeof item === 'object')
+            .map(item => {
+              const name = item.serviceName || item.service_name || item.name || (item.service && item.service.name) || null;
+              const averageRating = toFiniteNumber(item.averageRating !== undefined ? item.averageRating : (item.average_rating !== undefined ? item.average_rating : item.avgRating));
+              const responseCount = toFiniteNumber(item.responseCount !== undefined ? item.responseCount : (item.totalResponses !== undefined ? item.totalResponses : (item.count !== undefined ? item.count : item.responses)));
+              if (!name) return null;
+              return { name: String(name), averageRating, responseCount };
+            })
+            .filter(Boolean);
+
+          return list.length > 0 ? list : [];
+        }
+
+        function parseAdminFeedbackPayload(body) {
+          const root = body && body.data !== undefined ? body.data : body;
+          const node = (root && root.feedback && typeof root.feedback === 'object' && !Array.isArray(root.feedback))
+            ? root.feedback
+            : root;
+
+          // Handle direct array response (e.g. list of feedback records only)
+          if (Array.isArray(node)) {
+            const records = node.map(normalizeFeedbackItem).filter(Boolean);
+            const taggedLow = records.filter(r => r.isLowRating);
+            return {
+              staff: (body && body.staff) || null,
+              averageRating: null,
+              maxScale: null,
+              totalResponses: records.length,
+              distribution: null,
+              services: null,
+              lowRatingItems: taggedLow.length > 0 ? taggedLow : null,
+              hasExplicitLowRatingField: taggedLow.length > 0,
+              records
+            };
+          }
+
+          if (!node || typeof node !== 'object') {
+            return {
+              staff: null,
+              averageRating: null,
+              maxScale: null,
+              totalResponses: null,
+              distribution: null,
+              services: null,
+              lowRatingItems: null,
+              hasExplicitLowRatingField: false,
+              records: null
+            };
+          }
+
+          const summary = node.summary && typeof node.summary === 'object' ? node.summary : node;
+
+          const averageRating = toFiniteNumber(
+            summary.averageRating !== undefined ? summary.averageRating :
+            summary.average_rating !== undefined ? summary.average_rating :
+            summary.avgRating !== undefined ? summary.avgRating :
+            node.averageRating
+          );
+
+          const totalResponses = toFiniteNumber(
+            summary.totalResponses !== undefined ? summary.totalResponses :
+            summary.total_responses !== undefined ? summary.total_responses :
+            summary.responseCount !== undefined ? summary.responseCount :
+            summary.count !== undefined ? summary.count :
+            node.totalResponses
+          );
+
+          const rawDistribution = node.ratingDistribution || node.rating_distribution || node.distribution || summary.distribution || null;
+          const distribution = normalizeDistribution(rawDistribution);
+
+          const explicitMaxScale = toFiniteNumber(
+            node.ratingScale || node.maxRating || node.scaleMax || summary.ratingScale || summary.maxRating
+          );
+          const derivedMaxScale = explicitMaxScale !== null
+            ? explicitMaxScale
+            : (distribution && distribution.length > 0 ? Math.max(...distribution.map(d => d.level)) : null);
+
+          const rawServices = node.feedbackByService || node.feedback_by_service || node.byService || node.services || null;
+          const services = normalizeServices(rawServices);
+
+          const rawRecords = Array.isArray(node.records) ? node.records :
+            Array.isArray(node.items) ? node.items :
+            Array.isArray(node.comments) ? node.comments :
+            Array.isArray(node.recentComments) ? node.recentComments :
+            Array.isArray(node.feedback) ? node.feedback : null;
+          const records = rawRecords ? rawRecords.map(normalizeFeedbackItem).filter(Boolean) : null;
+
+          // Low-rating entries ONLY from explicit backend classification — NEVER invented threshold
+          const hasExplicitLowField = (
+            node.lowRatingComments !== undefined ||
+            node.low_rating_comments !== undefined ||
+            node.lowRatings !== undefined ||
+            node.lowRatingFeedback !== undefined
+          );
+          const rawLow = node.lowRatingComments || node.low_rating_comments || node.lowRatings || node.lowRatingFeedback || null;
+          let lowRatingItems = null;
+          if (Array.isArray(rawLow)) {
+            lowRatingItems = rawLow.map(normalizeFeedbackItem).filter(Boolean);
+          } else if (records && records.some(r => r.isLowRating)) {
+            lowRatingItems = records.filter(r => r.isLowRating);
+          }
+
+          return {
+            staff: node.staff || (body && body.staff) || null,
+            averageRating,
+            maxScale: derivedMaxScale,
+            totalResponses,
+            distribution,
+            services,
+            lowRatingItems,
+            hasExplicitLowRatingField: hasExplicitLowField || (lowRatingItems !== null && lowRatingItems.length > 0),
+            records
+          };
+        }
+
+        /* ==================== ACCESS GUARD (HTTP 401 / 403) ==================== */
+        function showAccessGuard(statusCode) {
+          document.getElementById('admin-app-shell').classList.add('hidden');
+          const guard = document.getElementById('access-guard-screen');
+          const title = document.getElementById('guard-title');
+          const desc = document.getElementById('guard-desc');
+          const icon = document.getElementById('guard-icon');
+          const iconWrap = document.getElementById('guard-icon-wrap');
+
+          if (statusCode === 401) {
+            title.textContent = 'انتهت جلسة تسجيل الدخول';
+            desc.textContent = 'انتهت جلسة تسجيل الدخول. يرجى تسجيل الدخول مرة أخرى.';
+            icon.textContent = 'lock_clock';
+            iconWrap.className = 'w-14 h-14 rounded-2xl bg-warning-soft text-warning flex items-center justify-center';
+          } else {
+            title.textContent = 'غير مصرح بالوصول إلى تقييمات المرضى';
+            desc.textContent = 'ليس لديك الصلاحية المطلوبة لعرض هذه الصفحة. يرجى تسجيل الدخول بحساب موظف معتمد.';
+            icon.textContent = 'gpp_bad';
+            iconWrap.className = 'w-14 h-14 rounded-2xl bg-error-soft text-error flex items-center justify-center';
+          }
+          guard.classList.remove('hidden');
+        }
+
+        /* ==================== API CLIENT (POST /webhook/v1/admin — WF-11 ONLY) ==================== */
+        async function callAdminEndpoint(payload) {
+          const response = await fetch(ADMIN_ENDPOINT, {
+            method: 'POST',
+            credentials: 'include', // Staff HttpOnly session cookie
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify(payload)
+          });
+
+          let body = null;
+          try {
+            body = await response.json();
+          } catch (e) {
+            body = null;
+          }
+
+          if (response.status === 401 || response.status === 403) {
+            const err = new Error('AUTH_ERROR');
+            err.status = response.status;
+            err.body = body;
+            throw err;
+          }
+
+          if (!response.ok || (body && body.success === false)) {
+            const err = new Error('API_ERROR');
+            err.status = response.status;
+            err.body = body;
+            throw err;
+          }
+
+          return { status: response.status, body };
+        }
+
+        /* ==================== RENDER: STAFF IDENTITY ==================== */
+        function renderStaffIdentity(staff) {
+          if (!staff) return;
+          const name = staff.name || staff.fullName || 'موظف الإدارة';
+          const role = staff.role || 'فريق إدارة العيادة';
+          const initials = getInitials(name);
+
+          ['sidebar-staff-avatar', 'topbar-staff-avatar'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = initials;
+          });
+          ['sidebar-staff-name', 'topbar-staff-name', 'menu-staff-name'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = name;
+          });
+          ['sidebar-staff-role', 'topbar-staff-role', 'menu-staff-role'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = role;
+          });
+        }
+
+        /* ==================== RENDER: TOP-LEVEL STAGE SWITCHING ==================== */
+        function setPageStage(stage) {
+          const loadingEl = document.getElementById('feedback-loading-stage');
+          const errorEl = document.getElementById('feedback-error-stage');
+          const emptyEl = document.getElementById('feedback-empty-stage');
+          const popEl = document.getElementById('feedback-populated-stage');
+
+          [loadingEl, errorEl, emptyEl, popEl].forEach(el => {
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+          });
+
+          if (stage === 'loading') {
+            loadingEl.classList.remove('hidden');
+            loadingEl.classList.add('flex');
+          } else if (stage === 'error') {
+            errorEl.classList.remove('hidden');
+            errorEl.classList.add('flex');
+          } else if (stage === 'empty') {
+            emptyEl.classList.remove('hidden');
+            emptyEl.classList.add('flex');
+          } else {
+            popEl.classList.remove('hidden');
+            popEl.classList.add('flex');
+          }
+        }
+
+        /* ==================== RENDER: SECTIONS 03 & 04 — OVERVIEW & RATING DISTRIBUTION ==================== */
+        function renderOverviewAndDistribution() {
+          const d = state.data;
+          const periodLabel = getSelectedPeriodLabel();
+          document.getElementById('active-period-text').textContent = periodLabel;
+          document.getElementById('overview-period-note').textContent = `نطاق البيانات: ${periodLabel}`;
+
+          // 1. Average Rating Focal Block
+          const avgBlock = document.getElementById('avg-rating-block');
+          const avgValEl = document.getElementById('metric-avg-value');
+          const avgScaleEl = document.getElementById('metric-avg-scale');
+          const avgStarsEl = document.getElementById('metric-avg-stars');
+          const avgSrEl = document.getElementById('metric-avg-sr');
+
+          if (d.averageRating !== null) {
+            avgBlock.classList.remove('hidden');
+            avgValEl.textContent = d.averageRating.toFixed(1);
+            avgScaleEl.textContent = d.maxScale ? `من ${d.maxScale}` : '';
+            avgStarsEl.innerHTML = buildStarsHtml(d.averageRating, d.maxScale, 'text-xl');
+            avgSrEl.textContent = `الفترة: ${periodLabel}`;
+          } else {
+            avgBlock.classList.remove('hidden');
+            avgValEl.textContent = 'غير متاح';
+            avgScaleEl.textContent = '';
+            avgStarsEl.innerHTML = '';
+            avgSrEl.textContent = `لا يتوفر متوسط تقييم في ${periodLabel}`;
+          }
+
+          // 2. Secondary Summary Mini Blocks inside Soft Mint Panel (Omit any unavailable metric)
+          const secGrid = document.getElementById('secondary-metrics-grid');
+          const secItems = [];
+
+          if (d.totalResponses !== null) {
+            secItems.push({
+              label: 'عدد التقييمات',
+              value: d.totalResponses,
+              icon: 'chat',
+              sub: periodLabel
+            });
+          }
+
+          if (Array.isArray(d.services) && d.services.length > 0) {
+            secItems.push({
+              label: 'تقييمات الخدمات',
+              value: d.services.length,
+              icon: 'medical_services',
+              sub: 'خدمة مُقيَّمة'
+            });
+          } else if (Array.isArray(d.distribution) && d.distribution.length > 0) {
+            secItems.push({
+              label: 'توزيع التقييمات',
+              value: d.distribution.length,
+              icon: 'bar_chart',
+              sub: 'مستويات مسجلة'
+            });
+          }
+
+          if (secItems.length > 0) {
+            secGrid.classList.remove('hidden');
+            secGrid.className = `pt-4 border-t border-primary/15 grid ${secItems.length === 1 ? 'grid-cols-1' : 'grid-cols-2'} gap-3`;
+            secGrid.innerHTML = secItems.map(item => `
+              <div class="rounded-xl bg-surface/90 border border-primary/15 p-3.5 flex flex-col gap-1">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="text-xs font-semibold text-secondary-text">${escapeHtml(item.label)}</span>
+                  <span class="material-symbols-outlined text-base text-primary">${item.icon}</span>
+                </div>
+                <span class="text-2xl font-extrabold text-main-text tabular-nums leading-tight">${escapeHtml(item.value)}</span>
+                <span class="text-[11px] text-secondary-text">${escapeHtml(item.sub)}</span>
+              </div>
+            `).join('');
+          } else {
+            secGrid.classList.add('hidden');
+            secGrid.innerHTML = '';
+          }
+
+          // 3. Section 04: Horizontal Rating Distribution Bars (Medical Teal Only)
+          const barsWrap = document.getElementById('rating-dist-bars');
+          const distEmpty = document.getElementById('rating-dist-empty');
+          const scaleBadge = document.getElementById('dist-scale-badge');
+
+          if (Array.isArray(d.distribution) && d.distribution.length > 0) {
+            distEmpty.classList.add('hidden');
+            distEmpty.classList.remove('flex');
+            barsWrap.classList.remove('hidden');
+
+            const sumCounts = d.distribution.reduce((acc, row) => acc + row.count, 0);
+            const denominator = (d.totalResponses !== null && d.totalResponses > 0 && d.totalResponses >= sumCounts)
+              ? d.totalResponses
+              : (sumCounts > 0 ? sumCounts : null);
+
+            if (d.maxScale) {
+              scaleBadge.textContent = `المقياس: 1 – ${d.maxScale}`;
+              scaleBadge.classList.remove('hidden');
+            } else {
+              scaleBadge.classList.add('hidden');
+            }
+
+            barsWrap.innerHTML = d.distribution.map(row => {
+              const pct = row.percentage !== null
+                ? Math.round(row.percentage)
+                : (denominator ? Math.round((row.count / denominator) * 100) : null);
+              const barWidth = pct !== null ? Math.min(100, Math.max(0, pct)) : 0;
+
+              return `
+                <div role="listitem" class="flex items-center gap-3 text-xs sm:text-sm" aria-label="تقييم ${row.level}: ${row.count} رد${pct !== null ? ` بنسبة ${pct}%` : ''}">
+                  <div class="w-14 flex items-center gap-1 font-bold text-main-text tabular-nums shrink-0">
+                    <span>${escapeHtml(row.level)}</span>
+                    <span class="material-symbols-outlined text-base text-primary" style="font-variation-settings: 'FILL' 1;">star</span>
+                  </div>
+                  <div class="flex-1 h-2.5 rounded-full bg-rail-bg overflow-hidden">
+                    <div class="h-full rounded-full bg-primary transition-all duration-300" style="width: ${barWidth}%;"></div>
+                  </div>
+                  <div class="w-24 sm:w-28 text-left flex items-center justify-end gap-2 tabular-nums shrink-0">
+                    <span class="font-bold text-main-text">${escapeHtml(row.count)}</span>
+                    ${pct !== null ? `<span class="text-xs text-secondary-text font-semibold w-10 text-left">(${pct}%)</span>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('');
+          } else {
+            barsWrap.classList.add('hidden');
+            barsWrap.innerHTML = '';
+            scaleBadge.classList.add('hidden');
+            distEmpty.classList.remove('hidden');
+            distEmpty.classList.add('flex');
+          }
+        }
+
+        /* ==================== RENDER: SECTION 05 — OPEN 3-COLUMN SERVICE MINI CARDS ==================== */
+        function renderServiceCards() {
+          const grid = document.getElementById('services-cards-grid');
+          const empty = document.getElementById('services-empty-state');
+          const countBadge = document.getElementById('services-count-badge');
+          const services = state.data.services;
+          const maxScale = state.data.maxScale;
+
+          if (!Array.isArray(services) || services.length === 0) {
+            grid.classList.add('hidden');
+            grid.innerHTML = '';
+            countBadge.classList.add('hidden');
+            empty.classList.remove('hidden');
+            empty.classList.add('flex');
+            return;
+          }
+
+          empty.classList.add('hidden');
+          empty.classList.remove('flex');
+          grid.classList.remove('hidden');
+          countBadge.textContent = `${services.length} خدمات متوفرة`;
+          countBadge.classList.remove('hidden');
+
+          // Flexible 3-column mini cards directly on #F8FAFC canvas (no "best/worst" labels)
+          grid.innerHTML = services.map(svc => {
+            const hasAvg = svc.averageRating !== null;
+            const hasCount = svc.responseCount !== null;
+            const barPct = (hasAvg && maxScale && maxScale > 0)
+              ? Math.min(100, Math.max(0, (svc.averageRating / maxScale) * 100))
+              : null;
+
+            return `
+              <article class="rounded-2xl bg-surface border border-border-subtle hover:border-primary/35 p-4 sm:p-5 shadow-[0_2px_8px_rgba(16,42,67,0.03)] transition-colors flex flex-col justify-between gap-3.5">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-soft-mint text-primary flex items-center justify-center shrink-0">
+                      <span class="material-symbols-outlined text-lg">medical_services</span>
+                    </span>
+                    <h3 class="text-sm sm:text-[15px] font-bold text-main-text leading-snug break-words">${escapeHtml(svc.name)}</h3>
+                  </div>
+
+                  ${hasAvg ? `
+                    <div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-soft-mint border border-primary/15 text-primary text-xs sm:text-sm font-extrabold tabular-nums shrink-0" aria-label="متوسط التقييم ${svc.averageRating.toFixed(1)}${maxScale ? ` من ${maxScale}` : ''}">
+                      <span>${svc.averageRating.toFixed(1)}</span>
+                      <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">star</span>
+                    </div>
+                  ` : ''}
+                </div>
+
+                ${barPct !== null ? `
+                  <div class="w-full h-1.5 rounded-full bg-rail-bg overflow-hidden" aria-hidden="true">
+                    <div class="h-full rounded-full bg-primary transition-all duration-300" style="width: ${barPct}%;"></div>
+                  </div>
+                ` : ''}
+
+                <div class="flex items-center justify-between gap-2 text-xs text-secondary-text">
+                  <span>${hasCount ? `عدد التقييمات: ` : 'بيانات التقييم المتاحة'}<strong class="text-main-text tabular-nums">${hasCount ? escapeHtml(svc.responseCount) : ''}</strong></span>
+                  ${hasAvg && maxScale ? `<span class="tabular-nums font-medium">${svc.averageRating.toFixed(1)} / ${escapeHtml(maxScale)}</span>` : ''}
+                </div>
+              </article>
+            `;
+          }).join('');
+        }
+
+        /* ==================== RENDER: SECTION 07 — FULL-WIDTH CALM LOW-RATING STRIP (ABOVE COMMENTS) ==================== */
+        function renderLowRatingStrip() {
+          const section = document.getElementById('low-rating-section');
+          const listEl = document.getElementById('low-rating-list');
+          const emptyEl = document.getElementById('low-rating-empty');
+          const countPill = document.getElementById('low-rating-count-pill');
+
+          // Display ONLY when backend explicitly provides low-rating classification
+          if (!state.data.hasExplicitLowRatingField) {
+            section.classList.add('hidden');
+            section.classList.remove('flex');
+            return;
+          }
+
+          section.classList.remove('hidden');
+          section.classList.add('flex');
+
+          const items = Array.isArray(state.data.lowRatingItems) ? state.data.lowRatingItems : [];
+
+          if (items.length === 0) {
+            listEl.classList.add('hidden');
+            listEl.innerHTML = '';
+            countPill.classList.add('hidden');
+            emptyEl.classList.remove('hidden');
+            emptyEl.classList.add('flex');
+            return;
+          }
+
+          emptyEl.classList.add('hidden');
+          emptyEl.classList.remove('flex');
+          listEl.classList.remove('hidden');
+          countPill.textContent = `${items.length} ملاحظة`;
+          countPill.classList.remove('hidden');
+
+          const maxScale = state.data.maxScale;
+
+          // Read-only calm cards inside horizontal strip (No reply, delete, assign, resolve, notes)
+          listEl.innerHTML = items.map(item => `
+            <article class="rounded-xl bg-surface border border-warning/20 p-4 flex flex-col justify-between gap-2.5 shadow-[0_1px_4px_rgba(180,83,9,0.05)]">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                ${item.rating !== null ? `
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-warning-soft text-warning border border-warning/25 text-xs font-extrabold tabular-nums">
+                    <span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>
+                    <span>${escapeHtml(item.rating)}${maxScale ? ` / ${escapeHtml(maxScale)}` : ''}</span>
+                  </span>
+                ` : ''}
+                ${item.dateDisplay ? `<span class="text-[11px] text-secondary-text tabular-nums">${escapeHtml(item.dateDisplay)}</span>` : ''}
+              </div>
+
+              <p class="text-xs sm:text-sm leading-relaxed break-words ${item.comment ? 'text-main-text font-medium' : 'text-secondary-text italic'}">
+                ${escapeHtml(item.comment || 'لم تتم إضافة تعليق.')}
+              </p>
+
+              ${item.serviceName ? `
+                <div class="pt-2 border-t border-border-subtle/70 flex items-center gap-1.5 text-[11px] font-bold text-primary">
+                  <span class="material-symbols-outlined text-[14px]">medical_services</span>
+                  <span class="truncate">${escapeHtml(item.serviceName)}</span>
+                </div>
+              ` : ''}
+            </article>
+          `).join('');
+        }
+
+        /* ==================== RENDER: SECTIONS 08 & 06 — LOCAL FILTER BAR & PATIENT COMMENTS ==================== */
+        function populateLocalFilterDropdowns() {
+          const filterBar = document.getElementById('comments-filter-bar');
+          const records = state.data.records;
+
+          if (!Array.isArray(records) || records.length === 0) {
+            filterBar.classList.add('hidden');
+            filterBar.classList.remove('flex');
+            return;
+          }
+
+          filterBar.classList.remove('hidden');
+          filterBar.classList.add('flex');
+
+          // Rating levels actually present in loaded records
+          const ratingSet = new Set();
+          const serviceSet = new Set();
+          records.forEach(r => {
+            if (r.rating !== null) ratingSet.add(r.rating);
+            if (r.serviceName) serviceSet.add(r.serviceName);
+          });
+
+          const ratingWrap = document.getElementById('local-rating-filter-wrap');
+          const ratingSelect = document.getElementById('local-rating-select');
+          if (ratingSet.size > 0) {
+            ratingWrap.classList.remove('hidden');
+            const sortedRatings = Array.from(ratingSet).sort((a, b) => b - a);
+            ratingSelect.innerHTML = `<option value="">كل التقييمات</option>` + sortedRatings.map(val =>
+              `<option value="${escapeHtml(val)}" ${String(state.localFilters.rating) === String(val) ? 'selected' : ''}>التقييم: ${escapeHtml(val)}</option>`
+            ).join('');
+          } else {
+            ratingWrap.classList.add('hidden');
+          }
+
+          const serviceWrap = document.getElementById('local-service-filter-wrap');
+          const serviceSelect = document.getElementById('local-service-select');
+          if (serviceSet.size > 0) {
+            serviceWrap.classList.remove('hidden');
+            const sortedServices = Array.from(serviceSet).sort();
+            serviceSelect.innerHTML = `<option value="">كل الخدمات</option>` + sortedServices.map(name =>
+              `<option value="${escapeHtml(name)}" ${state.localFilters.service === name ? 'selected' : ''}>${escapeHtml(name)}</option>`
+            ).join('');
+          } else {
+            serviceWrap.classList.add('hidden');
+          }
+        }
+
+        function getFilteredComments() {
+          const records = Array.isArray(state.data.records) ? state.data.records : [];
+          const q = state.localFilters.search.trim().toLowerCase();
+          const ratingFilter = state.localFilters.rating;
+          const serviceFilter = state.localFilters.service;
+
+          return records.filter(r => {
+            if (ratingFilter !== '' && String(r.rating) !== String(ratingFilter)) return false;
+            if (serviceFilter !== '' && r.serviceName !== serviceFilter) return false;
+            if (q) {
+              const hay = [r.comment, r.serviceName, r.doctorName, r.dateDisplay].filter(Boolean).join(' ').toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          });
+        }
+
+        function renderCommentsSection() {
+          const listWrap = document.getElementById('comments-list-wrap');
+          const emptyWritten = document.getElementById('comments-empty-written');
+          const emptySearch = document.getElementById('comments-empty-search');
+          const countLabel = document.getElementById('comments-count-label');
+          const pagBar = document.getElementById('comments-pagination-bar');
+
+          [listWrap, emptyWritten, emptySearch].forEach(el => {
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+          });
+          pagBar.classList.add('hidden');
+
+          const rawRecords = state.data.records;
+
+          if (!Array.isArray(rawRecords) || rawRecords.length === 0) {
+            countLabel.textContent = '0 تعليق';
+            emptyWritten.classList.remove('hidden');
+            emptyWritten.classList.add('flex');
+            return;
+          }
+
+          const hasAnyWrittenComment = rawRecords.some(r => r.comment !== null);
+          const hasLocalFilters = Boolean(state.localFilters.search.trim() || state.localFilters.rating !== '' || state.localFilters.service !== '');
+
+          const filtered = getFilteredComments();
+
+          if (filtered.length === 0) {
+            countLabel.textContent = '0 نتيجة';
+            if (hasLocalFilters) {
+              emptySearch.classList.remove('hidden');
+              emptySearch.classList.add('flex');
+            } else {
+              emptyWritten.classList.remove('hidden');
+              emptyWritten.classList.add('flex');
+            }
+            return;
+          }
+
+          // If none of the loaded records have written comments and no filters active, still display records with "لم تتم إضافة تعليق." per Section 06,
+          // while showing clear count context.
+          countLabel.textContent = hasAnyWrittenComment
+            ? `${filtered.length} تقييم معروض`
+            : `${filtered.length} تقييم (بدون تعليقات مكتوبة)`;
+
+          const total = filtered.length;
+          const totalPages = Math.max(1, Math.ceil(total / COMMENTS_PAGE_SIZE));
+          if (state.commentsPage > totalPages) state.commentsPage = totalPages;
+          const startIdx = (state.commentsPage - 1) * COMMENTS_PAGE_SIZE;
+          const slice = filtered.slice(startIdx, startIdx + COMMENTS_PAGE_SIZE);
+          const maxScale = state.data.maxScale;
+
+          listWrap.classList.remove('hidden');
+          listWrap.classList.add('flex');
+
+          listWrap.innerHTML = slice.map(item => {
+            const isLong = item.comment && item.comment.length > LONG_COMMENT_THRESHOLD;
+            const isExpanded = state.expandedComments.has(item.key);
+            const displayedComment = isLong && !isExpanded
+              ? `${item.comment.slice(0, LONG_COMMENT_THRESHOLD).trim()}...`
+              : item.comment;
+
+            return `
+              <article class="px-5 py-5 sm:px-6 flex flex-col gap-3 hover:bg-main-bg/50 transition-colors">
+                <!-- Card Header: Rating Visualization + Service + Doctor (if available) + Date (if available) -->
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    ${item.rating !== null ? `
+                      <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-soft-mint border border-primary/15" aria-label="التقييم ${item.rating}${maxScale ? ` من ${maxScale}` : ''}">
+                        <span class="flex items-center gap-0.5" aria-hidden="true">${buildStarsHtml(item.rating, maxScale, 'text-[15px]')}</span>
+                        <span class="text-xs font-extrabold text-primary tabular-nums">${escapeHtml(item.rating)}${maxScale ? ` / ${escapeHtml(maxScale)}` : ''}</span>
+                      </div>
+                    ` : ''}
+
+                    ${item.serviceName ? `
+                      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-soft-blue/65 text-medical-blue text-xs font-bold">
+                        <span class="material-symbols-outlined text-[14px]">medical_services</span>
+                        <span>${escapeHtml(item.serviceName)}</span>
+                      </span>
+                    ` : ''}
+
+                    ${item.doctorName ? `
+                      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rail-bg text-main-text text-xs font-semibold">
+                        <span class="material-symbols-outlined text-[14px] text-secondary-text">stethoscope</span>
+                        <span>${escapeHtml(item.doctorName)}</span>
+                      </span>
+                    ` : ''}
+                  </div>
+
+                  ${item.dateDisplay ? `
+                    <span class="text-xs font-medium text-secondary-text tabular-nums inline-flex items-center gap-1">
+                      <span class="material-symbols-outlined text-[15px]">calendar_today</span>
+                      <span>${escapeHtml(item.dateDisplay)}</span>
+                    </span>
+                  ` : ''}
+                </div>
+
+                <!-- Card Body: Readable Wrapped Patient Comment or Empty Comment Copy -->
+                <div class="flex flex-col items-start gap-2">
+                  <p class="text-sm sm:text-[15px] leading-[1.85] break-words whitespace-pre-line max-w-4xl ${item.comment ? 'text-main-text' : 'text-secondary-text italic'}">
+                    ${escapeHtml(displayedComment || 'لم تتم إضافة تعليق.')}
+                  </p>
+
+                  ${isLong ? `
+                    <button
+                      type="button"
+                      data-toggle-expand="${escapeHtml(item.key)}"
+                      aria-expanded="${isExpanded}"
+                      class="text-xs font-bold text-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>${isExpanded ? 'إخفاء جزء من التعليق' : 'عرض التعليق كاملاً'}</span>
+                      <span class="material-symbols-outlined text-base">${isExpanded ? 'expand_less' : 'expand_more'}</span>
+                    </button>
+                  ` : ''}
+                </div>
+              </article>
+            `;
+          }).join('');
+
+          // Bind expandable long comment buttons
+          listWrap.querySelectorAll('[data-toggle-expand]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const key = btn.getAttribute('data-toggle-expand');
+              if (state.expandedComments.has(key)) state.expandedComments.delete(key);
+              else state.expandedComments.add(key);
+              renderCommentsSection();
+            });
+          });
+
+          // Optional Client-Side Pagination
+          if (total > COMMENTS_PAGE_SIZE) {
+            pagBar.classList.remove('hidden');
+            const endNum = Math.min(startIdx + COMMENTS_PAGE_SIZE, total);
+            document.getElementById('comments-pagination-info').textContent = `عرض ${startIdx + 1}–${endNum} من أصل ${total} تقييم محمّل`;
+            document.getElementById('comments-page-pill').textContent = `${state.commentsPage} / ${totalPages}`;
+            document.getElementById('comments-prev-page').disabled = state.commentsPage <= 1;
+            document.getElementById('comments-next-page').disabled = state.commentsPage >= totalPages;
+          }
+        }
+
+        function renderPopulatedWorkspace() {
+          const d = state.data;
+          const hasAnyData = (
+            d.averageRating !== null ||
+            (d.totalResponses !== null && d.totalResponses > 0) ||
+            (Array.isArray(d.distribution) && d.distribution.length > 0) ||
+            (Array.isArray(d.services) && d.services.length > 0) ||
+            (Array.isArray(d.records) && d.records.length > 0) ||
+            (Array.isArray(d.lowRatingItems) && d.lowRatingItems.length > 0)
+          );
+
+          if (!hasAnyData) {
+            setPageStage('empty');
+            return;
+          }
+
+          setPageStage('populated');
+          renderOverviewAndDistribution();
+          renderServiceCards();
+          renderLowRatingStrip();
+          populateLocalFilterDropdowns();
+          renderCommentsSection();
+        }
+
+        /* ==================== LOAD FEEDBACK FROM POST /webhook/v1/admin (WF-11 ONLY) ==================== */
+        async function loadFeedbackData() {
+          if (state.isLoading) return;
+          state.isLoading = true;
+          const refreshIcon = document.getElementById('refresh-icon');
+          refreshIcon.classList.add('animate-spin');
+          document.getElementById('active-period-text').textContent = getSelectedPeriodLabel();
+          setPageStage('loading');
+
+          // Exact backend contract: { op: "feedback", days? } — omit days when "كل الفترة" selected
+          const payload = { op: 'feedback' };
+          if (state.selectedDays !== '') {
+            payload.days = Number(state.selectedDays);
+          }
+
+          try {
+            const { body } = await callAdminEndpoint(payload);
+            const parsed = parseAdminFeedbackPayload(body);
+
+            if (parsed.staff) {
+              renderStaffIdentity(parsed.staff);
+            }
+
+            state.data = {
+              averageRating: parsed.averageRating,
+              maxScale: parsed.maxScale,
+              totalResponses: parsed.totalResponses,
+              distribution: parsed.distribution,
+              services: parsed.services,
+              lowRatingItems: parsed.lowRatingItems,
+              hasExplicitLowRatingField: parsed.hasExplicitLowRatingField,
+              records: parsed.records
+            };
+
+            state.commentsPage = 1;
+            state.expandedComments.clear();
+            renderPopulatedWorkspace();
+          } catch (err) {
+            if (err && (err.status === 401 || err.status === 403)) {
+              return showAccessGuard(err.status);
+            }
+            document.getElementById('feedback-error-desc').textContent = 'حدث خطأ أثناء تحميل البيانات. يرجى المحاولة مرة أخرى.';
+            setPageStage('error');
+          } finally {
+            state.isLoading = false;
+            refreshIcon.classList.remove('animate-spin');
+          }
+        }
+
+        /* ==================== PERIOD & LOCAL FILTER EVENTS ==================== */
+        const periodSelect = document.getElementById('period-days-select');
+
+        periodSelect.addEventListener('change', (e) => {
+          state.selectedDays = e.target.value;
+          state.localFilters = { search: '', rating: '', service: '' };
+          document.getElementById('comment-search-input').value = '';
+          loadFeedbackData();
+        });
+
+        document.getElementById('reset-period-btn').addEventListener('click', () => {
+          state.selectedDays = DEFAULT_DAYS;
+          periodSelect.value = DEFAULT_DAYS;
+          state.localFilters = { search: '', rating: '', service: '' };
+          document.getElementById('comment-search-input').value = '';
+          loadFeedbackData();
+        });
+
+        document.getElementById('comment-search-input').addEventListener('input', (e) => {
+          state.localFilters.search = e.target.value;
+          state.commentsPage = 1;
+          renderCommentsSection();
+        });
+
+        document.getElementById('local-rating-select').addEventListener('change', (e) => {
+          state.localFilters.rating = e.target.value;
+          state.commentsPage = 1;
+          renderCommentsSection();
+        });
+
+        document.getElementById('local-service-select').addEventListener('change', (e) => {
+          state.localFilters.service = e.target.value;
+          state.commentsPage = 1;
+          renderCommentsSection();
+        });
+
+        function resetLocalCommentFilters() {
+          state.localFilters = { search: '', rating: '', service: '' };
+          document.getElementById('comment-search-input').value = '';
+          document.getElementById('local-rating-select').value = '';
+          document.getElementById('local-service-select').value = '';
+          state.commentsPage = 1;
+          renderCommentsSection();
+        }
+
+        document.getElementById('reset-local-filters-btn').addEventListener('click', resetLocalCommentFilters);
+        document.getElementById('empty-search-reset-btn').addEventListener('click', resetLocalCommentFilters);
+
+        document.getElementById('comments-prev-page').addEventListener('click', () => {
+          if (state.commentsPage > 1) {
+            state.commentsPage--;
+            renderCommentsSection();
+          }
+        });
+
+        document.getElementById('comments-next-page').addEventListener('click', () => {
+          const totalPages = Math.ceil(getFilteredComments().length / COMMENTS_PAGE_SIZE);
+          if (state.commentsPage < totalPages) {
+            state.commentsPage++;
+            renderCommentsSection();
+          }
+        });
+
+        /* ==================== SHELL INTERACTIONS (SIDEBAR, TOPBAR, LOGOUT, ESC KEY) ==================== */
+        const sidebar = document.getElementById('admin-sidebar');
+        const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+        const toggleDesktopBtn = document.getElementById('toggle-desktop-sidebar');
+        const collapseIcon = document.getElementById('collapse-icon');
+
+        function openMobileSidebar() {
+          sidebar.classList.remove('translate-x-full');
+          sidebarBackdrop.classList.remove('hidden');
+          document.body.style.overflow = 'hidden';
+        }
+
+        function closeMobileSidebar() {
+          sidebar.classList.add('translate-x-full');
+          sidebarBackdrop.classList.add('hidden');
+          document.body.style.overflow = '';
+        }
+
+        document.getElementById('open-mobile-sidebar').addEventListener('click', openMobileSidebar);
+        document.getElementById('close-mobile-sidebar').addEventListener('click', closeMobileSidebar);
+        sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+        toggleDesktopBtn.addEventListener('click', () => {
+          const collapsed = document.body.classList.toggle('sidebar-collapsed');
+          toggleDesktopBtn.setAttribute('aria-expanded', String(!collapsed));
+          collapseIcon.textContent = collapsed ? 'dock_to_right' : 'dock_to_left';
+        });
+
+        // Topbar Profile Menu
+        const profileWrap = document.getElementById('topbar-profile-wrap');
+        const profileBtn = document.getElementById('topbar-profile-btn');
+        const profileMenu = document.getElementById('topbar-profile-menu');
+        const profileChevron = document.getElementById('topbar-profile-chevron');
+
+        function closeProfileMenu() {
+          profileMenu.classList.add('hidden');
+          profileBtn.setAttribute('aria-expanded', 'false');
+          profileChevron.classList.remove('rotate-180');
+        }
+
+        profileBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isHidden = profileMenu.classList.contains('hidden');
+          if (isHidden) {
+            profileMenu.classList.remove('hidden');
+            profileBtn.setAttribute('aria-expanded', 'true');
+            profileChevron.classList.add('rotate-180');
+          } else {
+            closeProfileMenu();
+          }
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!profileWrap.contains(e.target)) closeProfileMenu();
+        });
+
+        // Logout Modal & Operation
+        const logoutModal = document.getElementById('logout-modal');
+        const logoutSpinner = document.getElementById('logout-spinner');
+
+        document.querySelectorAll('[data-action="logout"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            closeProfileMenu();
+            closeMobileSidebar();
+            logoutModal.classList.remove('hidden');
+          });
+        });
+
+        document.getElementById('cancel-logout-btn').addEventListener('click', () => {
+          logoutModal.classList.add('hidden');
+        });
+        logoutModal.addEventListener('click', (e) => {
+          if (e.target === logoutModal) logoutModal.classList.add('hidden');
+        });
+
+        document.getElementById('confirm-logout-btn').addEventListener('click', async () => {
+          logoutSpinner.classList.remove('hidden');
+          try {
+            await fetch(LOGOUT_ENDPOINT, { method: 'POST', credentials: 'include' });
+          } catch (e) {
+            console.warn('Logout network note:', e);
+          } finally {
+            window.location.href = 'auth.html';
+          }
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeProfileMenu();
+            logoutModal.classList.add('hidden');
+            closeMobileSidebar();
+          }
+        });
+
+        document.querySelectorAll('[data-action="refresh-feedback"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            closeProfileMenu();
+            loadFeedbackData();
+          });
+        });
+
+        /* ==================== INITIALIZATION ==================== */
+        const todayMeta = getClinicTodayParts();
+        document.getElementById('topbar-date-label').textContent = todayMeta.shortArabic;
+        document.getElementById('footer-year').textContent = todayMeta.year;
+
+        // Programmatic integration controller for QA / automated checks (no fake UI buttons or mock data)
+        window.A04Controller = {
+          reload: loadFeedbackData,
+          loadPayload: (rawBackendResponse) => {
+            const parsed = parseAdminFeedbackPayload(rawBackendResponse);
+            if (parsed.staff) renderStaffIdentity(parsed.staff);
+            state.data = {
+              averageRating: parsed.averageRating,
+              maxScale: parsed.maxScale,
+              totalResponses: parsed.totalResponses,
+              distribution: parsed.distribution,
+              services: parsed.services,
+              lowRatingItems: parsed.lowRatingItems,
+              hasExplicitLowRatingField: parsed.hasExplicitLowRatingField,
+              records: parsed.records
+            };
+            state.commentsPage = 1;
+            state.expandedComments.clear();
+            renderPopulatedWorkspace();
+          },
+          showEmpty: () => setPageStage('empty'),
+          showError: () => setPageStage('error'),
+          showLoading: () => setPageStage('loading'),
+          showAccessGuard
+        };
+
+        // Initial real backend fetch
+        loadFeedbackData();
+      } catch (err) {
+        console.error('Admin Feedback A04 initialization error:', err);
+      }
+    })();
+  </script>
+</body>
+</html>

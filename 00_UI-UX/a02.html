@@ -1,0 +1,2609 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>إدارة المواعيد — عيادة الرعاية المتكاملة</title>
+
+  <!-- Google Fonts: Mandatory Cairo & Material Symbols -->
+  <link href="https://fonts.googleapis.com" rel="preconnect" />
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#0F766E",
+            "primary-hover": "#0B5E58",
+            "secondary": "#0D9488",
+            "medical-blue": "#1E40AF",
+            "soft-blue": "#DBEAFE",
+            "soft-mint": "#F0FDFA",
+            "main-bg": "#F8FAFC",
+            "surface": "#FFFFFF",
+            "rail-bg": "#F1F5F9",
+            "main-text": "#102A43",
+            "secondary-text": "#64748B",
+            "border-subtle": "#E2E8F0",
+            "success": "#15803D",
+            "success-soft": "#DCFCE7",
+            "warning": "#B45309",
+            "warning-soft": "#FEF3C7",
+            "error": "#B91C1C",
+            "error-soft": "#FEE2E2",
+            "slate-teal": "#133238",
+            "slate-teal-mid": "#184047",
+            "slate-teal-deep": "#0F292E",
+            "sidebar-accent": "#A8E1D9",
+            "sidebar-muted": "#B8D0D1"
+          },
+          fontFamily: {
+            "sans": ["Cairo", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    @layer base {
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: 'Cairo', sans-serif;
+        background-color: #F8FAFC;
+        color: #102A43;
+        overscroll-behavior: none;
+      }
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Desktop Sidebar Collapsible Transitions (Reused from A01) */
+    .admin-sidebar {
+      width: 260px;
+      transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .admin-main-shell {
+      transition: padding-right 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (min-width: 1024px) {
+      .admin-main-shell {
+        padding-right: 260px;
+      }
+      body.sidebar-collapsed .admin-sidebar {
+        width: 78px;
+      }
+      body.sidebar-collapsed .admin-main-shell {
+        padding-right: 78px;
+      }
+      body.sidebar-collapsed .sidebar-label,
+      body.sidebar-collapsed .sidebar-brand-text,
+      body.sidebar-collapsed .sidebar-badge,
+      body.sidebar-collapsed .sidebar-footer-meta {
+        display: none;
+      }
+      body.sidebar-collapsed .sidebar-nav-link,
+      body.sidebar-collapsed .sidebar-brand-row,
+      body.sidebar-collapsed .sidebar-footer-card {
+        justify-content: center;
+        padding-right: 0;
+        padding-left: 0;
+      }
+    }
+
+    /* Right-side RTL Details Drawer Transition */
+    .details-drawer {
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Subtle reveal animation */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 200ms ease-out;
+    }
+
+    /* Accessible Focus Ring */
+    :focus-visible {
+      outline: 2px solid #0F766E;
+      outline-offset: 2px;
+    }
+
+    /* Clean thin scrollbar inside sidebar & drawer */
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.25);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+
+<body class="bg-main-bg text-main-text antialiased min-h-screen overflow-x-hidden">
+
+  <!-- ==================== UNAUTHORIZED / SESSION EXPIRED ACCESS GUARD (HTTP 401 / 403) ==================== -->
+  <div id="access-guard-screen" class="hidden fixed inset-0 z-[120] bg-main-bg flex items-center justify-center p-5" role="alertdialog" aria-modal="true" aria-labelledby="guard-title">
+    <div class="w-full max-w-md rounded-2xl bg-surface border border-border-subtle shadow-lg p-7 sm:p-8 text-center flex flex-col items-center gap-4 animate-fade-up">
+      <div id="guard-icon-wrap" class="w-14 h-14 rounded-2xl bg-error-soft text-error flex items-center justify-center">
+        <span id="guard-icon" class="material-symbols-outlined text-3xl">gpp_bad</span>
+      </div>
+      <h1 id="guard-title" class="text-xl font-extrabold text-main-text">غير مصرح بالوصول إلى إدارة المواعيد</h1>
+      <p id="guard-desc" class="text-sm text-secondary-text leading-relaxed">
+        هذه الواجهة مخصصة لموظفي العيادة المصرح لهم فقط. يرجى تسجيل الدخول بحساب موظف معتمد للمتابعة.
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2 w-full">
+        <a href="auth.html" class="flex-1 min-w-[150px] min-h-[44px] px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors">
+          <span class="material-symbols-outlined text-lg">login</span>
+          <span>تسجيل الدخول</span>
+        </a>
+        <a href="index.html" class="min-h-[44px] px-4 py-2.5 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text text-sm font-bold flex items-center justify-center transition-colors">
+          الموقع الرئيسي
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GLOBAL ACCESSIBLE TOAST STACK ==================== -->
+  <div id="toast-container" aria-live="polite" aria-atomic="true" class="fixed bottom-5 left-5 z-[110] flex flex-col gap-2.5 w-[360px] max-w-[calc(100vw-2.5rem)] pointer-events-none"></div>
+
+  <!-- ==================== MOBILE / TABLET SIDEBAR BACKDROP ==================== -->
+  <div id="sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-main-text/45 backdrop-blur-[2px] lg:hidden transition-opacity" aria-hidden="true"></div>
+
+  <!-- ==================== APPLICATION SHELL (REUSED FROM A01) ==================== -->
+  <div id="admin-app-shell" class="min-h-screen flex flex-col">
+
+    <!-- ==================== RIGHT-SIDE PERSISTENT CALM SLATE-TEAL SIDEBAR (RTL) ==================== -->
+    <aside
+      id="admin-sidebar"
+      aria-label="القائمة الإدارية الرئيسية"
+      class="admin-sidebar fixed top-0 bottom-0 right-0 z-50 bg-gradient-to-b from-slate-teal via-slate-teal-mid to-slate-teal-deep text-slate-50 border-l border-white/10 shadow-[0_0_40px_rgba(15,41,46,0.22)] flex flex-col justify-between translate-x-full lg:translate-x-0"
+    >
+      <!-- Sidebar Top -->
+      <div class="flex flex-col flex-1 min-h-0">
+        <div class="sidebar-brand-row h-16 px-4 border-b border-white/10 flex items-center justify-between gap-2.5 shrink-0">
+          <a href="a01_dashboard.html" class="flex items-center gap-3 min-w-0 rounded-xl focus-visible:outline-sidebar-accent">
+            <div class="w-10 h-10 rounded-xl bg-sidebar-accent/15 border border-sidebar-accent/30 text-sidebar-accent flex items-center justify-center overflow-hidden shrink-0">
+              <img
+                src="https://lh3.googleusercontent.com/aida/ALJJyrBxCd8cQwvJwjJYTiyWlQdFjmaexbULbQjwB8pPluVhUXETxf2BPsma2dpphKEFx4SEgBRpr-0KgJPv2EJdlb_GGx4hBaaglvQhpTgcxWJob_qUUJcCawrxmMMFKd_Im3zRaZ6pOTfzKme2nfKyIVM-yp8IvTZ-0UUE4xqYhX531FaVFThznEo7a59GdAFQNa3H3NOhCaKTe1DTSbX5qrRjoVGTh58OJ5j3RND3fu4"
+                alt="شعار عيادة الرعاية المتكاملة"
+                class="w-full h-full object-cover"
+                onerror="handleLogoError(this)"
+              />
+            </div>
+            <div class="sidebar-brand-text flex flex-col min-w-0">
+              <span class="text-sm font-extrabold text-white leading-tight truncate">عيادة الرعاية المتكاملة</span>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sidebar-accent mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-sidebar-accent"></span>
+                لوحة الإدارة
+              </span>
+            </div>
+          </a>
+
+          <button id="close-mobile-sidebar" type="button" aria-label="إغلاق القائمة" class="lg:hidden w-9 h-9 rounded-xl hover:bg-white/10 text-sidebar-muted hover:text-white flex items-center justify-center transition-colors shrink-0">
+            <span class="material-symbols-outlined text-xl">close</span>
+          </button>
+        </div>
+
+        <!-- Main Navigation (Exact 5 items — A02 Active) -->
+        <nav aria-label="أقسام الإدارة" class="thin-scroll flex-1 overflow-y-auto px-3 py-5 flex flex-col gap-1.5">
+          <!-- 01 — لوحة التحكم -->
+          <a
+            href="a01_dashboard.html"
+            title="لوحة التحكم"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">dashboard</span>
+            <span class="sidebar-label text-sm truncate">لوحة التحكم</span>
+          </a>
+
+          <!-- 02 — المواعيد (Active) -->
+          <a
+            href="a02_appointments.html"
+            aria-current="page"
+            title="المواعيد"
+            class="sidebar-nav-link relative flex items-center gap-3 px-3.5 py-3 rounded-xl bg-white/[0.11] text-white font-bold shadow-xs transition-all"
+          >
+            <span aria-hidden="true" class="absolute right-0 top-2.5 bottom-2.5 w-1 rounded-l-full bg-sidebar-accent"></span>
+            <span class="material-symbols-outlined text-[22px] text-sidebar-accent shrink-0" style="font-variation-settings: 'FILL' 1;">calendar_month</span>
+            <span class="sidebar-label text-sm truncate">المواعيد</span>
+          </a>
+
+          <!-- 03 — مهام الموظفين -->
+          <a
+            href="a03-tasks.html"
+            title="مهام الموظفين"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">assignment</span>
+            <span class="sidebar-label text-sm truncate">مهام الموظفين</span>
+          </a>
+
+          <!-- 04 — تقييمات المرضى -->
+          <a
+            href="a04-feedback.html"
+            title="تقييمات المرضى"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">reviews</span>
+            <span class="sidebar-label text-sm truncate">تقييمات المرضى</span>
+          </a>
+
+          <!-- 05 — إدارة العيادة -->
+          <a
+            href="a05-catalog.html"
+            title="إدارة العيادة"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">stethoscope</span>
+            <span class="sidebar-label text-sm truncate">إدارة العيادة</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="p-3 border-t border-white/10 bg-slate-teal-deep/60 flex flex-col gap-2 shrink-0">
+        <div class="sidebar-footer-card flex items-center gap-3 px-2.5 py-2 rounded-xl bg-white/[0.05] border border-white/8">
+          <div id="sidebar-staff-avatar" class="w-9 h-9 rounded-full bg-sidebar-accent/20 border border-sidebar-accent/35 text-sidebar-accent text-xs font-extrabold flex items-center justify-center shrink-0">
+            م إ
+          </div>
+          <div class="sidebar-footer-meta flex flex-col min-w-0">
+            <span id="sidebar-staff-name" class="text-xs font-bold text-white truncate">موظف الإدارة</span>
+            <span id="sidebar-staff-role" class="text-[11px] text-sidebar-muted truncate">فريق إدارة العيادة</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          data-action="logout"
+          title="تسجيل الخروج"
+          class="sidebar-nav-link w-full min-h-[42px] flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-rose-200 hover:text-white hover:bg-rose-500/20 transition-colors cursor-pointer"
+        >
+          <span class="material-symbols-outlined text-lg shrink-0">logout</span>
+          <span class="sidebar-label truncate">تسجيل الخروج</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN WORKSPACE SHELL ==================== -->
+    <div class="admin-main-shell flex-1 flex flex-col min-w-0">
+
+      <!-- ==================== COMPACT ADMINISTRATIVE TOPBAR ==================== -->
+      <header class="sticky top-0 z-30 h-16 bg-surface/92 backdrop-blur-md border-b border-border-subtle">
+        <div class="h-full max-w-[1450px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+
+          <!-- Right: Sidebar Controls + Breadcrumb -->
+          <div class="flex items-center gap-3 min-w-0">
+            <button
+              id="open-mobile-sidebar"
+              type="button"
+              aria-label="فتح القائمة الجانبية"
+              class="lg:hidden w-10 h-10 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              <span class="material-symbols-outlined text-xl">menu</span>
+            </button>
+
+            <button
+              id="toggle-desktop-sidebar"
+              type="button"
+              aria-label="طي أو توسيع القائمة الجانبية"
+              aria-expanded="true"
+              class="hidden lg:flex w-9 h-9 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-secondary-text hover:text-main-text items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              <span id="collapse-icon" class="material-symbols-outlined text-xl">dock_to_left</span>
+            </button>
+
+            <nav aria-label="مسار الصفحة" class="flex items-center gap-1.5 text-xs sm:text-sm min-w-0">
+              <a href="a01_dashboard.html" class="font-semibold text-secondary-text hover:text-primary transition-colors truncate">لوحة التحكم</a>
+              <span class="text-border-subtle font-bold">/</span>
+              <span class="font-bold text-primary truncate">المواعيد</span>
+            </nav>
+          </div>
+
+          <!-- Left: Dynamic Clinic Date + Staff Profile Dropdown -->
+          <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-main-bg border border-border-subtle text-xs font-semibold text-secondary-text tabular-nums">
+              <span class="material-symbols-outlined text-base text-primary">today</span>
+              <span id="topbar-date-label">—</span>
+            </div>
+
+            <div class="relative" id="topbar-profile-wrap">
+              <button
+                id="topbar-profile-btn"
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded="false"
+                class="inline-flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-full border border-border-subtle bg-surface hover:bg-main-bg transition-colors cursor-pointer"
+              >
+                <span id="topbar-staff-avatar" class="w-8 h-8 rounded-full bg-slate-teal text-sidebar-accent text-xs font-extrabold flex items-center justify-center shrink-0">
+                  م إ
+                </span>
+                <div class="hidden sm:flex flex-col text-right leading-tight max-w-[130px]">
+                  <span id="topbar-staff-name" class="text-xs font-bold text-main-text truncate">موظف الإدارة</span>
+                  <span id="topbar-staff-role" class="text-[10px] font-medium text-secondary-text truncate">فريق إدارة العيادة</span>
+                </div>
+                <span id="topbar-profile-chevron" class="material-symbols-outlined text-lg text-secondary-text transition-transform">expand_more</span>
+              </button>
+
+              <div
+                id="topbar-profile-menu"
+                role="menu"
+                class="hidden absolute left-0 top-[calc(100%+8px)] w-56 rounded-2xl bg-surface border border-border-subtle shadow-[0_18px_38px_-14px_rgba(16,42,67,0.18)] p-2 z-50 animate-fade-up"
+              >
+                <div class="px-3 py-2 border-b border-border-subtle mb-1">
+                  <span id="menu-staff-name" class="block text-xs font-extrabold text-main-text truncate">موظف الإدارة</span>
+                  <span id="menu-staff-role" class="block text-[11px] text-secondary-text truncate mt-0.5">فريق إدارة العيادة</span>
+                </div>
+                <button
+                  type="button"
+                  data-action="refresh-appointments"
+                  role="menuitem"
+                  class="w-full text-right flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-main-text hover:bg-rail-bg transition-colors cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-lg text-primary">refresh</span>
+                  <span>تحديث قائمة المواعيد</span>
+                </button>
+                <div class="my-1 border-t border-border-subtle"></div>
+                <button
+                  type="button"
+                  data-action="logout"
+                  role="menuitem"
+                  class="w-full text-right flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-error hover:bg-error-soft/70 transition-colors cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-lg">logout</span>
+                  <span>تسجيل الخروج</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </header>
+
+      <!-- ==================== MAIN CONTENT AREA ==================== -->
+      <main class="flex-1 w-full max-w-[1450px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 flex flex-col gap-6 lg:gap-7">
+
+        <!-- ==================== SECTION 01: PAGE HEADER (Canvas-First — No Card) ==================== -->
+        <section aria-labelledby="page-heading" class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div class="flex flex-col gap-1.5">
+            <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-primary">
+              <span class="w-2 h-2 rounded-full bg-primary"></span>
+              <span>عمليات الحجز اليومية</span>
+              <span class="text-border-subtle">•</span>
+              <span id="header-clinic-date" class="text-secondary-text font-semibold tabular-nums">اليوم: —</span>
+            </div>
+            <h1 id="page-heading" class="text-2xl sm:text-[2rem] font-extrabold text-main-text leading-tight">
+              إدارة المواعيد
+            </h1>
+            <p class="text-sm sm:text-[0.95rem] text-secondary-text leading-relaxed max-w-2xl">
+              تابع مواعيد المرضى واستعرض تفاصيل الحجوزات وقم بتحديث حالة الزيارات.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <a
+              href="a01_dashboard.html"
+              class="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text text-xs sm:text-sm font-bold transition-colors"
+            >
+              <span class="material-symbols-outlined text-lg text-primary">arrow_forward</span>
+              <span>العودة للوحة التحكم</span>
+            </a>
+            <button
+              id="refresh-list-btn"
+              type="button"
+              data-action="refresh-appointments"
+              class="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer"
+            >
+              <span id="refresh-icon" class="material-symbols-outlined text-lg">refresh</span>
+              <span>تحديث</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 02: UNIFIED TELEMETRY SUMMARY STRIP (Breaks 4-Box Fatigue) ==================== -->
+        <section aria-labelledby="summary-strip-label" class="flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span id="summary-strip-label" class="text-xs font-bold text-secondary-text flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-base text-primary">analytics</span>
+              <span>ملخص النتائج المعروضة حالياً</span>
+            </span>
+            <span id="summary-scope-badge" class="text-[11px] font-semibold text-secondary-text tabular-nums"></span>
+          </div>
+
+          <!-- Telemetry Loading Skeleton -->
+          <div id="kpi-skeleton" class="rounded-2xl bg-surface border border-border-subtle grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-border-subtle overflow-hidden">
+            <div class="p-4 sm:p-5 animate-pulse flex flex-col gap-2.5">
+              <div class="w-28 h-3 rounded bg-rail-bg"></div>
+              <div class="w-12 h-7 rounded bg-rail-bg"></div>
+            </div>
+            <div class="p-4 sm:p-5 animate-pulse flex flex-col gap-2.5">
+              <div class="w-20 h-3 rounded bg-rail-bg"></div>
+              <div class="w-12 h-7 rounded bg-rail-bg"></div>
+            </div>
+            <div class="p-4 sm:p-5 animate-pulse flex flex-col gap-2.5">
+              <div class="w-16 h-3 rounded bg-rail-bg"></div>
+              <div class="w-12 h-7 rounded bg-rail-bg"></div>
+            </div>
+            <div class="p-4 sm:p-5 animate-pulse flex flex-col gap-2.5">
+              <div class="w-24 h-3 rounded bg-rail-bg"></div>
+              <div class="w-12 h-7 rounded bg-rail-bg"></div>
+            </div>
+          </div>
+
+          <!-- Populated Unified Telemetry Strip + Proportional Status Bar -->
+          <div id="kpi-strip" class="hidden rounded-2xl bg-surface border border-border-subtle shadow-[0_2px_10px_rgba(16,42,67,0.03)] overflow-hidden">
+            <div id="kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-border-subtle">
+              <!-- Populated strictly from loaded records -->
+            </div>
+            <!-- 4px Proportional Visual Bar reflecting loaded status ratio -->
+            <div id="kpi-ratio-bar" class="hidden h-1 w-full bg-rail-bg flex overflow-hidden" aria-hidden="true">
+              <div id="ratio-completed" class="h-full bg-success transition-all duration-300" style="width: 0%;"></div>
+              <div id="ratio-pending" class="h-full bg-medical-blue transition-all duration-300" style="width: 0%;"></div>
+              <div id="ratio-attention" class="h-full bg-warning transition-all duration-300" style="width: 0%;"></div>
+              <div id="ratio-other" class="h-full bg-border-subtle transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SECTIONS 03 & 04: CONNECTED COMMAND BAR + PURE DATA SHEET ==================== -->
+        <section aria-labelledby="sec-appointments-list-title" class="rounded-2xl bg-surface border border-border-subtle shadow-[0_4px_18px_-8px_rgba(16,42,67,0.07)] overflow-hidden flex flex-col">
+
+          <!-- ========== SECTION 03: TINTED FILTER COMMAND BAR (Seamlessly Attached to Table) ========== -->
+          <div class="bg-soft-mint/65 border-b border-primary/15 px-4 py-4 sm:px-6 sm:py-5 flex flex-col gap-4">
+            <!-- Header Row + Mobile Filter Toggle -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 id="sec-appointments-list-title" class="text-base sm:text-lg font-extrabold text-main-text leading-snug">
+                  قائمة المواعيد
+                </h2>
+                <p class="text-xs text-secondary-text mt-0.5">
+                  تصفية السجلات حسب التاريخ أو الحالة أو الطبيب.
+                </p>
+              </div>
+
+              <!-- Quick Date Shortcuts (Selected Option: أ) -->
+              <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="اختصارات التاريخ السريعة">
+                <button
+                  type="button"
+                  data-quick-date="today"
+                  class="quick-date-btn min-h-[34px] px-3 py-1 rounded-lg border text-xs font-bold transition-colors cursor-pointer bg-surface border-border-subtle text-main-text hover:border-primary/50"
+                >
+                  اليوم
+                </button>
+                <button
+                  type="button"
+                  data-quick-date="tomorrow"
+                  class="quick-date-btn min-h-[34px] px-3 py-1 rounded-lg border text-xs font-bold transition-colors cursor-pointer bg-surface border-border-subtle text-main-text hover:border-primary/50"
+                >
+                  غداً
+                </button>
+                <button
+                  type="button"
+                  data-quick-date="all"
+                  class="quick-date-btn min-h-[34px] px-3 py-1 rounded-lg border text-xs font-bold transition-colors cursor-pointer bg-primary text-white border-primary"
+                >
+                  كل التواريخ
+                </button>
+              </div>
+            </div>
+
+            <!-- Primary Filter Controls Row -->
+            <form id="filter-form" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-3 items-end" novalidate>
+
+              <!-- Filter 01: Date -->
+              <div class="xl:col-span-3 flex flex-col gap-1.5">
+                <label for="filter-date" class="text-xs font-bold text-main-text flex items-center justify-between">
+                  <span>التاريخ</span>
+                  <button id="clear-date-inline" type="button" class="hidden text-[11px] font-bold text-primary hover:underline cursor-pointer">مسح التاريخ</button>
+                </label>
+                <div class="relative">
+                  <input
+                    id="filter-date"
+                    type="date"
+                    class="w-full h-11 pr-10 pl-3 rounded-xl bg-surface border border-border-subtle text-xs sm:text-sm text-main-text tabular-nums focus:border-primary focus:outline-none transition-colors"
+                  />
+                  <span class="material-symbols-outlined text-lg text-primary absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">calendar_today</span>
+                </div>
+              </div>
+
+              <!-- Filter 02: Status -->
+              <div class="xl:col-span-2 flex flex-col gap-1.5">
+                <label for="filter-status" class="text-xs font-bold text-main-text">حالة الموعد</label>
+                <div class="relative">
+                  <select
+                    id="filter-status"
+                    class="w-full h-11 pr-3.5 pl-9 rounded-xl bg-surface border border-border-subtle text-xs sm:text-sm text-main-text appearance-none focus:border-primary focus:outline-none transition-colors cursor-pointer"
+                  >
+                    <option value="">كل الحالات</option>
+                    <option value="PENDING_CALENDAR_SYNC">قيد مزامنة التقويم</option>
+                    <option value="COMPLETED">مكتمل</option>
+                    <option value="NO_SHOW">لم يحضر</option>
+                    <option value="CANCELLED">ملغي</option>
+                    <option value="CALENDAR_SYNC_FAILED">يحتاج إلى مراجعة</option>
+                  </select>
+                  <span class="material-symbols-outlined text-lg text-secondary-text absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+                </div>
+              </div>
+
+              <!-- Filter 03: Doctor (Searchable Dropdown) -->
+              <div class="xl:col-span-3 flex flex-col gap-1.5 relative" id="doctor-dropdown-wrap">
+                <label for="doctor-dropdown-btn" class="text-xs font-bold text-main-text">الطبيب</label>
+                <button
+                  id="doctor-dropdown-btn"
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded="false"
+                  class="w-full h-11 px-3.5 rounded-xl bg-surface border border-border-subtle hover:border-primary/50 text-xs sm:text-sm text-main-text flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                >
+                  <span class="flex items-center gap-2 min-w-0">
+                    <span class="material-symbols-outlined text-lg text-primary shrink-0">stethoscope</span>
+                    <span id="doctor-dropdown-label" class="truncate font-medium">كل الأطباء</span>
+                  </span>
+                  <span id="doctor-dropdown-chevron" class="material-symbols-outlined text-lg text-secondary-text transition-transform shrink-0">expand_more</span>
+                </button>
+
+                <!-- Searchable Doctor Menu -->
+                <div
+                  id="doctor-dropdown-panel"
+                  role="listbox"
+                  class="hidden absolute right-0 left-0 top-[calc(100%+6px)] z-40 rounded-xl bg-surface border border-border-subtle shadow-[0_18px_38px_-14px_rgba(16,42,67,0.2)] overflow-hidden animate-fade-up"
+                >
+                  <div class="p-2 border-b border-border-subtle bg-main-bg">
+                    <div class="relative">
+                      <input
+                        id="doctor-search-input"
+                        type="text"
+                        placeholder="ابحث باسم الطبيب..."
+                        class="w-full h-9 pr-8 pl-3 rounded-lg bg-surface border border-border-subtle text-xs text-main-text placeholder:text-secondary-text focus:border-primary focus:outline-none"
+                      />
+                      <span class="material-symbols-outlined text-base text-secondary-text absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                    </div>
+                  </div>
+                  <div id="doctor-options-list" class="max-h-52 overflow-y-auto thin-scroll p-1 flex flex-col gap-0.5">
+                    <!-- Dynamically populated from actual doctors returned -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- Optional Client-Side Local Search -->
+              <div class="xl:col-span-2 flex flex-col gap-1.5">
+                <label for="local-search-input" class="text-xs font-bold text-main-text flex items-center justify-between gap-1">
+                  <span>بحث فوري</span>
+                  <span class="text-[10px] font-medium text-secondary-text">ضمن النتائج المحمّلة</span>
+                </label>
+                <div class="relative">
+                  <input
+                    id="local-search-input"
+                    type="search"
+                    placeholder="ابحث في المواعيد المعروضة..."
+                    class="w-full h-11 pr-9 pl-3 rounded-xl bg-surface border border-border-subtle text-xs sm:text-sm text-main-text placeholder:text-secondary-text focus:border-primary focus:outline-none transition-colors"
+                  />
+                  <span class="material-symbols-outlined text-lg text-secondary-text absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                </div>
+              </div>
+
+              <!-- Filter Action Buttons -->
+              <div class="sm:col-span-2 xl:col-span-2 flex items-center gap-2">
+                <button
+                  id="apply-filters-btn"
+                  type="submit"
+                  class="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-base">filter_alt</span>
+                  <span>تطبيق الفلاتر</span>
+                </button>
+                <button
+                  id="reset-filters-btn"
+                  type="button"
+                  title="إعادة تعيين الفلاتر"
+                  class="min-h-[44px] px-3 py-2 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-secondary-text hover:text-main-text text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer shrink-0"
+                >
+                  <span class="material-symbols-outlined text-base">restart_alt</span>
+                  <span class="sm:inline xl:hidden">إعادة تعيين</span>
+                </button>
+              </div>
+            </form>
+
+            <!-- Active Filter Chips (Visible only when any filter is active) -->
+            <div id="active-filter-chips" class="hidden flex-wrap items-center gap-2 pt-1">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- ========== SECTION 04: APPOINTMENTS DATA TABLE HEADER ========== -->
+          <div class="px-4 py-3.5 sm:px-6 border-b border-border-subtle flex flex-wrap items-center justify-between gap-2 bg-surface">
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-main-text">جميع المواعيد</h3>
+              <p class="text-xs text-secondary-text">استعرض سجلات المواعيد المتاحة وفقاً للفلاتر المحددة.</p>
+            </div>
+            <span id="records-count-label" class="text-xs font-bold text-secondary-text tabular-nums"></span>
+          </div>
+
+          <!-- ========== TABLE STATE 1: LOADING SKELETON ========== -->
+          <div id="table-skeleton" class="p-4 sm:p-6 flex flex-col gap-3">
+            <div class="h-12 rounded-xl bg-rail-bg animate-pulse"></div>
+            <div class="h-14 rounded-xl bg-rail-bg/80 animate-pulse"></div>
+            <div class="h-14 rounded-xl bg-rail-bg/80 animate-pulse"></div>
+            <div class="h-14 rounded-xl bg-rail-bg/80 animate-pulse"></div>
+            <div class="h-14 rounded-xl bg-rail-bg/80 animate-pulse"></div>
+          </div>
+
+          <!-- ========== TABLE STATE 2: POPULATED DESKTOP TABLE (7 Semantic Columns) ========== -->
+          <div id="desktop-table-wrap" class="hidden lg:block overflow-x-auto thin-scroll">
+            <table class="w-full text-right border-collapse">
+              <thead>
+                <tr class="bg-main-bg border-b border-border-subtle text-xs font-semibold text-secondary-text">
+                  <th scope="col" class="py-3.5 px-5 whitespace-nowrap">المريض</th>
+                  <th scope="col" class="py-3.5 px-4 whitespace-nowrap">الخدمة الطبية</th>
+                  <th scope="col" class="py-3.5 px-4 whitespace-nowrap">الطبيب</th>
+                  <th scope="col" class="py-3.5 px-4 whitespace-nowrap">التاريخ</th>
+                  <th scope="col" class="py-3.5 px-4 whitespace-nowrap">الوقت</th>
+                  <th scope="col" class="py-3.5 px-4 whitespace-nowrap">حالة الموعد</th>
+                  <th scope="col" class="py-3.5 px-5 text-left whitespace-nowrap">الإجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="appointments-tbody" class="divide-y divide-border-subtle/85 text-sm">
+                <!-- Populated dynamically from backend response -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- ========== TABLE STATE 2B: RESPONSIVE MOBILE & TABLET OPERATIONAL CARDS ========== -->
+          <div id="mobile-cards-wrap" class="hidden lg:hidden p-4 sm:p-5 flex-col gap-3.5 bg-main-bg/40">
+            <!-- Populated dynamically from backend response -->
+          </div>
+
+          <!-- ========== TABLE STATE 3: EMPTY STATE ========== -->
+          <div id="table-empty-state" class="hidden py-14 px-6 text-center flex-col items-center gap-3">
+            <span class="w-14 h-14 rounded-2xl bg-soft-mint border border-primary/15 text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-3xl">event_busy</span>
+            </span>
+            <h3 class="text-base sm:text-lg font-extrabold text-main-text">لا توجد مواعيد</h3>
+            <p class="text-xs sm:text-sm text-secondary-text max-w-sm leading-relaxed">
+              لم يتم العثور على مواعيد تطابق الفلاتر المحددة.
+            </p>
+            <button
+              id="empty-reset-btn"
+              type="button"
+              class="mt-1 min-h-[42px] px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <span class="material-symbols-outlined text-base">restart_alt</span>
+              <span>إعادة تعيين الفلاتر</span>
+            </button>
+          </div>
+
+          <!-- ========== TABLE STATE 4: ERROR STATE ========== -->
+          <div id="table-error-state" class="hidden py-14 px-6 text-center flex-col items-center gap-3" role="alert">
+            <span class="w-14 h-14 rounded-2xl bg-error-soft text-error flex items-center justify-center">
+              <span class="material-symbols-outlined text-3xl">cloud_off</span>
+            </span>
+            <h3 class="text-base sm:text-lg font-extrabold text-error">تعذر تحميل المواعيد</h3>
+            <p id="table-error-desc" class="text-xs sm:text-sm text-secondary-text max-w-md leading-relaxed">
+              حدث خطأ أثناء تحميل بيانات المواعيد. يرجى المحاولة مرة أخرى.
+            </p>
+            <button
+              id="error-retry-btn"
+              type="button"
+              data-action="refresh-appointments"
+              class="mt-1 min-h-[42px] px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <span class="material-symbols-outlined text-base">refresh</span>
+              <span>إعادة المحاولة</span>
+            </button>
+          </div>
+
+          <!-- ========== SECTION 09: OPTIONAL CLIENT-SIDE PAGINATION BAR (Only shown when loaded list > 10) ========== -->
+          <div id="client-pagination-bar" class="hidden px-4 py-3.5 sm:px-6 border-t border-border-subtle bg-main-bg/60 flex flex-wrap items-center justify-between gap-3">
+            <span id="pagination-info" class="text-xs font-semibold text-secondary-text tabular-nums"></span>
+            <div class="flex items-center gap-1.5">
+              <button
+                id="prev-page-btn"
+                type="button"
+                class="min-h-[36px] px-3 py-1.5 rounded-lg border border-border-subtle bg-surface hover:bg-rail-bg text-xs font-bold text-main-text disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                السابق
+              </button>
+              <span id="current-page-pill" class="px-3 py-1.5 rounded-lg bg-soft-mint border border-primary/20 text-xs font-extrabold text-primary tabular-nums">1</span>
+              <button
+                id="next-page-btn"
+                type="button"
+                class="min-h-[36px] px-3 py-1.5 rounded-lg border border-border-subtle bg-surface hover:bg-rail-bg text-xs font-bold text-main-text disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                التالي
+              </button>
+            </div>
+          </div>
+
+        </section>
+
+      </main>
+
+      <!-- ==================== COMPACT ADMINISTRATIVE FOOTER ==================== -->
+      <footer class="w-full border-t border-border-subtle bg-surface/75 mt-auto">
+        <div class="max-w-[1450px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-secondary-text">
+          <div class="flex items-center gap-2 font-semibold text-main-text/80">
+            <span class="material-symbols-outlined text-primary text-base">local_hospital</span>
+            <span>عيادة الرعاية المتكاملة — لوحة الإدارة</span>
+          </div>
+          <p class="text-center sm:text-left">جميع الحقوق محفوظة © <span id="footer-year" class="tabular-nums">2026</span> عيادة الرعاية المتكاملة.</p>
+        </div>
+      </footer>
+
+    </div>
+  </div>
+
+  <!-- ==================== FLOATING CONTEXTUAL ROW ACTION MENU (⋮) ==================== -->
+  <div
+    id="row-action-menu"
+    role="menu"
+    class="hidden fixed z-[70] w-56 rounded-xl bg-surface border border-border-subtle shadow-[0_18px_40px_-14px_rgba(16,42,67,0.24)] p-1.5 animate-fade-up"
+  >
+    <!-- Populated dynamically with ONLY valid actions for the selected row -->
+  </div>
+
+  <!-- ==================== SECTION 05: RIGHT-SIDE APPOINTMENT DETAILS DRAWER (RTL) ==================== -->
+  <div id="details-drawer-backdrop" class="hidden fixed inset-0 z-[80] bg-main-text/45 backdrop-blur-[2px] transition-opacity" aria-hidden="true"></div>
+  <aside
+    id="details-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawer-title"
+    class="details-drawer fixed top-0 bottom-0 right-0 z-[85] w-full sm:max-w-[440px] bg-surface shadow-2xl border-l border-border-subtle flex flex-col translate-x-full"
+  >
+    <!-- Calm Slate-Teal Drawer Header -->
+    <div class="bg-gradient-to-l from-slate-teal via-slate-teal-mid to-slate-teal-deep text-white px-5 py-5 flex flex-col gap-4 shrink-0">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-sidebar-accent">event_note</span>
+          <h2 id="drawer-title" class="text-base sm:text-lg font-extrabold text-white">تفاصيل الموعد</h2>
+        </div>
+        <button
+          id="close-drawer-btn"
+          type="button"
+          aria-label="إغلاق تفاصيل الموعد"
+          class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+        >
+          <span class="material-symbols-outlined text-xl">close</span>
+        </button>
+      </div>
+
+      <!-- Date, Time & Status Highlight inside Header -->
+      <div class="rounded-xl bg-white/[0.08] border border-white/12 p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-col gap-0.5">
+          <span id="drawer-date" class="text-xs font-semibold text-sidebar-muted tabular-nums">—</span>
+          <span id="drawer-time" class="text-lg font-extrabold text-white tabular-nums" dir="ltr">—</span>
+        </div>
+        <div id="drawer-status-wrap">
+          <!-- Status badge injected dynamically -->
+        </div>
+      </div>
+
+      <div id="drawer-ref-row" class="hidden items-center justify-between text-xs text-sidebar-muted">
+        <span>مرجع الحجز</span>
+        <span id="drawer-ref-val" class="font-bold text-sidebar-accent tabular-nums" dir="ltr"></span>
+      </div>
+    </div>
+
+    <!-- Drawer Editorial Body (Open Sections — No Nested Cards) -->
+    <div id="drawer-body" class="thin-scroll flex-1 overflow-y-auto px-5 py-5 flex flex-col gap-6">
+      <!-- Populated dynamically with ONLY fields returned by backend -->
+    </div>
+
+    <!-- Sticky Drawer Footer: Contextual Actions Only -->
+    <div id="drawer-footer" class="px-5 py-4 border-t border-border-subtle bg-main-bg/85 flex flex-col gap-2 shrink-0">
+      <!-- Populated dynamically based on current record state -->
+    </div>
+  </aside>
+
+  <!-- ==================== SECTION 06A: MARK AS COMPLETED CONFIRMATION DIALOG ==================== -->
+  <div id="modal-completed" class="hidden fixed inset-0 z-[95] bg-main-text/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="modal-completed-title">
+    <div class="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-surface border border-border-subtle shadow-2xl p-6 flex flex-col gap-4 animate-fade-up">
+      <div class="flex items-start gap-3">
+        <span class="w-11 h-11 rounded-xl bg-success-soft text-success flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-2xl">check_circle</span>
+        </span>
+        <div>
+          <h3 id="modal-completed-title" class="text-lg font-extrabold text-main-text">تأكيد إتمام الزيارة</h3>
+          <p class="text-xs sm:text-sm text-secondary-text mt-0.5">هل تؤكد أن المريض قد أتم الزيارة؟</p>
+        </div>
+      </div>
+
+      <!-- Contextual Appointment Summary -->
+      <div id="completed-summary" class="rounded-xl bg-soft-mint/70 border border-primary/15 p-4 flex flex-col gap-2 text-xs sm:text-sm">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div id="completed-error" class="hidden rounded-xl bg-error-soft border border-error/25 p-3 text-xs font-bold text-error flex items-center gap-2" role="alert">
+        <span class="material-symbols-outlined text-base shrink-0">error</span>
+        <span id="completed-error-msg"></span>
+      </div>
+
+      <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-1">
+        <button type="button" data-close-modal="modal-completed" class="min-h-[44px] px-4 py-2 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-sm font-bold text-main-text transition-colors cursor-pointer">
+          إلغاء
+        </button>
+        <button id="confirm-completed-btn" type="button" class="min-h-[44px] px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer">
+          <span id="completed-spinner" class="hidden animate-spin material-symbols-outlined text-lg">progress_activity</span>
+          <span>تأكيد إتمام الزيارة</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SECTION 06B: MARK AS NO-SHOW CONFIRMATION DIALOG ==================== -->
+  <div id="modal-noshow" class="hidden fixed inset-0 z-[95] bg-main-text/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="modal-noshow-title">
+    <div class="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-surface border border-border-subtle shadow-2xl p-6 flex flex-col gap-4 animate-fade-up">
+      <div class="flex items-start gap-3">
+        <span class="w-11 h-11 rounded-xl bg-warning-soft text-warning flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-2xl">person_off</span>
+        </span>
+        <div>
+          <h3 id="modal-noshow-title" class="text-lg font-extrabold text-main-text">تسجيل عدم الحضور</h3>
+          <p class="text-xs sm:text-sm text-secondary-text mt-0.5">هل تؤكد أن المريض لم يحضر الموعد؟</p>
+        </div>
+      </div>
+
+      <!-- Contextual Appointment Summary -->
+      <div id="noshow-summary" class="rounded-xl bg-main-bg border border-border-subtle p-4 flex flex-col gap-2 text-xs sm:text-sm">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div id="noshow-error" class="hidden rounded-xl bg-error-soft border border-error/25 p-3 text-xs font-bold text-error flex items-center gap-2" role="alert">
+        <span class="material-symbols-outlined text-base shrink-0">error</span>
+        <span id="noshow-error-msg"></span>
+      </div>
+
+      <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-1">
+        <button type="button" data-close-modal="modal-noshow" class="min-h-[44px] px-4 py-2 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-sm font-bold text-main-text transition-colors cursor-pointer">
+          العودة
+        </button>
+        <button id="confirm-noshow-btn" type="button" class="min-h-[44px] px-5 py-2 rounded-xl bg-warning hover:bg-amber-800 text-white text-sm font-bold shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer">
+          <span id="noshow-spinner" class="hidden animate-spin material-symbols-outlined text-lg">progress_activity</span>
+          <span>تأكيد عدم الحضور</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SECTION 07: CANCEL APPOINTMENT DESTRUCTIVE DIALOG ==================== -->
+  <div id="modal-cancel" class="hidden fixed inset-0 z-[95] bg-main-text/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="modal-cancel-title">
+    <div class="w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl bg-surface border border-border-subtle shadow-2xl p-6 flex flex-col gap-4 animate-fade-up">
+      <div class="flex items-start gap-3">
+        <span class="w-11 h-11 rounded-xl bg-error-soft text-error flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-2xl">event_busy</span>
+        </span>
+        <div>
+          <h3 id="modal-cancel-title" class="text-lg font-extrabold text-main-text">إلغاء موعد المريض</h3>
+          <p class="text-xs sm:text-sm text-secondary-text mt-0.5">يرجى مراجعة تفاصيل الموعد قبل تأكيد الإلغاء.</p>
+        </div>
+      </div>
+
+      <!-- Appointment Summary to Verify -->
+      <div id="cancel-summary" class="rounded-xl bg-main-bg border border-border-subtle p-4 flex flex-col gap-2 text-xs sm:text-sm">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Required Reason Field -->
+      <div class="flex flex-col gap-1.5">
+        <label for="cancel-reason-input" class="text-xs sm:text-sm font-bold text-main-text flex items-center justify-between">
+          <span>سبب الإلغاء</span>
+          <span class="text-[11px] font-bold text-error">مطلوب</span>
+        </label>
+        <textarea
+          id="cancel-reason-input"
+          rows="3"
+          placeholder="اكتب سبب إلغاء الموعد..."
+          required
+          class="w-full p-3 rounded-xl bg-main-bg border border-border-subtle text-sm text-main-text placeholder:text-secondary-text focus:bg-surface focus:border-error focus:outline-none transition-colors resize-none"
+        ></textarea>
+        <span id="cancel-reason-error" class="hidden text-xs font-bold text-error">يرجى كتابة سبب إلغاء الموعد قبل التأكيد.</span>
+      </div>
+
+      <!-- API Error Banner inside Cancel Dialog -->
+      <div id="cancel-api-error" class="hidden rounded-xl bg-error-soft border border-error/25 p-3 text-xs font-bold text-error flex items-center gap-2" role="alert">
+        <span class="material-symbols-outlined text-base shrink-0">error</span>
+        <span id="cancel-api-error-msg"></span>
+      </div>
+
+      <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-1">
+        <button type="button" data-close-modal="modal-cancel" class="min-h-[44px] px-4 py-2 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-sm font-bold text-main-text transition-colors cursor-pointer">
+          الاحتفاظ بالموعد
+        </button>
+        <button id="confirm-cancel-btn" type="button" class="min-h-[44px] px-5 py-2 rounded-xl bg-error hover:bg-red-800 text-white text-sm font-bold shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer">
+          <span id="cancel-spinner" class="hidden animate-spin material-symbols-outlined text-lg">progress_activity</span>
+          <span>تأكيد الإلغاء</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== INLINE LOGOUT CONFIRMATION DIALOG (No window.confirm) ==================== -->
+  <div id="logout-modal" class="hidden fixed inset-0 z-[100] bg-main-text/45 backdrop-blur-[2px] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="logout-modal-title">
+    <div class="w-full max-w-sm rounded-2xl bg-surface border border-border-subtle shadow-2xl p-6 flex flex-col gap-4 animate-fade-up">
+      <div class="flex items-center gap-3">
+        <span class="w-10 h-10 rounded-xl bg-error-soft text-error flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined">logout</span>
+        </span>
+        <h3 id="logout-modal-title" class="text-base font-extrabold text-main-text">تسجيل الخروج من لوحة الإدارة</h3>
+      </div>
+      <p class="text-sm text-secondary-text leading-relaxed">
+        هل ترغب بإنهاء جلسة العمل الحالية وتسجيل الخروج؟
+      </p>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button id="cancel-logout-btn" type="button" class="px-4 py-2 rounded-xl border border-border-subtle text-sm font-bold text-main-text hover:bg-rail-bg transition-colors cursor-pointer">
+          إلغاء
+        </button>
+        <button id="confirm-logout-btn" type="button" class="px-4 py-2 rounded-xl bg-error hover:bg-red-800 text-white text-sm font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
+          <span id="logout-spinner" class="hidden animate-spin material-symbols-outlined text-base">progress_activity</span>
+          <span>تأكيد الخروج</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PRODUCTION APPOINTMENT MANAGEMENT SCRIPT (POST /webhook/v1/admin) ==================== -->
+  <script>
+    /**
+     * Safe logo image fallback without nested inline quotes.
+     */
+    window.handleLogoError = function (imgEl) {
+      try {
+        const parent = imgEl && imgEl.parentElement;
+        if (!parent) return;
+        parent.textContent = '';
+        const span = document.createElement('span');
+        span.className = 'material-symbols-outlined text-xl text-sidebar-accent';
+        span.textContent = 'local_hospital';
+        parent.appendChild(span);
+      } catch (err) {
+        console.error('Logo fallback error:', err);
+      }
+    };
+
+    (function initAdminAppointmentsA02() {
+      try {
+        /* ==================== ENDPOINTS & CONFIGURATION ==================== */
+        const ADMIN_ENDPOINT = '/webhook/v1/admin';
+        const LOGOUT_ENDPOINT = '/webhook/v1/auth/logout';
+        const CLINIC_TIMEZONE = 'Asia/Riyadh';
+        const CLIENT_PAGE_SIZE = 10;
+
+        const AR_MONTHS = [
+          'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+          'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+        ];
+        const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+        /* ==================== STATUS VISUALIZATION MAP (Icon + Text, Never Color Alone) ==================== */
+        const STATUS_MAP = {
+          PENDING_CALENDAR_SYNC: {
+            label: 'قيد مزامنة التقويم',
+            icon: 'sync',
+            classes: 'bg-soft-blue text-medical-blue border-medical-blue/20',
+            cardBorder: 'border-r-medical-blue',
+            group: 'pending'
+          },
+          CALENDAR_SYNC_FAILED: {
+            label: 'يحتاج إلى مراجعة',
+            icon: 'error_outline',
+            classes: 'bg-warning-soft text-warning border-warning/30',
+            cardBorder: 'border-r-warning',
+            group: 'attention'
+          },
+          CONFIRMED: {
+            label: 'مؤكد',
+            icon: 'event_available',
+            classes: 'bg-soft-mint text-primary border-primary/25',
+            cardBorder: 'border-r-primary',
+            group: 'active'
+          },
+          BOOKED: {
+            label: 'محجوز',
+            icon: 'event_available',
+            classes: 'bg-soft-mint text-primary border-primary/25',
+            cardBorder: 'border-r-primary',
+            group: 'active'
+          },
+          COMPLETED: {
+            label: 'مكتمل',
+            icon: 'check_circle',
+            classes: 'bg-success-soft text-success border-success/25',
+            cardBorder: 'border-r-success',
+            group: 'completed'
+          },
+          NO_SHOW: {
+            label: 'لم يحضر',
+            icon: 'person_off',
+            classes: 'bg-rail-bg text-secondary-text border-border-subtle',
+            cardBorder: 'border-r-secondary-text',
+            group: 'other'
+          },
+          CANCELLED: {
+            label: 'ملغي',
+            icon: 'cancel',
+            classes: 'bg-error-soft/75 text-error border-error/25',
+            cardBorder: 'border-r-error',
+            group: 'other'
+          }
+        };
+
+        /* ==================== STATE ==================== */
+        const state = {
+          // Server-bound filters (only sent when non-empty)
+          filters: {
+            date: '',
+            status: '',
+            doctorId: ''
+          },
+          // Client-side local search over already-loaded records
+          localSearch: '',
+          // Actual loaded appointments from backend
+          appointments: [],
+          // Actual doctors discovered from backend responses (doctorId -> doctorName)
+          doctorsMap: new Map(),
+          // Client-side pagination cursor
+          currentPage: 1,
+          // Currently inspected/targeted appointment
+          activeAppointment: null,
+          // Idempotency key cache for logical cancellation attempts
+          cancelIdempotency: {
+            fingerprint: null,
+            key: null
+          },
+          isLoading: false,
+          isMutating: false
+        };
+
+        /* ==================== UTILITIES ==================== */
+        function escapeHtml(val) {
+          return String(val == null ? '' : val)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function generateUUIDv4() {
+          if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+            return crypto.randomUUID();
+          }
+          return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+            const r = (Math.random() * 16) | 0;
+            const v = c === 'x' ? r : (r & 0x3) | 0x8;
+            return v.toString(16);
+          });
+        }
+
+        function getClinicDateParts(offsetDays) {
+          const base = new Date();
+          if (offsetDays) base.setDate(base.getDate() + offsetDays);
+          try {
+            const fmt = new Intl.DateTimeFormat('en-US', {
+              timeZone: CLINIC_TIMEZONE,
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+              weekday: 'short'
+            });
+            const map = {};
+            fmt.formatToParts(base).forEach(p => { map[p.type] = p.value; });
+            const wdMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+            const wd = AR_DAYS[wdMap[map.weekday]] || '';
+            const dayNum = Number(map.day);
+            const monthName = AR_MONTHS[Number(map.month) - 1] || '';
+            return {
+              isoDate: `${map.year}-${map.month}-${map.day}`,
+              year: map.year,
+              fullArabic: `${wd}، ${dayNum} ${monthName} ${map.year}`,
+              shortArabic: `${dayNum} ${monthName} ${map.year}`
+            };
+          } catch (e) {
+            const y = base.getFullYear();
+            const m = String(base.getMonth() + 1).padStart(2, '0');
+            const d = String(base.getDate()).padStart(2, '0');
+            return {
+              isoDate: `${y}-${m}-${d}`,
+              year: String(y),
+              fullArabic: `${AR_DAYS[base.getDay()]}، ${base.getDate()} ${AR_MONTHS[base.getMonth()]} ${y}`,
+              shortArabic: `${base.getDate()} ${AR_MONTHS[base.getMonth()]} ${y}`
+            };
+          }
+        }
+
+        function formatClinicDate(raw) {
+          if (!raw) return 'غير متاح';
+          const dt = new Date(raw);
+          if (Number.isNaN(dt.getTime())) return String(raw);
+          try {
+            const fmt = new Intl.DateTimeFormat('en-US', {
+              timeZone: CLINIC_TIMEZONE,
+              year: 'numeric',
+              month: 'numeric',
+              day: 'numeric'
+            });
+            const map = {};
+            fmt.formatToParts(dt).forEach(p => { map[p.type] = p.value; });
+            return `${Number(map.day)} ${AR_MONTHS[Number(map.month) - 1]} ${map.year}`;
+          } catch (e) {
+            return String(raw);
+          }
+        }
+
+        function formatClinicTime(raw) {
+          if (!raw) return 'غير متاح';
+          const str = String(raw);
+          if (!str.includes('T') && !str.includes('-')) return str;
+          const dt = new Date(str);
+          if (Number.isNaN(dt.getTime())) return str;
+          try {
+            const fmt = new Intl.DateTimeFormat('en-US', {
+              timeZone: CLINIC_TIMEZONE,
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: true
+            });
+            const map = {};
+            fmt.formatToParts(dt).forEach(p => { map[p.type] = p.value; });
+            return `${map.hour}:${map.minute} ${map.dayPeriod === 'AM' ? 'ص' : 'م'}`;
+          } catch (e) {
+            return str;
+          }
+        }
+
+        function getInitials(name) {
+          const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+          if (parts.length === 0) return 'م';
+          if (parts.length === 1) return parts[0].charAt(0);
+          return `${parts[0].charAt(0)} ${parts[parts.length - 1].charAt(0)}`;
+        }
+
+        function getStatusMeta(rawStatus) {
+          const key = String(rawStatus || '').toUpperCase().trim();
+          if (STATUS_MAP[key]) return Object.assign({ code: key }, STATUS_MAP[key]);
+          return {
+            code: key,
+            label: rawStatus || 'غير محدد',
+            icon: 'info',
+            classes: 'bg-rail-bg text-main-text border-border-subtle',
+            cardBorder: 'border-r-border-subtle',
+            group: 'other'
+          };
+        }
+
+        /**
+         * Normalizes an appointment record safely without inventing missing values.
+         */
+        function normalizeRecord(raw) {
+          if (!raw || typeof raw !== 'object') return null;
+          const id = raw.id || raw.appointmentId || raw.appointment_id || '';
+          const patientName = raw.patientName || raw.patient_name || (raw.patient && (raw.patient.fullName || raw.patient.name)) || null;
+          const patientEmail = raw.patientEmail || raw.patient_email || (raw.patient && raw.patient.email) || null;
+          const patientPhone = raw.patientPhone || raw.patient_phone || (raw.patient && raw.patient.phone) || null;
+          const serviceName = raw.serviceName || raw.service_name || (raw.service && raw.service.name) || null;
+          const doctorId = raw.doctorId || raw.doctor_id || (raw.doctor && raw.doctor.id) || null;
+          const doctorName = raw.doctorName || raw.doctor_name || (raw.doctor && raw.doctor.name) || null;
+          const startsAt = raw.startsAt || raw.starts_at || null;
+          const dateVal = raw.date || (startsAt ? formatClinicDate(startsAt) : null);
+          const timeVal = raw.time || (startsAt ? formatClinicTime(startsAt) : null);
+          const status = raw.status || null;
+          const duration = raw.durationMinutes || raw.duration_minutes || raw.duration || (raw.service && raw.service.durationMinutes) || null;
+          const price = raw.price != null ? raw.price : (raw.servicePrice != null ? raw.servicePrice : (raw.service && raw.service.price != null ? raw.service.price : null));
+          const currency = raw.currency || raw.currencyLabel || '';
+          const reference = raw.reference || raw.bookingReference || raw.code || null;
+
+          return {
+            id,
+            patientName,
+            patientEmail,
+            patientPhone,
+            serviceName,
+            doctorId,
+            doctorName,
+            startsAt,
+            dateDisplay: dateVal || 'غير متاح',
+            timeDisplay: timeVal || 'غير متاح',
+            status,
+            duration,
+            price,
+            currency,
+            reference,
+            calendarSyncStatus: raw.calendarSyncStatus || raw.calendar_sync_status || null,
+            cancelReason: raw.cancelReason || raw.cancellation_reason || raw.reason || null,
+            updatedAt: raw.updatedAt || raw.updated_at || null
+          };
+        }
+
+        /**
+         * Determines which administrative actions are valid for a given appointment status.
+         * Strictly limited to WF-11 documented actions: completed, no_show, cancel.
+         */
+        function getAllowedActions(record) {
+          const st = String(record.status || '').toUpperCase().trim();
+          const isTerminal = st === 'COMPLETED' || st === 'NO_SHOW' || st === 'CANCELLED';
+          return {
+            canMarkCompleted: !isTerminal,
+            canMarkNoShow: !isTerminal,
+            canCancel: !isTerminal
+          };
+        }
+
+        /* ==================== ACCESSIBLE TOAST NOTIFICATIONS ==================== */
+        function showToast(message, tone) {
+          const container = document.getElementById('toast-container');
+          const styleMap = {
+            success: { wrap: 'bg-surface border-success/35 text-main-text', icon: 'check_circle', iconCls: 'text-success bg-success-soft' },
+            warning: { wrap: 'bg-surface border-warning/35 text-main-text', icon: 'info', iconCls: 'text-warning bg-warning-soft' },
+            error: { wrap: 'bg-surface border-error/35 text-main-text', icon: 'error', iconCls: 'text-error bg-error-soft' }
+          }[tone || 'success'];
+
+          const el = document.createElement('div');
+          el.className = `pointer-events-auto rounded-xl border shadow-lg p-3.5 flex items-center gap-3 animate-fade-up ${styleMap.wrap}`;
+          el.innerHTML = `
+            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${styleMap.iconCls}">
+              <span class="material-symbols-outlined text-lg">${styleMap.icon}</span>
+            </span>
+            <span class="text-xs sm:text-sm font-bold flex-1 leading-snug">${escapeHtml(message)}</span>
+            <button type="button" aria-label="إغلاق الإشعار" class="text-secondary-text hover:text-main-text p-1 cursor-pointer">
+              <span class="material-symbols-outlined text-base">close</span>
+            </button>
+          `;
+          el.querySelector('button').addEventListener('click', () => el.remove());
+          container.appendChild(el);
+          setTimeout(() => {
+            if (el.parentElement) el.remove();
+          }, 4800);
+        }
+
+        /* ==================== ACCESS GUARD (HTTP 401 / 403) ==================== */
+        function showAccessGuard(statusCode) {
+          document.getElementById('admin-app-shell').classList.add('hidden');
+          const guard = document.getElementById('access-guard-screen');
+          const title = document.getElementById('guard-title');
+          const desc = document.getElementById('guard-desc');
+          const icon = document.getElementById('guard-icon');
+          const iconWrap = document.getElementById('guard-icon-wrap');
+
+          if (statusCode === 401) {
+            title.textContent = 'انتهت جلسة تسجيل الدخول';
+            desc.textContent = 'يرجى تسجيل الدخول مجدداً بحساب موظف معتمد لمتابعة إدارة المواعيد.';
+            icon.textContent = 'lock_clock';
+            iconWrap.className = 'w-14 h-14 rounded-2xl bg-warning-soft text-warning flex items-center justify-center';
+          } else {
+            title.textContent = 'غير مصرح بالوصول إلى إدارة المواعيد';
+            desc.textContent = 'هذه الصفحة مخصصة لصلاحية موظفي العيادة فقط ولا يمكن عرض بيانات المواعيد لحسابات المرضى.';
+            icon.textContent = 'gpp_bad';
+            iconWrap.className = 'w-14 h-14 rounded-2xl bg-error-soft text-error flex items-center justify-center';
+          }
+          guard.classList.remove('hidden');
+        }
+
+        /* ==================== API CLIENT (POST /webhook/v1/admin — Standard Envelope) ==================== */
+        async function callAdminEndpoint(payload) {
+          const response = await fetch(ADMIN_ENDPOINT, {
+            method: 'POST',
+            credentials: 'include', // Staff HttpOnly session cookie — never trust frontend role or userId
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify(payload)
+          });
+
+          let body = null;
+          try {
+            body = await response.json();
+          } catch (e) {
+            body = null;
+          }
+
+          if (response.status === 401 || response.status === 403) {
+            const err = new Error('AUTH_ERROR');
+            err.status = response.status;
+            err.body = body;
+            throw err;
+          }
+
+          if (!response.ok || (body && body.success === false)) {
+            const err = new Error('API_ERROR');
+            err.status = response.status;
+            err.body = body;
+            err.code = body && body.error && (typeof body.error === 'string' ? body.error : body.error.code);
+            throw err;
+          }
+
+          return { status: response.status, body };
+        }
+
+        function translateOperationalError(err, fallbackMsg) {
+          if (!err) return fallbackMsg;
+          if (err.status === 403) return 'ليس لديك صلاحية لتنفيذ هذا الإجراء.';
+          if (err.status === 422 || err.code === 'INVALID_STATE') {
+            return 'لا يمكن تنفيذ هذا الإجراء على الموعد في حالته الحالية.';
+          }
+          if (err.status === 400 && err.code === 'INVALID_OP') {
+            return 'تعذر معالجة العملية المطلوبة. يرجى تحديث الصفحة والمحاولة مرة أخرى.';
+          }
+          return fallbackMsg;
+        }
+
+        /* ==================== RENDER: STAFF IDENTITY ==================== */
+        function renderStaffIdentity(staff) {
+          if (!staff) return;
+          const name = staff.name || staff.fullName || 'موظف الإدارة';
+          const role = staff.role || 'فريق إدارة العيادة';
+          const initials = getInitials(name);
+
+          ['sidebar-staff-avatar', 'topbar-staff-avatar'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = initials;
+          });
+          ['sidebar-staff-name', 'topbar-staff-name', 'menu-staff-name'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = name;
+          });
+          ['sidebar-staff-role', 'topbar-staff-role', 'menu-staff-role'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = role;
+          });
+        }
+
+        /* ==================== FILTERING & CLIENT SEARCH PIPELINE ==================== */
+        function getFilteredAppointments() {
+          const q = state.localSearch.trim().toLowerCase();
+          if (!q) return state.appointments;
+          return state.appointments.filter(rec => {
+            const hay = [
+              rec.patientName,
+              rec.serviceName,
+              rec.doctorName,
+              rec.dateDisplay,
+              rec.timeDisplay,
+              rec.reference,
+              getStatusMeta(rec.status).label
+            ].filter(Boolean).join(' ').toLowerCase();
+            return hay.includes(q);
+          });
+        }
+
+        /* ==================== RENDER: SECTION 02 — UNIFIED TELEMETRY STRIP ==================== */
+        function renderTelemetryStrip(records, isLoading, isError) {
+          const skeleton = document.getElementById('kpi-skeleton');
+          const strip = document.getElementById('kpi-strip');
+          const grid = document.getElementById('kpi-grid');
+          const ratioBar = document.getElementById('kpi-ratio-bar');
+          const scopeBadge = document.getElementById('summary-scope-badge');
+
+          if (isLoading) {
+            skeleton.classList.remove('hidden');
+            strip.classList.add('hidden');
+            scopeBadge.textContent = '';
+            return;
+          }
+
+          skeleton.classList.add('hidden');
+
+          if (isError || !Array.isArray(records)) {
+            strip.classList.add('hidden');
+            scopeBadge.textContent = '';
+            return;
+          }
+
+          strip.classList.remove('hidden');
+
+          const total = records.length;
+          let pendingSync = 0;
+          let completed = 0;
+          let needsFollowUp = 0;
+
+          records.forEach(r => {
+            const code = String(r.status || '').toUpperCase().trim();
+            if (code === 'PENDING_CALENDAR_SYNC') pendingSync++;
+            if (code === 'COMPLETED') completed++;
+            if (code === 'CALENDAR_SYNC_FAILED' || code === 'PENDING_CALENDAR_SYNC') needsFollowUp++;
+          });
+
+          const hasActiveServerFilter = Boolean(state.filters.date || state.filters.status || state.filters.doctorId || state.localSearch.trim());
+          scopeBadge.textContent = hasActiveServerFilter
+            ? 'محسوبة وفق الفلاتر المحددة حالياً'
+            : 'محسوبة من جميع السجلات المحمّلة';
+
+          const metrics = [
+            {
+              label: 'إجمالي المواعيد المعروضة',
+              value: total,
+              icon: 'calendar_month',
+              iconCls: 'bg-soft-mint text-primary',
+              valueCls: 'text-main-text',
+              sub: 'سجل مطابق للعرض الحالي'
+            },
+            {
+              label: 'قيد المزامنة',
+              value: pendingSync,
+              icon: 'sync',
+              iconCls: 'bg-soft-blue text-medical-blue',
+              valueCls: pendingSync > 0 ? 'text-medical-blue' : 'text-main-text',
+              sub: 'بانتظار مزامنة التقويم'
+            },
+            {
+              label: 'مكتملة',
+              value: completed,
+              icon: 'check_circle',
+              iconCls: 'bg-success-soft text-success',
+              valueCls: 'text-success',
+              sub: 'زيارات تم إتمامها'
+            },
+            {
+              label: 'تحتاج إلى متابعة',
+              value: needsFollowUp,
+              icon: 'notification_important',
+              iconCls: needsFollowUp > 0 ? 'bg-warning-soft text-warning' : 'bg-rail-bg text-secondary-text',
+              valueCls: needsFollowUp > 0 ? 'text-warning' : 'text-main-text',
+              sub: needsFollowUp > 0 ? 'تتطلب مراجعة الموظف' : 'لا توجد حالات معلّقة'
+            }
+          ];
+
+          grid.innerHTML = metrics.map(m => `
+            <div class="p-4 sm:p-5 flex flex-col justify-between gap-2 transition-colors hover:bg-main-bg/60">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-secondary-text">${escapeHtml(m.label)}</span>
+                <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${m.iconCls}">
+                  <span class="material-symbols-outlined text-lg">${m.icon}</span>
+                </span>
+              </div>
+              <span class="text-2xl sm:text-[1.85rem] font-extrabold tabular-nums leading-none ${m.valueCls}">${escapeHtml(m.value)}</span>
+              <span class="text-[11px] text-secondary-text">${escapeHtml(m.sub)}</span>
+            </div>
+          `).join('');
+
+          // Update 4px proportional bar only when total > 0
+          if (total > 0) {
+            const failedCount = records.filter(r => String(r.status || '').toUpperCase().trim() === 'CALENDAR_SYNC_FAILED').length;
+            const compPct = (completed / total) * 100;
+            const pendPct = (pendingSync / total) * 100;
+            const failPct = (failedCount / total) * 100;
+            const otherPct = Math.max(0, 100 - compPct - pendPct - failPct);
+
+            document.getElementById('ratio-completed').style.width = `${compPct}%`;
+            document.getElementById('ratio-pending').style.width = `${pendPct}%`;
+            document.getElementById('ratio-attention').style.width = `${failPct}%`;
+            document.getElementById('ratio-other').style.width = `${otherPct}%`;
+            ratioBar.classList.remove('hidden');
+          } else {
+            ratioBar.classList.add('hidden');
+          }
+        }
+
+        /* ==================== RENDER: SEARCHABLE DOCTOR DROPDOWN ==================== */
+        function syncDoctorOptionsFromRecords(records, extraDoctors) {
+          if (Array.isArray(extraDoctors)) {
+            extraDoctors.forEach(d => {
+              const id = d.id || d.doctorId;
+              const name = d.name || d.doctorName || d.fullName;
+              if (id && name) state.doctorsMap.set(String(id), String(name));
+            });
+          }
+          if (Array.isArray(records)) {
+            records.forEach(r => {
+              if (r.doctorId && r.doctorName) {
+                state.doctorsMap.set(String(r.doctorId), String(r.doctorName));
+              }
+            });
+          }
+          renderDoctorDropdownOptions();
+        }
+
+        function renderDoctorDropdownOptions(query) {
+          const listEl = document.getElementById('doctor-options-list');
+          const q = (query || '').trim().toLowerCase();
+
+          const entries = Array.from(state.doctorsMap.entries()).filter(([, name]) => {
+            return !q || name.toLowerCase().includes(q);
+          });
+
+          const allSelected = !state.filters.doctorId;
+          let html = `
+            <button
+              type="button"
+              role="option"
+              aria-selected="${allSelected}"
+              data-doctor-val=""
+              class="w-full text-right px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${allSelected ? 'bg-soft-mint text-primary' : 'text-main-text hover:bg-rail-bg'}"
+            >
+              <span>كل الأطباء</span>
+              ${allSelected ? '<span class="material-symbols-outlined text-base text-primary">check</span>' : ''}
+            </button>
+          `;
+
+          if (entries.length === 0 && q) {
+            html += `<div class="px-3 py-3 text-center text-xs text-secondary-text">لا يوجد طبيب مطابق للبحث</div>`;
+          } else {
+            entries.forEach(([id, name]) => {
+              const selected = state.filters.doctorId === id;
+              html += `
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected="${selected}"
+                  data-doctor-val="${escapeHtml(id)}"
+                  class="w-full text-right px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${selected ? 'bg-soft-mint text-primary font-bold' : 'text-main-text hover:bg-rail-bg'}"
+                >
+                  <span class="truncate">${escapeHtml(name)}</span>
+                  ${selected ? '<span class="material-symbols-outlined text-base text-primary shrink-0">check</span>' : ''}
+                </button>
+              `;
+            });
+          }
+
+          listEl.innerHTML = html;
+
+          listEl.querySelectorAll('[data-doctor-val]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const val = btn.getAttribute('data-doctor-val');
+              state.filters.doctorId = val;
+              document.getElementById('doctor-dropdown-label').textContent = val
+                ? (state.doctorsMap.get(val) || 'طبيب محدد')
+                : 'كل الأطباء';
+              closeDoctorDropdown();
+              renderActiveFilterChips();
+            });
+          });
+        }
+
+        function closeDoctorDropdown() {
+          document.getElementById('doctor-dropdown-panel').classList.add('hidden');
+          document.getElementById('doctor-dropdown-btn').setAttribute('aria-expanded', 'false');
+          document.getElementById('doctor-dropdown-chevron').classList.remove('rotate-180');
+        }
+
+        /* ==================== RENDER: ACTIVE FILTER CHIPS & QUICK DATE STATE ==================== */
+        function syncQuickDateButtons() {
+          const todayIso = getClinicDateParts(0).isoDate;
+          const tomorrowIso = getClinicDateParts(1).isoDate;
+          const cur = state.filters.date;
+
+          document.getElementById('clear-date-inline').classList.toggle('hidden', !cur);
+
+          document.querySelectorAll('.quick-date-btn').forEach(btn => {
+            const type = btn.getAttribute('data-quick-date');
+            const isActive = (type === 'today' && cur === todayIso) ||
+              (type === 'tomorrow' && cur === tomorrowIso) ||
+              (type === 'all' && !cur);
+
+            btn.className = `quick-date-btn min-h-[34px] px-3 py-1 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
+              isActive
+                ? 'bg-primary text-white border-primary shadow-xs'
+                : 'bg-surface border-border-subtle text-main-text hover:border-primary/50'
+            }`;
+          });
+        }
+
+        function renderActiveFilterChips() {
+          const wrap = document.getElementById('active-filter-chips');
+          const chips = [];
+
+          if (state.filters.date) {
+            chips.push({ key: 'date', label: `التاريخ: ${state.filters.date}` });
+          }
+          if (state.filters.status) {
+            chips.push({ key: 'status', label: `الحالة: ${getStatusMeta(state.filters.status).label}` });
+          }
+          if (state.filters.doctorId) {
+            const docName = state.doctorsMap.get(state.filters.doctorId) || state.filters.doctorId;
+            chips.push({ key: 'doctorId', label: `الطبيب: ${docName}` });
+          }
+          if (state.localSearch.trim()) {
+            chips.push({ key: 'localSearch', label: `بحث محلي: "${state.localSearch.trim()}"` });
+          }
+
+          if (chips.length === 0) {
+            wrap.classList.add('hidden');
+            wrap.classList.remove('flex');
+            wrap.innerHTML = '';
+            return;
+          }
+
+          wrap.classList.remove('hidden');
+          wrap.classList.add('flex');
+          wrap.innerHTML = chips.map(c => `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface border border-primary/25 text-xs font-bold text-primary">
+              <span>${escapeHtml(c.label)}</span>
+              <button type="button" data-remove-chip="${c.key}" aria-label="إزالة الفلتر" class="w-4 h-4 rounded-full hover:bg-soft-mint flex items-center justify-center cursor-pointer">
+                <span class="material-symbols-outlined text-[14px]">close</span>
+              </button>
+            </span>
+          `).join('');
+
+          wrap.querySelectorAll('[data-remove-chip]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const key = btn.getAttribute('data-remove-chip');
+              if (key === 'localSearch') {
+                state.localSearch = '';
+                document.getElementById('local-search-input').value = '';
+                state.currentPage = 1;
+                renderActiveFilterChips();
+                renderAppointmentsView();
+              } else {
+                state.filters[key] = '';
+                syncFilterInputsFromState();
+                loadAppointments();
+              }
+            });
+          });
+        }
+
+        function syncFilterInputsFromState() {
+          document.getElementById('filter-date').value = state.filters.date;
+          document.getElementById('filter-status').value = state.filters.status;
+          document.getElementById('doctor-dropdown-label').textContent = state.filters.doctorId
+            ? (state.doctorsMap.get(state.filters.doctorId) || 'طبيب محدد')
+            : 'كل الأطباء';
+          document.getElementById('local-search-input').value = state.localSearch;
+          syncQuickDateButtons();
+          renderDoctorDropdownOptions();
+          renderActiveFilterChips();
+        }
+
+        /* ==================== RENDER: SECTION 04 — TABLE & MOBILE CARDS ==================== */
+        function hideAllTableViews() {
+          document.getElementById('table-skeleton').classList.add('hidden');
+          document.getElementById('desktop-table-wrap').className = 'hidden';
+          document.getElementById('mobile-cards-wrap').className = 'hidden';
+          document.getElementById('table-empty-state').className = 'hidden';
+          document.getElementById('table-error-state').className = 'hidden';
+          document.getElementById('client-pagination-bar').classList.add('hidden');
+        }
+
+        function renderAppointmentsView() {
+          const filtered = getFilteredAppointments();
+          renderTelemetryStrip(filtered, false, false);
+
+          const countLabel = document.getElementById('records-count-label');
+          hideAllTableViews();
+
+          if (filtered.length === 0) {
+            countLabel.textContent = '0 موعد';
+            const emptyEl = document.getElementById('table-empty-state');
+            emptyEl.className = 'py-14 px-6 text-center flex flex-col items-center gap-3';
+            return;
+          }
+
+          // Optional client-side pagination only when loaded list exceeds CLIENT_PAGE_SIZE
+          const total = filtered.length;
+          const totalPages = Math.max(1, Math.ceil(total / CLIENT_PAGE_SIZE));
+          if (state.currentPage > totalPages) state.currentPage = totalPages;
+          const startIdx = (state.currentPage - 1) * CLIENT_PAGE_SIZE;
+          const pageSlice = filtered.slice(startIdx, startIdx + CLIENT_PAGE_SIZE);
+
+          countLabel.textContent = `${total} موعد محمّل`;
+
+          // Desktop Table
+          const desktopWrap = document.getElementById('desktop-table-wrap');
+          const tbody = document.getElementById('appointments-tbody');
+          desktopWrap.className = 'hidden lg:block overflow-x-auto thin-scroll';
+
+          tbody.innerHTML = pageSlice.map(rec => {
+            const st = getStatusMeta(rec.status);
+            const actions = getAllowedActions(rec);
+            const hasMoreActions = actions.canMarkCompleted || actions.canMarkNoShow || actions.canCancel;
+            const patientText = rec.patientName || 'غير متاح';
+            const initials = rec.patientName ? getInitials(rec.patientName) : '—';
+
+            return `
+              <tr data-row-id="${escapeHtml(rec.id)}" class="hover:bg-main-bg/75 transition-colors group">
+                <!-- 01: المريض -->
+                <td class="py-3.5 px-5 whitespace-nowrap">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-full bg-soft-mint border border-primary/15 text-primary text-xs font-extrabold flex items-center justify-center shrink-0">
+                      ${escapeHtml(initials)}
+                    </span>
+                    <span class="font-bold text-main-text">${escapeHtml(patientText)}</span>
+                  </div>
+                </td>
+                <!-- 02: الخدمة الطبية -->
+                <td class="py-3.5 px-4 font-semibold text-main-text">
+                  ${escapeHtml(rec.serviceName || 'غير متاح')}
+                </td>
+                <!-- 03: الطبيب -->
+                <td class="py-3.5 px-4 text-secondary-text whitespace-nowrap">
+                  ${escapeHtml(rec.doctorName || 'غير متاح')}
+                </td>
+                <!-- 04: التاريخ -->
+                <td class="py-3.5 px-4 text-xs sm:text-sm font-medium text-main-text tabular-nums whitespace-nowrap">
+                  ${escapeHtml(rec.dateDisplay)}
+                </td>
+                <!-- 05: الوقت -->
+                <td class="py-3.5 px-4 whitespace-nowrap">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-rail-bg text-main-text text-xs font-bold tabular-nums" dir="ltr">
+                    ${escapeHtml(rec.timeDisplay)}
+                  </span>
+                </td>
+                <!-- 06: حالة الموعد -->
+                <td class="py-3.5 px-4 whitespace-nowrap">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold ${st.classes}">
+                    <span class="material-symbols-outlined text-[15px]">${st.icon}</span>
+                    <span>${escapeHtml(st.label)}</span>
+                  </span>
+                </td>
+                <!-- 07: الإجراءات (Clear Details Button + Compact ⋮ Menu) -->
+                <td class="py-3.5 px-5 text-left whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1.5 justify-end">
+                    <button
+                      type="button"
+                      data-open-details="${escapeHtml(rec.id)}"
+                      class="min-h-[36px] px-3 py-1.5 rounded-lg border border-primary/25 bg-soft-mint/65 hover:bg-primary text-primary hover:text-white text-xs font-bold transition-colors inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <span class="material-symbols-outlined text-[16px]">visibility</span>
+                      <span>عرض التفاصيل</span>
+                    </button>
+                    ${hasMoreActions ? `
+                      <button
+                        type="button"
+                        data-open-row-menu="${escapeHtml(rec.id)}"
+                        aria-haspopup="menu"
+                        aria-label="إجراءات الموعد"
+                        class="w-9 h-9 rounded-lg border border-border-subtle bg-surface hover:bg-rail-bg text-secondary-text hover:text-main-text flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <span class="material-symbols-outlined text-lg">more_vert</span>
+                      </button>
+                    ` : ''}
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+          // Mobile & Tablet Operational Cards
+          const mobileWrap = document.getElementById('mobile-cards-wrap');
+          mobileWrap.className = 'flex lg:hidden p-4 sm:p-5 flex-col gap-3.5 bg-main-bg/40';
+
+          mobileWrap.innerHTML = pageSlice.map(rec => {
+            const st = getStatusMeta(rec.status);
+            const actions = getAllowedActions(rec);
+            const hasMoreActions = actions.canMarkCompleted || actions.canMarkNoShow || actions.canCancel;
+
+            return `
+              <article class="rounded-xl bg-surface border border-border-subtle border-r-4 ${st.cardBorder} p-4 shadow-[0_2px_8px_rgba(16,42,67,0.03)] flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 text-xs font-bold text-main-text tabular-nums">
+                    <span class="px-2.5 py-1 rounded-lg bg-rail-bg" dir="ltr">${escapeHtml(rec.timeDisplay)}</span>
+                    <span class="text-secondary-text font-medium">${escapeHtml(rec.dateDisplay)}</span>
+                  </div>
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${st.classes}">
+                    <span class="material-symbols-outlined text-[14px]">${st.icon}</span>
+                    <span>${escapeHtml(st.label)}</span>
+                  </span>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                  <h4 class="text-sm font-extrabold text-main-text">${escapeHtml(rec.patientName || 'غير متاح')}</h4>
+                  <p class="text-xs font-semibold text-primary">${escapeHtml(rec.serviceName || 'غير متاح')}</p>
+                  <p class="text-xs text-secondary-text">${escapeHtml(rec.doctorName || 'غير متاح')}</p>
+                </div>
+
+                <div class="pt-2.5 border-t border-border-subtle/80 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    data-open-details="${escapeHtml(rec.id)}"
+                    class="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl border border-primary/25 bg-soft-mint/70 hover:bg-primary text-primary hover:text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span class="material-symbols-outlined text-base">visibility</span>
+                    <span>عرض التفاصيل</span>
+                  </button>
+                  ${hasMoreActions ? `
+                    <button
+                      type="button"
+                      data-open-row-menu="${escapeHtml(rec.id)}"
+                      aria-haspopup="menu"
+                      aria-label="إجراءات إضافية للموعد"
+                      class="min-h-[42px] px-3 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text text-xs font-bold flex items-center justify-center gap-1 cursor-pointer shrink-0"
+                    >
+                      <span>إجراءات</span>
+                      <span class="material-symbols-outlined text-lg">more_vert</span>
+                    </button>
+                  ` : ''}
+                </div>
+              </article>
+            `;
+          }).join('');
+
+          // Bind row buttons
+          document.querySelectorAll('[data-open-details]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              closeRowActionMenu();
+              const rec = findAppointmentById(btn.getAttribute('data-open-details'));
+              if (rec) openDetailsDrawer(rec);
+            });
+          });
+
+          document.querySelectorAll('[data-open-row-menu]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const rec = findAppointmentById(btn.getAttribute('data-open-row-menu'));
+              if (rec) openRowActionMenu(btn, rec);
+            });
+          });
+
+          // Optional Client-Side Pagination Bar
+          const pagBar = document.getElementById('client-pagination-bar');
+          if (total > CLIENT_PAGE_SIZE) {
+            pagBar.classList.remove('hidden');
+            const endNum = Math.min(startIdx + CLIENT_PAGE_SIZE, total);
+            document.getElementById('pagination-info').textContent = `عرض ${startIdx + 1}–${endNum} من أصل ${total} موعد محمّل`;
+            document.getElementById('current-page-pill').textContent = `${state.currentPage} / ${totalPages}`;
+            document.getElementById('prev-page-btn').disabled = state.currentPage <= 1;
+            document.getElementById('next-page-btn').disabled = state.currentPage >= totalPages;
+          } else {
+            pagBar.classList.add('hidden');
+          }
+        }
+
+        function findAppointmentById(id) {
+          return state.appointments.find(a => String(a.id) === String(id)) || null;
+        }
+
+        /* ==================== CONTEXTUAL ROW ACTION MENU (⋮) ==================== */
+        const rowActionMenu = document.getElementById('row-action-menu');
+
+        function closeRowActionMenu() {
+          rowActionMenu.classList.add('hidden');
+          rowActionMenu.innerHTML = '';
+        }
+
+        function openRowActionMenu(triggerBtn, record) {
+          const actions = getAllowedActions(record);
+          const items = [];
+
+          if (actions.canMarkCompleted) {
+            items.push(`
+              <button type="button" role="menuitem" data-menu-act="completed" class="w-full text-right px-3 py-2.5 rounded-lg text-xs sm:text-sm font-bold text-success hover:bg-success-soft/60 flex items-center gap-2 transition-colors cursor-pointer">
+                <span class="material-symbols-outlined text-lg">check_circle</span>
+                <span>تأكيد إتمام الزيارة</span>
+              </button>
+            `);
+          }
+          if (actions.canMarkNoShow) {
+            items.push(`
+              <button type="button" role="menuitem" data-menu-act="no_show" class="w-full text-right px-3 py-2.5 rounded-lg text-xs sm:text-sm font-bold text-warning hover:bg-warning-soft/70 flex items-center gap-2 transition-colors cursor-pointer">
+                <span class="material-symbols-outlined text-lg">person_off</span>
+                <span>تسجيل عدم الحضور</span>
+              </button>
+            `);
+          }
+          if (actions.canCancel) {
+            items.push(`
+              <div class="my-1 border-t border-border-subtle"></div>
+              <button type="button" role="menuitem" data-menu-act="cancel" class="w-full text-right px-3 py-2.5 rounded-lg text-xs sm:text-sm font-bold text-error hover:bg-error-soft/70 flex items-center gap-2 transition-colors cursor-pointer">
+                <span class="material-symbols-outlined text-lg">event_busy</span>
+                <span>إلغاء الموعد</span>
+              </button>
+            `);
+          }
+
+          if (items.length === 0) return;
+
+          rowActionMenu.innerHTML = items.join('');
+          rowActionMenu.classList.remove('hidden');
+
+          // Position safely within viewport bounds
+          const rect = triggerBtn.getBoundingClientRect();
+          const menuWidth = 224;
+          const menuHeight = rowActionMenu.offsetHeight || 160;
+          let leftPos = rect.left;
+          if (leftPos + menuWidth > window.innerWidth - 12) {
+            leftPos = window.innerWidth - menuWidth - 12;
+          }
+          if (leftPos < 12) leftPos = 12;
+
+          let topPos = rect.bottom + 6;
+          if (topPos + menuHeight > window.innerHeight - 12) {
+            topPos = Math.max(12, rect.top - menuHeight - 6);
+          }
+
+          rowActionMenu.style.left = `${leftPos}px`;
+          rowActionMenu.style.top = `${topPos}px`;
+
+          rowActionMenu.querySelectorAll('[data-menu-act]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const act = btn.getAttribute('data-menu-act');
+              closeRowActionMenu();
+              if (act === 'completed') openCompletedDialog(record);
+              else if (act === 'no_show') openNoShowDialog(record);
+              else if (act === 'cancel') openCancelDialog(record);
+            });
+          });
+        }
+
+        /* ==================== SECTION 05: RIGHT-SIDE APPOINTMENT DETAILS DRAWER ==================== */
+        const detailsDrawer = document.getElementById('details-drawer');
+        const detailsBackdrop = document.getElementById('details-drawer-backdrop');
+
+        function renderDetailRow(label, value, isLtr) {
+          if (value == null || String(value).trim() === '') return '';
+          return `
+            <div class="flex items-start justify-between gap-3 py-2.5 border-b border-border-subtle/70 last:border-b-0 text-xs sm:text-sm">
+              <span class="text-secondary-text font-medium shrink-0">${escapeHtml(label)}</span>
+              <span class="font-bold text-main-text text-left break-words" ${isLtr ? 'dir="ltr"' : ''}>${escapeHtml(value)}</span>
+            </div>
+          `;
+        }
+
+        function openDetailsDrawer(record) {
+          state.activeAppointment = record;
+          const st = getStatusMeta(record.status);
+          const actions = getAllowedActions(record);
+
+          document.getElementById('drawer-date').textContent = record.dateDisplay;
+          document.getElementById('drawer-time').textContent = record.timeDisplay;
+          document.getElementById('drawer-status-wrap').innerHTML = `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold ${st.classes}">
+              <span class="material-symbols-outlined text-[15px]">${st.icon}</span>
+              <span>${escapeHtml(st.label)}</span>
+            </span>
+          `;
+
+          const refRow = document.getElementById('drawer-ref-row');
+          if (record.reference) {
+            document.getElementById('drawer-ref-val').textContent = record.reference;
+            refRow.classList.remove('hidden');
+            refRow.classList.add('flex');
+          } else {
+            refRow.classList.add('hidden');
+            refRow.classList.remove('flex');
+          }
+
+          // Patient Information Group (Only actual returned fields)
+          const patientRows = [
+            renderDetailRow('الاسم الكامل', record.patientName || 'غير متاح', false),
+            renderDetailRow('البريد الإلكتروني', record.patientEmail, true),
+            renderDetailRow('رقم الهاتف', record.patientPhone, true)
+          ].filter(Boolean).join('');
+
+          // Appointment Information Group
+          const priceStr = record.price != null ? `${record.price}${record.currency ? ' ' + record.currency : ''}` : null;
+          const durationStr = record.duration != null ? (typeof record.duration === 'number' ? `${record.duration} دقيقة` : String(record.duration)) : null;
+
+          const appointmentRows = [
+            renderDetailRow('الخدمة الطبية', record.serviceName || 'غير متاح', false),
+            renderDetailRow('الطبيب', record.doctorName || 'غير متاح', false),
+            renderDetailRow('تاريخ الموعد', record.dateDisplay, false),
+            renderDetailRow('وقت الموعد', record.timeDisplay, true),
+            renderDetailRow('المدة', durationStr, false),
+            renderDetailRow('السعر', priceStr, false),
+            renderDetailRow('الحالة الحالية', st.label, false)
+          ].filter(Boolean).join('');
+
+          // Operational Information Group (ONLY if returned by backend)
+          const operationalRows = [
+            renderDetailRow('حالة مزامنة التقويم', record.calendarSyncStatus, false),
+            renderDetailRow('سبب الإلغاء', record.cancelReason, false),
+            renderDetailRow('آخر تحديث', record.updatedAt ? `${formatClinicDate(record.updatedAt)} • ${formatClinicTime(record.updatedAt)}` : null, false)
+          ].filter(Boolean).join('');
+
+          const bodyEl = document.getElementById('drawer-body');
+          bodyEl.innerHTML = `
+            <section>
+              <h3 class="text-xs font-extrabold text-primary mb-2 flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-base">person</span>
+                <span>بيانات المريض</span>
+              </h3>
+              <div class="flex flex-col">${patientRows}</div>
+            </section>
+
+            <section>
+              <h3 class="text-xs font-extrabold text-primary mb-2 flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-base">medical_services</span>
+                <span>معلومات الموعد</span>
+              </h3>
+              <div class="flex flex-col">${appointmentRows}</div>
+            </section>
+
+            ${operationalRows ? `
+              <section>
+                <h3 class="text-xs font-extrabold text-primary mb-2 flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-base">tune</span>
+                  <span>معلومات تشغيلية</span>
+                </h3>
+                <div class="flex flex-col">${operationalRows}</div>
+              </section>
+            ` : ''}
+          `;
+
+          // Contextual Footer Actions
+          const footerEl = document.getElementById('drawer-footer');
+          if (!actions.canMarkCompleted && !actions.canMarkNoShow && !actions.canCancel) {
+            footerEl.innerHTML = `
+              <p class="text-xs text-secondary-text text-center py-1">
+                لا توجد إجراءات تعديل متاحة لهذا الموعد في حالته الحالية.
+              </p>
+            `;
+          } else {
+            footerEl.innerHTML = `
+              <div class="grid grid-cols-2 gap-2">
+                ${actions.canMarkCompleted ? `
+                  <button type="button" id="drawer-act-completed" class="min-h-[44px] px-3 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                    <span class="material-symbols-outlined text-base">check_circle</span>
+                    <span>إتمام الزيارة</span>
+                  </button>
+                ` : ''}
+                ${actions.canMarkNoShow ? `
+                  <button type="button" id="drawer-act-noshow" class="min-h-[44px] px-3 py-2 rounded-xl border border-warning/35 bg-warning-soft/75 hover:bg-warning-soft text-warning text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                    <span class="material-symbols-outlined text-base">person_off</span>
+                    <span>عدم الحضور</span>
+                  </button>
+                ` : ''}
+              </div>
+              ${actions.canCancel ? `
+                <button type="button" id="drawer-act-cancel" class="w-full min-h-[42px] px-4 py-2 rounded-xl border border-error/30 bg-error-soft/50 hover:bg-error hover:text-white text-error text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                  <span class="material-symbols-outlined text-base">event_busy</span>
+                  <span>إلغاء الموعد</span>
+                </button>
+              ` : ''}
+            `;
+
+            const btnComp = document.getElementById('drawer-act-completed');
+            const btnNoShow = document.getElementById('drawer-act-noshow');
+            const btnCancel = document.getElementById('drawer-act-cancel');
+
+            if (btnComp) btnComp.addEventListener('click', () => openCompletedDialog(record));
+            if (btnNoShow) btnNoShow.addEventListener('click', () => openNoShowDialog(record));
+            if (btnCancel) btnCancel.addEventListener('click', () => openCancelDialog(record));
+          }
+
+          detailsBackdrop.classList.remove('hidden');
+          detailsDrawer.classList.remove('translate-x-full');
+          document.body.style.overflow = 'hidden';
+          document.getElementById('close-drawer-btn').focus();
+        }
+
+        function closeDetailsDrawer() {
+          detailsDrawer.classList.add('translate-x-full');
+          detailsBackdrop.classList.add('hidden');
+          document.body.style.overflow = '';
+        }
+
+        document.getElementById('close-drawer-btn').addEventListener('click', closeDetailsDrawer);
+        detailsBackdrop.addEventListener('click', closeDetailsDrawer);
+
+        /* ==================== SECTIONS 06 & 07: DEDICATED CONFIRMATION DIALOGS ==================== */
+        function buildDialogSummaryHtml(record, includeTime) {
+          const rows = [
+            record.patientName ? ['المريض', record.patientName] : null,
+            ['الخدمة الطبية', record.serviceName || 'غير متاح'],
+            ['الطبيب', record.doctorName || 'غير متاح'],
+            ['التاريخ', record.dateDisplay],
+            includeTime ? ['الوقت', record.timeDisplay] : null
+          ].filter(Boolean);
+
+          return rows.map(([k, v]) => `
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-secondary-text font-medium">${escapeHtml(k)}</span>
+              <span class="font-bold text-main-text text-left">${escapeHtml(v)}</span>
+            </div>
+          `).join('');
+        }
+
+        function closeModalById(id) {
+          const modal = document.getElementById(id);
+          if (modal) modal.classList.add('hidden');
+        }
+
+        // Dialog A: Mark as Completed
+        function openCompletedDialog(record) {
+          state.activeAppointment = record;
+          document.getElementById('completed-summary').innerHTML = buildDialogSummaryHtml(record, false);
+          document.getElementById('completed-error').classList.add('hidden');
+          document.getElementById('modal-completed').classList.remove('hidden');
+          document.getElementById('confirm-completed-btn').focus();
+        }
+
+        // Dialog B: Mark as No-Show
+        function openNoShowDialog(record) {
+          state.activeAppointment = record;
+          document.getElementById('noshow-summary').innerHTML = buildDialogSummaryHtml(record, true);
+          document.getElementById('noshow-error').classList.add('hidden');
+          document.getElementById('modal-noshow').classList.remove('hidden');
+          document.getElementById('confirm-noshow-btn').focus();
+        }
+
+        // Dialog C: Cancel Appointment (Destructive + Required Reason + IdempotencyKey)
+        function openCancelDialog(record) {
+          state.activeAppointment = record;
+          document.getElementById('cancel-summary').innerHTML = buildDialogSummaryHtml(record, true);
+          const reasonInput = document.getElementById('cancel-reason-input');
+          reasonInput.value = '';
+          reasonInput.classList.remove('border-error');
+          document.getElementById('cancel-reason-error').classList.add('hidden');
+          document.getElementById('cancel-api-error').classList.add('hidden');
+          document.getElementById('modal-cancel').classList.remove('hidden');
+          reasonInput.focus();
+        }
+
+        function getCancelIdempotencyKey(appointmentId, reason) {
+          const fp = `${appointmentId}|${reason.trim()}`;
+          if (state.cancelIdempotency.fingerprint === fp && state.cancelIdempotency.key) {
+            return state.cancelIdempotency.key;
+          }
+          const newKey = generateUUIDv4();
+          state.cancelIdempotency = { fingerprint: fp, key: newKey };
+          return newKey;
+        }
+
+        // Execute set_status (completed | no_show)
+        async function executeSetStatus(targetStatus) {
+          if (state.isMutating || !state.activeAppointment || !state.activeAppointment.id) return;
+
+          const isComp = targetStatus === 'completed';
+          const btn = document.getElementById(isComp ? 'confirm-completed-btn' : 'confirm-noshow-btn');
+          const spinner = document.getElementById(isComp ? 'completed-spinner' : 'noshow-spinner');
+          const errBox = document.getElementById(isComp ? 'completed-error' : 'noshow-error');
+          const errMsg = document.getElementById(isComp ? 'completed-error-msg' : 'noshow-error-msg');
+          const modalId = isComp ? 'modal-completed' : 'modal-noshow';
+
+          errBox.classList.add('hidden');
+          state.isMutating = true;
+          btn.disabled = true;
+          btn.classList.add('opacity-75');
+          spinner.classList.remove('hidden');
+
+          try {
+            await callAdminEndpoint({
+              op: 'set_status',
+              appointmentId: state.activeAppointment.id,
+              status: targetStatus
+            });
+
+            closeModalById(modalId);
+            closeDetailsDrawer();
+            showToast(
+              isComp ? 'تم تحديث حالة الموعد إلى مكتمل.' : 'تم تحديث حالة الموعد إلى لم يحضر.',
+              'success'
+            );
+            await loadAppointments();
+          } catch (err) {
+            if (err && (err.status === 401 || err.status === 403)) {
+              if (err.status === 401) {
+                closeModalById(modalId);
+                return showAccessGuard(401);
+              }
+            }
+            errMsg.textContent = translateOperationalError(err, 'تعذر تحديث حالة الموعد. يرجى المحاولة مرة أخرى.');
+            errBox.classList.remove('hidden');
+          } finally {
+            state.isMutating = false;
+            btn.disabled = false;
+            btn.classList.remove('opacity-75');
+            spinner.classList.add('hidden');
+          }
+        }
+
+        // Execute cancel (op: "cancel", appointmentId, idempotencyKey, reason)
+        async function executeCancelAppointment() {
+          if (state.isMutating || !state.activeAppointment || !state.activeAppointment.id) return;
+
+          const reasonInput = document.getElementById('cancel-reason-input');
+          const reasonErr = document.getElementById('cancel-reason-error');
+          const apiErrBox = document.getElementById('cancel-api-error');
+          const apiErrMsg = document.getElementById('cancel-api-error-msg');
+          const btn = document.getElementById('confirm-cancel-btn');
+          const spinner = document.getElementById('cancel-spinner');
+
+          const reason = reasonInput.value.trim();
+          reasonErr.classList.add('hidden');
+          apiErrBox.classList.add('hidden');
+          reasonInput.classList.remove('border-error');
+
+          if (!reason) {
+            reasonErr.classList.remove('hidden');
+            reasonInput.classList.add('border-error');
+            reasonInput.focus();
+            return;
+          }
+
+          const idempotencyKey = getCancelIdempotencyKey(state.activeAppointment.id, reason);
+
+          state.isMutating = true;
+          btn.disabled = true;
+          btn.classList.add('opacity-75');
+          spinner.classList.remove('hidden');
+
+          try {
+            await callAdminEndpoint({
+              op: 'cancel',
+              appointmentId: state.activeAppointment.id,
+              idempotencyKey: idempotencyKey,
+              reason: reason
+            });
+
+            // Reset idempotency cache after backend acceptance
+            state.cancelIdempotency = { fingerprint: null, key: null };
+            closeModalById('modal-cancel');
+            closeDetailsDrawer();
+            showToast('تم إرسال طلب إلغاء الموعد بنجاح.', 'success');
+            await loadAppointments();
+          } catch (err) {
+            if (err && err.status === 401) {
+              closeModalById('modal-cancel');
+              return showAccessGuard(401);
+            }
+            const msg = err && err.status === 422
+              ? 'لا يمكن إلغاء الموعد في حالته الحالية.'
+              : translateOperationalError(err, 'تعذر إرسال طلب إلغاء الموعد. يرجى المحاولة مرة أخرى.');
+            apiErrMsg.textContent = msg;
+            apiErrBox.classList.remove('hidden');
+          } finally {
+            state.isMutating = false;
+            btn.disabled = false;
+            btn.classList.remove('opacity-75');
+            spinner.classList.add('hidden');
+          }
+        }
+
+        document.getElementById('confirm-completed-btn').addEventListener('click', () => executeSetStatus('completed'));
+        document.getElementById('confirm-noshow-btn').addEventListener('click', () => executeSetStatus('no_show'));
+        document.getElementById('confirm-cancel-btn').addEventListener('click', executeCancelAppointment);
+
+        document.getElementById('cancel-reason-input').addEventListener('input', (e) => {
+          if (e.target.value.trim()) {
+            document.getElementById('cancel-reason-error').classList.add('hidden');
+            e.target.classList.remove('border-error');
+          }
+        });
+
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+          btn.addEventListener('click', () => closeModalById(btn.getAttribute('data-close-modal')));
+        });
+
+        ['modal-completed', 'modal-noshow', 'modal-cancel'].forEach(id => {
+          const modal = document.getElementById(id);
+          modal.addEventListener('click', (e) => {
+            if (e.target === modal && !state.isMutating) closeModalById(id);
+          });
+        });
+
+        /* ==================== LOAD APPOINTMENTS FROM POST /webhook/v1/admin ==================== */
+        function setLoadingUi() {
+          hideAllTableViews();
+          document.getElementById('table-skeleton').classList.remove('hidden');
+          document.getElementById('records-count-label').textContent = 'جاري التحميل...';
+          renderTelemetryStrip([], true, false);
+        }
+
+        function setErrorUi(customDesc) {
+          hideAllTableViews();
+          renderTelemetryStrip([], false, true);
+          document.getElementById('records-count-label').textContent = '';
+          if (customDesc) {
+            document.getElementById('table-error-desc').textContent = customDesc;
+          } else {
+            document.getElementById('table-error-desc').textContent = 'حدث خطأ أثناء تحميل بيانات المواعيد. يرجى المحاولة مرة أخرى.';
+          }
+          const errEl = document.getElementById('table-error-state');
+          errEl.className = 'py-14 px-6 text-center flex flex-col items-center gap-3';
+        }
+
+        async function loadAppointments() {
+          if (state.isLoading) return;
+          state.isLoading = true;
+          const refreshIcon = document.getElementById('refresh-icon');
+          refreshIcon.classList.add('animate-spin');
+          setLoadingUi();
+
+          // Build exact backend payload — omit unselected optional filters
+          const payload = { op: 'appointments' };
+          if (state.filters.date) payload.date = state.filters.date;
+          if (state.filters.status) payload.status = state.filters.status;
+          if (state.filters.doctorId) payload.doctorId = state.filters.doctorId;
+
+          try {
+            const { body } = await callAdminEndpoint(payload);
+            const dataNode = body && body.data !== undefined ? body.data : body;
+
+            if (dataNode && dataNode.staff) {
+              renderStaffIdentity(dataNode.staff);
+            } else if (body && body.staff) {
+              renderStaffIdentity(body.staff);
+            }
+
+            const rawList = Array.isArray(dataNode)
+              ? dataNode
+              : (dataNode && (dataNode.appointments || dataNode.items || dataNode.records)) || [];
+
+            const extraDoctors = (dataNode && dataNode.doctors) || (body && body.doctors) || [];
+
+            state.appointments = rawList.map(normalizeRecord).filter(Boolean);
+            state.currentPage = 1;
+
+            syncDoctorOptionsFromRecords(state.appointments, extraDoctors);
+            renderActiveFilterChips();
+            renderAppointmentsView();
+
+            // Support deep-linking from A01 via ?id=...
+            const urlId = new URLSearchParams(window.location.search).get('id');
+            if (urlId) {
+              const target = findAppointmentById(urlId);
+              if (target) openDetailsDrawer(target);
+            }
+          } catch (err) {
+            if (err && (err.status === 401 || err.status === 403)) {
+              return showAccessGuard(err.status);
+            }
+            setErrorUi();
+          } finally {
+            state.isLoading = false;
+            refreshIcon.classList.remove('animate-spin');
+          }
+        }
+
+        /* ==================== FILTER & PAGINATION EVENTS ==================== */
+        document.getElementById('filter-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          state.filters.date = document.getElementById('filter-date').value.trim();
+          state.filters.status = document.getElementById('filter-status').value.trim();
+          syncQuickDateButtons();
+          renderActiveFilterChips();
+          loadAppointments();
+        });
+
+        document.getElementById('filter-date').addEventListener('change', (e) => {
+          state.filters.date = e.target.value.trim();
+          syncQuickDateButtons();
+          renderActiveFilterChips();
+        });
+
+        document.getElementById('clear-date-inline').addEventListener('click', () => {
+          state.filters.date = '';
+          document.getElementById('filter-date').value = '';
+          syncQuickDateButtons();
+          renderActiveFilterChips();
+          loadAppointments();
+        });
+
+        document.querySelectorAll('.quick-date-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const type = btn.getAttribute('data-quick-date');
+            if (type === 'today') state.filters.date = getClinicDateParts(0).isoDate;
+            else if (type === 'tomorrow') state.filters.date = getClinicDateParts(1).isoDate;
+            else state.filters.date = '';
+
+            document.getElementById('filter-date').value = state.filters.date;
+            syncQuickDateButtons();
+            renderActiveFilterChips();
+            loadAppointments();
+          });
+        });
+
+        document.getElementById('filter-status').addEventListener('change', (e) => {
+          state.filters.status = e.target.value.trim();
+          renderActiveFilterChips();
+        });
+
+        document.getElementById('local-search-input').addEventListener('input', (e) => {
+          state.localSearch = e.target.value;
+          state.currentPage = 1;
+          renderActiveFilterChips();
+          if (!state.isLoading && state.appointments.length > 0) {
+            renderAppointmentsView();
+          }
+        });
+
+        function resetAllFilters() {
+          state.filters = { date: '', status: '', doctorId: '' };
+          state.localSearch = '';
+          state.currentPage = 1;
+          syncFilterInputsFromState();
+          loadAppointments();
+        }
+
+        document.getElementById('reset-filters-btn').addEventListener('click', resetAllFilters);
+        document.getElementById('empty-reset-btn').addEventListener('click', resetAllFilters);
+
+        // Searchable Doctor Dropdown controls
+        const docWrap = document.getElementById('doctor-dropdown-wrap');
+        const docBtn = document.getElementById('doctor-dropdown-btn');
+        const docPanel = document.getElementById('doctor-dropdown-panel');
+        const docSearch = document.getElementById('doctor-search-input');
+
+        docBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isHidden = docPanel.classList.contains('hidden');
+          if (isHidden) {
+            renderDoctorDropdownOptions(docSearch.value);
+            docPanel.classList.remove('hidden');
+            docBtn.setAttribute('aria-expanded', 'true');
+            document.getElementById('doctor-dropdown-chevron').classList.add('rotate-180');
+            setTimeout(() => docSearch.focus(), 30);
+          } else {
+            closeDoctorDropdown();
+          }
+        });
+
+        docSearch.addEventListener('input', (e) => {
+          renderDoctorDropdownOptions(e.target.value);
+        });
+
+        // Client-side pagination controls
+        document.getElementById('prev-page-btn').addEventListener('click', () => {
+          if (state.currentPage > 1) {
+            state.currentPage--;
+            renderAppointmentsView();
+          }
+        });
+
+        document.getElementById('next-page-btn').addEventListener('click', () => {
+          const totalPages = Math.ceil(getFilteredAppointments().length / CLIENT_PAGE_SIZE);
+          if (state.currentPage < totalPages) {
+            state.currentPage++;
+            renderAppointmentsView();
+          }
+        });
+
+        /* ==================== SHELL INTERACTIONS (SIDEBAR, TOPBAR, LOGOUT, ESC KEY) ==================== */
+        const sidebar = document.getElementById('admin-sidebar');
+        const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+        const toggleDesktopBtn = document.getElementById('toggle-desktop-sidebar');
+        const collapseIcon = document.getElementById('collapse-icon');
+
+        function openMobileSidebar() {
+          sidebar.classList.remove('translate-x-full');
+          sidebarBackdrop.classList.remove('hidden');
+          document.body.style.overflow = 'hidden';
+        }
+
+        function closeMobileSidebar() {
+          sidebar.classList.add('translate-x-full');
+          sidebarBackdrop.classList.add('hidden');
+          document.body.style.overflow = '';
+        }
+
+        document.getElementById('open-mobile-sidebar').addEventListener('click', openMobileSidebar);
+        document.getElementById('close-mobile-sidebar').addEventListener('click', closeMobileSidebar);
+        sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+        toggleDesktopBtn.addEventListener('click', () => {
+          const collapsed = document.body.classList.toggle('sidebar-collapsed');
+          toggleDesktopBtn.setAttribute('aria-expanded', String(!collapsed));
+          collapseIcon.textContent = collapsed ? 'dock_to_right' : 'dock_to_left';
+        });
+
+        // Topbar Profile Menu
+        const profileWrap = document.getElementById('topbar-profile-wrap');
+        const profileBtn = document.getElementById('topbar-profile-btn');
+        const profileMenu = document.getElementById('topbar-profile-menu');
+        const profileChevron = document.getElementById('topbar-profile-chevron');
+
+        function closeProfileMenu() {
+          profileMenu.classList.add('hidden');
+          profileBtn.setAttribute('aria-expanded', 'false');
+          profileChevron.classList.remove('rotate-180');
+        }
+
+        profileBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isHidden = profileMenu.classList.contains('hidden');
+          if (isHidden) {
+            profileMenu.classList.remove('hidden');
+            profileBtn.setAttribute('aria-expanded', 'true');
+            profileChevron.classList.add('rotate-180');
+          } else {
+            closeProfileMenu();
+          }
+        });
+
+        // Global outside-click dismissal
+        document.addEventListener('click', (e) => {
+          if (!profileWrap.contains(e.target)) closeProfileMenu();
+          if (!docWrap.contains(e.target)) closeDoctorDropdown();
+          if (!rowActionMenu.contains(e.target)) closeRowActionMenu();
+        });
+
+        // Keyboard Escape handling for Accessibility
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeRowActionMenu();
+            closeDoctorDropdown();
+            closeProfileMenu();
+            if (!state.isMutating) {
+              closeModalById('modal-completed');
+              closeModalById('modal-noshow');
+              closeModalById('modal-cancel');
+              closeModalById('logout-modal');
+            }
+            closeDetailsDrawer();
+          }
+        });
+
+        // Logout Modal & Operation
+        const logoutModal = document.getElementById('logout-modal');
+        const logoutSpinner = document.getElementById('logout-spinner');
+
+        document.querySelectorAll('[data-action="logout"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            closeProfileMenu();
+            closeMobileSidebar();
+            logoutModal.classList.remove('hidden');
+          });
+        });
+
+        document.getElementById('cancel-logout-btn').addEventListener('click', () => {
+          logoutModal.classList.add('hidden');
+        });
+        logoutModal.addEventListener('click', (e) => {
+          if (e.target === logoutModal) logoutModal.classList.add('hidden');
+        });
+
+        document.getElementById('confirm-logout-btn').addEventListener('click', async () => {
+          logoutSpinner.classList.remove('hidden');
+          try {
+            await fetch(LOGOUT_ENDPOINT, { method: 'POST', credentials: 'include' });
+          } catch (e) {
+            console.warn('Logout network note:', e);
+          } finally {
+            window.location.href = 'auth.html';
+          }
+        });
+
+        document.querySelectorAll('[data-action="refresh-appointments"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            closeProfileMenu();
+            loadAppointments();
+          });
+        });
+
+        /* ==================== INITIALIZATION ==================== */
+        const todayMeta = getClinicDateParts(0);
+        document.getElementById('topbar-date-label').textContent = todayMeta.shortArabic;
+        document.getElementById('header-clinic-date').textContent = `اليوم: ${todayMeta.fullArabic}`;
+        document.getElementById('footer-year').textContent = todayMeta.year;
+
+        renderDoctorDropdownOptions();
+        syncQuickDateButtons();
+
+        // Programmatic integration controller (for QA / integration tests without fake UI buttons)
+        window.A02Controller = {
+          reload: loadAppointments,
+          loadRecords: (rawRecords, doctorsList) => {
+            state.appointments = (rawRecords || []).map(normalizeRecord).filter(Boolean);
+            state.currentPage = 1;
+            syncDoctorOptionsFromRecords(state.appointments, doctorsList || []);
+            renderAppointmentsView();
+          },
+          showEmpty: () => {
+            state.appointments = [];
+            renderAppointmentsView();
+          },
+          showError: setErrorUi,
+          showAccessGuard
+        };
+
+        // Initial real backend fetch
+        loadAppointments();
+      } catch (err) {
+        console.error('Admin Appointments A02 initialization error:', err);
+      }
+    })();
+  </script>
+</body>
+</html>

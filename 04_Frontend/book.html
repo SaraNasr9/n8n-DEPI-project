@@ -419,7 +419,7 @@ button.chip{min-height:44px}
       <span><b>عيادة الرعاية المتكاملة</b><small>حجز المواعيد إلكترونياً</small></span>
     </a>
     <div class="header-actions">
-      <a href="tel:+966110000000" class="btn btn-secondary phone"><span class="ms">call</span><span dir="ltr">+966 11 000 0000</span></a>
+      <a href="tel:+20200000000" id="header-phone" class="btn btn-secondary phone"><span class="ms">call</span><span dir="ltr" id="header-phone-text">+20 2 0000 0000</span></a>
       <a href="index.html" class="btn btn-secondary" aria-label="العودة للرئيسية"><span class="ms">arrow_forward</span><span class="back-text">العودة للرئيسية</span></a>
     </div>
   </div>
@@ -433,7 +433,7 @@ button.chip{min-height:44px}
       <p>اختر التخصص والطبيب والوقت المناسب لك، وستظهر تفاصيل تذكرتك مباشرةً بوضوح كامل.</p>
       <div class="hero-cta">
         <a href="#booking" class="btn btn-primary"><span>ابدأ الحجز</span><span class="ms">arrow_downward</span></a>
-        <span class="demo-note">المواعيد والبيانات المعروضة تجريبية</span>
+        <span class="demo-note" id="clinic-hours-note">حجز فوري ومزامنة مباشرة مع تقويم العيادة</span>
       </div>
     </div>
     <div class="stage" id="stage" role="img" aria-label="عرض ثلاثي الأبعاد لموعدك المختار">
@@ -471,7 +471,7 @@ button.chip{min-height:44px}
           <section aria-labelledby="service-title">
             <div class="sec-head">
               <div class="sec-title"><span class="sec-num">1</span><h2 id="service-title">اختر الخدمة الطبية</h2></div>
-              <span class="hint">5 عيادات تخصصية</span>
+              <span class="hint" id="services-count-hint">جاري التحميل...</span>
             </div>
             <div class="dd" id="dd">
               <button type="button" class="dd-trigger" id="dd-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="dd-panel">
@@ -627,16 +627,50 @@ button.chip{min-height:44px}
 
     <!-- ==================== STEP 3 : RESULT ==================== -->
     <section id="step-3" class="hidden" data-status="PENDING_CALENDAR_SYNC" aria-live="polite">
-      <div class="result-head">
+      <div class="result-head" style="text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; margin-bottom: 24px;">
         <div class="result-icon"><span class="ms" id="r-icon">hourglass_top</span></div>
-        <h2 id="r-title" tabindex="-1"></h2>
-        <p id="r-text"></p>
+        <h2 id="r-title" tabindex="-1" style="text-align: center; margin: 0 auto;"></h2>
+        <p id="r-text" style="text-align: center; margin: 0 auto; max-width: 62ch;"></p>
       </div>
+
+      <!-- Action Buttons (عرض مواعيدي - طباعة التذكرة - حجز موعد آخر) ABOVE Details Card -->
+      <div class="result-actions" style="margin-top: 0; margin-bottom: 20px; display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <a href="my-appointments.html" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px; font-weight: 800; padding: 12px 24px; border-radius: 12px;">
+          <span class="ms">calendar_month</span>
+          <span>عرض مواعيدي</span>
+        </a>
+        <button type="button" class="btn btn-secondary" id="print" style="display: inline-flex; align-items: center; gap: 8px; font-weight: 700; padding: 12px 20px; border-radius: 12px;">
+          <span class="ms">print</span>
+          <span>طباعة التذكرة</span>
+        </button>
+        <button type="button" class="btn btn-secondary" id="again" style="display: inline-flex; align-items: center; gap: 8px; font-weight: 700; padding: 12px 20px; border-radius: 12px;">
+          <span class="ms">add_circle</span>
+          <span>حجز موعد آخر</span>
+        </button>
+      </div>
+
+      <!-- Confirmation Notice Alert -->
+      <div class="confirm-alert-box" style="margin: 0 auto 28px auto; max-width: 820px; background: #FFFBEB; border: 1.5px solid #FCD34D; border-radius: 16px; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; box-shadow: 0 4px 14px -3px rgba(180, 83, 9, 0.12);">
+        <div style="display: flex; align-items: center; gap: 14px; text-align: right; flex: 1; min-width: 260px;">
+          <div style="width: 44px; height: 44px; border-radius: 12px; background: #FEF3C7; border: 1px solid #FDE68A; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <span class="ms" style="font-size: 26px; color: #B45309;">notification_important</span>
+          </div>
+          <div>
+            <strong style="color: #92400E; font-size: 15px; display: block; margin-bottom: 2px;">تنبيه لإتمام إضافة الموعد إلى التقويم:</strong>
+            <span style="color: #78350F; font-size: 13px; line-height: 1.6; display: block;">يرجى التوجه إلى صفحة <b>مواعيدي</b> والضغط على زر <b>(سأحضر في الموعد)</b> لتأكيد حضورك ومزامنة الموعد تلقائياً في التقويم.</span>
+          </div>
+        </div>
+        <a href="my-appointments.html" class="btn" style="background-color: #B45309; color: #FFFFFF; font-weight: 800; font-size: 13px; padding: 11px 22px; border-radius: 10px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; box-shadow: 0 2px 8px rgba(180, 83, 9, 0.28); margin-right: auto;">
+          <span>الانتقال لمواعيدي وتأكيد الحضور</span>
+          <span class="ms" style="font-size: 18px;">arrow_back</span>
+        </a>
+      </div>
+
       <div class="pass">
         <div>
           <div class="pass-top">
             <div id="r-ref-wrap">
-              <span class="t-label">مرجع الحجز (تجريبي)</span>
+              <span class="t-label">رقم الموعد المرجعي</span>
               <span class="code" id="r-code" dir="ltr"></span>
               <button type="button" class="chip" id="copy-code-btn"><span class="ms">content_copy</span><span id="copy-label">نسخ</span></button>
             </div>
@@ -650,7 +684,7 @@ button.chip{min-height:44px}
             <div><span>تاريخ الموعد</span><b id="r-date"></b></div>
             <div><span>الوقت والمدة</span><b id="r-time"></b></div>
           </div>
-          <div class="pass-foot"><span>الرياض، حي السليمانية، طريق العروبة</span><strong id="r-price"></strong></div>
+          <div class="pass-foot"><span id="r-clinic-address">—</span><strong id="r-price"></strong></div>
         </div>
         <div class="track">
           <h3>مسار الطلب</h3>
@@ -660,11 +694,6 @@ button.chip{min-height:44px}
             <li id="track-done"><span class="ms">event_available</span>تأكيد الموعد</li>
           </ol>
         </div>
-      </div>
-      <div class="result-actions">
-        <a href="my-appointments.html" class="btn btn-primary"><span class="ms">calendar_month</span>عرض مواعيدي</a>
-        <button type="button" class="btn btn-secondary" id="print"><span class="ms">print</span>طباعة التذكرة</button>
-        <button type="button" class="btn btn-secondary" id="again"><span class="ms">add_circle</span>حجز موعد آخر</button>
       </div>
     </section>
   </div>
@@ -964,38 +993,22 @@ window.Stage3D = (function () {
 <!-- ==================== BOOKING APP ==================== -->
 <script>
 (function () {
-  /* ---------- DATA (placeholder — replace with WF-01 response) ---------- */
-  const SERVICES = [
-    { id:'family', name:'طب الأسرة والطب العام', desc:'فحص وقائي شامل ومتابعة الحالات الشائعة والمزمنة', icon:'health_and_safety', duration:'30 دقيقة', price:150, prep:'يفضل إحضار أي سجلات طبية سابقة أو قائمة الأدوية الحالية للمعاينة.' },
-    { id:'pediatrics', name:'استشارات طب الأطفال', desc:'متابعة النمو، التطعيمات، وفحص حديثي الولادة', icon:'child_care', duration:'30 دقيقة', price:200, prep:'يرجى إحضار كارت التطعيمات ودفتر المتابعة الخاص بالطفل لتحديث السجل.' },
-    { id:'internal', name:'عيادة الباطنية والسكري', desc:'ضبط السكر التراكمي والضغط وفحوصات القلب الدورية', icon:'vital_signs', duration:'45 دقيقة', price:250, prep:'يفضل الصيام 8 ساعات في حال الحاجة لتحاليل السكر التراكمي ووظائف الدهون.' },
-    { id:'dermatology', name:'الأمراض الجلدية والعناية', desc:'تشخيص وعلاج مشكلات البشرة والشعر والحساسية الجلدية', icon:'dermatology', duration:'30 دقيقة', price:220, prep:'يفضل الحضور بدون مستحضرات تجميل على المنطقة المراد فحصها لتقييم أدق.' },
-    { id:'dental', name:'طب الأسنان العلاجي', desc:'فحص شامل، تنظيف احترافي، حشوات دقيقة وعلاج الجذور', icon:'dentistry', duration:'45 دقيقة', price:180, prep:'يرجى إبلاغ الطبيب مسبقاً في حال وجود حساسية تجاه التخدير أو تناول مميعات الدم.' }
-  ];
-  const IMG = 'https://lh3.googleusercontent.com/aida-public/';
-  const DOCTORS = [
-    { id:'doc-fahad', name:'د. عبد الرحمن الفهد', short:'د. عبد الرحمن', title:'استشاري طب الأسرة', service:'family', initials:'ع ف', avatar:IMG+'AB6AXuBx-fpctcyQb1lCoCMb1GELDv2K6Tz8W9vtYoWQvkI2cCHSL2n5cB-FZZMI4b6qJ2BIAnnZZGKA9QawyzcH813gmN7c0v0zi3iFt6epUWrhLbKHqgo7cnWaYkhadADDXBrNCtw7LiqGDRYIt4v98dXGqgvg_tzp4qpjLU2FE0wCcmv5RVl2SR165Wc-gkVyobO7Y07DedtZcaeI19UFyBihjXCb-mhTw2FDJVGrrNA' },
-    { id:'doc-maha', name:'د. مها السبيعي', short:'د. مها السبيعي', title:'أخصائية طب الأسرة', service:'family', initials:'م س', avatar:'' },
-    { id:'doc-sara', name:'د. سارة الأحمد', short:'د. سارة الأحمد', title:'أخصائية طب الأطفال وحديثي الولادة', service:'pediatrics', initials:'س أ', avatar:IMG+'AB6AXuB7hWEEhLP6ED7XK4o0gliFFXj3xGFLTXoeTgTk5zTxmX3c8nMealORV5voW31HEk_KLAUM-78UvI7ndU2UI1Rlwpgfw0FLDGeWfXg7hlHfjUfTfofaQX9sBtLezierYQHsM_-2D8IdQQKPnXTZEzLbETglzc5Yv9b3ThlgX0vsZGC19xaVY_D0L3S9pM1cyifa92lzYKwGGdxXyRnpOyZzQm89mAPIy_UZWzuC2a0' },
-    { id:'doc-youssef', name:'د. يوسف الدوسري', short:'د. يوسف الدوسري', title:'استشاري طب الأطفال', service:'pediatrics', initials:'ي د', avatar:'' },
-    { id:'doc-tariq', name:'د. طارق المنصوري', short:'د. طارق المنصوري', title:'استشاري الباطنية وأمراض القلب', service:'internal', initials:'ط م', avatar:IMG+'AB6AXuBllSgYSsBl25Wz9a5-JXYHgdOohoM55z_kF1G2qXj-g8k6H-bBU5EZU7xwIhpOqJZ3rU9WHV12mA1ZEbgRIuvMJWAvHV2C59zq2LKkhHw5Vn9JOJejnsKpnzKEJ8pan8q75rPg5ofZArdvYtTFYnBWgyEyLFb8Xq2iShTNsFWrajvh5VKiCWUKNRAyle6NyJ5IHlIhQFJ6pwsUzbYAD_6visJ6aTuUnQp3-z9dj7E' },
-    { id:'doc-noura', name:'د. نورة العتيبي', short:'د. نورة العتيبي', title:'استشارية الأمراض الجلدية', service:'dermatology', initials:'ن ع', avatar:'' },
-    { id:'doc-khalid', name:'د. خالد الزهراني', short:'د. خالد الزهراني', title:'أخصائي علاج الجذور والأسنان', service:'dental', initials:'خ ز', avatar:'' }
-  ];
+  /* ---------- LIVE CATALOG & AVAILABILITY STATE ---------- */
+  let CLINIC = { name: '', address: '', phone: '', openingHours: '' };
+  let SERVICES = [];
+  let DOCTORS = [];
+  const availCache = new Map();
+  const availInflight = new Map();
+
   const PERIODS = { morning:'الصباحية', afternoon:'الظهيرة', evening:'المسائية' };
-  const TEMPLATES = {
-    morning:['08:30 ص','09:00 ص','09:30 ص','10:00 ص','10:30 ص','11:00 ص'],
-    afternoon:['01:00 م','01:30 م','02:00 م','02:30 م','03:00 م','03:30 م'],
-    evening:['05:30 م','06:00 م','06:30 م','07:00 م','07:30 م','08:30 م']
-  };
   const DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
   const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 
   /* ---------- UTILITIES ---------- */
   const $ = id => document.getElementById(id);
   const all = sel => Array.from(document.querySelectorAll(sel));
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const show = (el, on) => el.classList.toggle('hidden', !on);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const show = (el, on) => { if (el) el.classList.toggle('hidden', !on); };
   const today = new Date(); today.setHours(0,0,0,0);
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
   const keyOf = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -1003,81 +1016,178 @@ window.Stage3D = (function () {
   const dayName = d => keyOf(d) === keyOf(today) ? 'اليوم' : keyOf(d) === keyOf(addDays(today,1)) ? 'غداً' : DAYS[d.getDay()];
   const shortDate = d => `${dayName(d)}، ${d.getDate()} ${MONTHS[d.getMonth()]}`;
   const fullDate = d => `${DAYS[d.getDay()]}، ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-  function clockOf(label) {
-    const [hm, suffix] = label.split(' ');
-    const [h, m] = hm.split(':').map(Number);
-    return { h: (h % 12) + (suffix === 'م' ? 12 : 0), m };
-  }
-  function hash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0; return Math.abs(h); }
+  const formatPrice = (price, currency) => {
+    const unit = (!currency || currency === 'EGP') ? 'ج.م' : currency === 'SAR' ? 'ر.س' : currency;
+    return `${Number(price || 0).toLocaleString('ar-EG')} ${unit}`;
+  };
 
-  /* ---------- AVAILABILITY (demo generator — replace with WF-02) ---------- */
-  function slotsFor(dateKey, serviceId, doctorId) {
-    const date = dateOf(dateKey);
-    if (date.getDay() === 5 || date < today) return [];
-    const pool = DOCTORS.filter(d => d.service === serviceId && (doctorId === 'any' || d.id === doctorId));
-    if (!pool.length) return [];
-    const now = new Date(), out = [];
-    Object.keys(TEMPLATES).forEach(period => TEMPLATES[period].forEach((time, i) => {
-      const seed = hash(`${dateKey}-${serviceId}-${doctorId}-${period}-${i}`);
-      if (seed % 10 >= 5) return;
-      const t = clockOf(time);
-      const startsAt = new Date(date); startsAt.setHours(t.h, t.m);
-      if (startsAt <= now) return; // never offer a time that has already passed
-      const doc = pool[seed % pool.length];
-      out.push({ id:`${dateKey}_${period}_${i}_${doc.id}`, time, period, doctorId:doc.id, doctorShort:doc.short });
-    }));
-    return out;
+  function initialsOf(name) {
+    return String(name || '').replace(/^(د\.|Dr\.?)\s*/i, '').trim().split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join(' ') || 'د';
   }
+
+  function inferServiceVisual(s) {
+    const t = `${s.name || ''} ${s.description || ''}`.toLowerCase();
+    if (/pediat|child|أطفال|اطفال/.test(t)) return { icon: 'child_care', model: 'pediatrics' };
+    if (/derma|skin|جلد/.test(t)) return { icon: 'dermatology', model: 'dermatology' };
+    if (/dent|tooth|teeth|أسنان|اسنان/.test(t)) return { icon: 'dentistry', model: 'dental' };
+    if (/internal|cardio|heart|diab|باطن|سكر/.test(t)) return { icon: 'vital_signs', model: 'internal' };
+    return { icon: 'health_and_safety', model: 'family' };
+  }
+
+  function formatSlotTime(hhmm) {
+    const [hStr, mStr] = String(hhmm || '09:00').split(':');
+    const h = Number(hStr) || 0;
+    const m = Number(mStr) || 0;
+    const period = h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    const suffix = h < 12 ? 'ص' : 'م';
+    return {
+      time: `${String(h12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${suffix}`,
+      period,
+      clock: { h, m },
+    };
+  }
+
+  /* ---------- REAL AVAILABILITY (WF-02) ---------- */
+  const cacheKey = (dateKey, serviceId, doctorId) => `${dateKey}|${serviceId}|${doctorId}`;
+
+  async function fetchAvailability(dateKey, serviceId, doctorId, force = false) {
+    if (!serviceId || dateOf(dateKey) < today) return [];
+    const k = cacheKey(dateKey, serviceId, doctorId);
+    if (!force && availCache.has(k)) return availCache.get(k);
+    if (!force && availInflight.has(k)) return availInflight.get(k);
+
+    const req = (async () => {
+      try {
+        const res = await Api.availability({
+          serviceId,
+          doctorId: doctorId === 'any' ? '' : doctorId,
+          date: dateKey,
+        });
+        if (!res.ok || !res.data) {
+          availCache.set(k, []);
+          return [];
+        }
+        const raw = Array.isArray(res.data.slots) ? res.data.slots : [];
+        const slots = raw.map(s => {
+          const fmt = formatSlotTime(s.time);
+          return {
+            id: `${s.doctorId}_${s.startsAt}`,
+            startsAt: s.startsAt,
+            rawTime: s.time,
+            time: fmt.time,
+            period: fmt.period,
+            clock: fmt.clock,
+            doctorId: s.doctorId,
+            doctorShort: s.doctorName,
+          };
+        });
+        availCache.set(k, slots);
+        return slots;
+      } catch {
+        return [];
+      } finally {
+        availInflight.delete(k);
+      }
+    })();
+
+    availInflight.set(k, req);
+    return req;
+  }
+
+  function cachedSlotsFor(dateKey, serviceId, doctorId) {
+    return availCache.get(cacheKey(dateKey, serviceId, doctorId)) || [];
+  }
+
   function density(dateKey) {
-    const n = slotsFor(dateKey, state.serviceId, state.doctorId).length;
+    if (dateOf(dateKey) < today) return 'off';
+    const k = cacheKey(dateKey, state.serviceId, state.doctorId);
+    if (!availCache.has(k)) return 'loading';
+    const n = availCache.get(k).length;
     return n === 0 ? 'off' : n <= 5 ? 'limited' : 'open';
   }
 
-  /* ---------- STATE ---------- */
-  const state = { step:1, serviceId:'family', doctorId:'any', dateKey:keyOf(today), period:'morning', slot:null, visit:'كشف جديد', query:'', month:null, submitting:false };
-  const service = () => SERVICES.find(s => s.id === state.serviceId);
+  async function prefetchDates(dateKeys) {
+    if (!state.serviceId) return;
+    await Promise.all(dateKeys.map(dk => fetchAvailability(dk, state.serviceId, state.doctorId)));
+  }
 
-  function firstOpenDate() {
-    for (let i = 0; i < 60; i++) { const k = keyOf(addDays(today, i)); if (slotsFor(k, state.serviceId, state.doctorId).length) return k; }
-    return keyOf(today);
+  /* ---------- STATE ---------- */
+  const state = {
+    step: 1,
+    serviceId: '',
+    doctorId: 'any',
+    dateKey: keyOf(today),
+    period: 'morning',
+    slot: null,
+    idemKey: typeof newKey === 'function' ? newKey() : '',
+    visit: 'كشف جديد',
+    query: '',
+    month: null,
+    submitting: false,
+    loadingSlots: false,
+    ready: false,
+  };
+  const service = () => SERVICES.find(s => s.id === state.serviceId) || null;
+
+  function fitPeriodFromSlots(list) {
+    if (list.length && !list.some(s => s.period === state.period)) {
+      state.period = list[0].period;
+    }
   }
-  function fitSelection() {
-    let list = slotsFor(state.dateKey, state.serviceId, state.doctorId);
-    if (!list.length) { state.dateKey = firstOpenDate(); list = slotsFor(state.dateKey, state.serviceId, state.doctorId); }
-    if (list.length && !list.some(s => s.period === state.period)) state.period = list[0].period;
+
+  async function pickDate(k) {
+    state.dateKey = k;
+    state.slot = null;
+    state.loadingSlots = !availCache.has(cacheKey(k, state.serviceId, state.doctorId));
+    renderStrip();
+    renderSlots();
+    renderTicket();
+    const list = await fetchAvailability(k, state.serviceId, state.doctorId);
+    state.loadingSlots = false;
+    fitPeriodFromSlots(list);
+    renderStrip();
+    renderSlots();
+    renderTicket();
   }
-  function pickDate(k) { state.dateKey = k; state.slot = null; fitSelection(); renderAll(); }
 
   function feedback(msg) { $('feedback-text').textContent = msg || ''; show($('feedback'), !!msg); }
   $('feedback-close').onclick = () => feedback('');
 
   function avatarHTML(doc) {
-    return doc.avatar ? `<img src="${doc.avatar}" alt="" data-initials="${doc.initials}">` : doc.initials;
+    return doc.avatar ? `<img src="${doc.avatar}" alt="" data-initials="${doc.initials}">` : esc(doc.initials);
   }
   function guardImages(root) {
     root.querySelectorAll('img[data-initials]').forEach(img => img.addEventListener('error', () => { img.parentElement.textContent = img.dataset.initials; }));
   }
-  /* keeps keyboard focus on the same control after a list is re-rendered */
   function refocus(container, attr, value) { const el = container.querySelector(`[${attr}="${value}"]`); if (el) el.focus({ preventScroll:true }); }
 
   /* ---------- SERVICE DROPDOWN ---------- */
   const ddTrigger = $('dd-trigger'), ddPanel = $('dd-panel'), search = $('search');
   function renderService() {
     const s = service();
+    if (!s) {
+      $('trigger-icon').textContent = 'health_and_safety';
+      $('trigger-name').textContent = 'لا توجد خدمات متاحة';
+      $('trigger-duration').textContent = '—';
+      $('trigger-price').textContent = '—';
+      $('prep-note').textContent = '—';
+      return;
+    }
     $('trigger-icon').textContent = s.icon;
     $('trigger-name').textContent = s.name;
     $('trigger-duration').textContent = s.duration;
-    $('trigger-price').textContent = `${s.price} ر.س`;
+    $('trigger-price').textContent = formatPrice(s.price, s.currency);
     $('prep-note').textContent = s.prep;
   }
   function renderOptions() {
-    const q = state.query.trim();
-    const list = SERVICES.filter(s => !q || s.name.includes(q) || s.desc.includes(q));
+    const q = state.query.trim().toLowerCase();
+    const list = SERVICES.filter(s => !q || s.name.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q));
     show($('search-clear'), !!q);
     $('options').innerHTML = list.length ? list.map(s => `
-      <button type="button" class="opt" role="option" aria-selected="${s.id === state.serviceId}" data-option="${s.id}">
-        <span class="row"><span class="cube"><span class="ms">${s.icon}</span></span><span><b>${s.name}</b><small>${s.desc}</small></span></span>
-        <span class="opt-end"><strong>${s.price} ر.س</strong><small>${s.duration}</small></span>
+      <button type="button" class="opt" role="option" aria-selected="${s.id === state.serviceId}" data-option="${esc(s.id)}">
+        <span class="row"><span class="cube"><span class="ms">${s.icon}</span></span><span><b>${esc(s.name)}</b><small>${esc(s.desc)}</small></span></span>
+        <span class="opt-end"><strong>${esc(formatPrice(s.price, s.currency))}</strong><small>${esc(s.duration)}</small></span>
       </button>`).join('')
       : `<div class="dd-empty">لا توجد خدمة مطابقة لـ "${esc(q)}". جرّب كلمة أخرى.</div>`;
   }
@@ -1085,14 +1195,21 @@ window.Stage3D = (function () {
     show(ddPanel, on); ddTrigger.setAttribute('aria-expanded', on);
     if (on) { state.query = ''; search.value = ''; renderOptions(); setTimeout(() => search.focus({ preventScroll:true }), 60); }
   }
-  ddTrigger.onclick = () => openDD(ddPanel.classList.contains('hidden'));
+  ddTrigger.onclick = () => { if (SERVICES.length) openDD(ddPanel.classList.contains('hidden')); };
   search.oninput = () => { state.query = search.value; renderOptions(); };
   $('search-clear').onclick = e => { e.stopPropagation(); state.query = search.value = ''; renderOptions(); search.focus(); };
-  $('options').onclick = e => {
+  $('options').onclick = async e => {
     const b = e.target.closest('[data-option]'); if (!b) return;
     e.stopPropagation();
-    if (b.dataset.option !== state.serviceId) { state.serviceId = b.dataset.option; state.doctorId = 'any'; state.slot = null; fitSelection(); }
-    openDD(false); renderAll(); ddTrigger.focus({ preventScroll:true });
+    const changed = b.dataset.option !== state.serviceId;
+    if (changed) {
+      state.serviceId = b.dataset.option;
+      state.doctorId = 'any';
+      state.slot = null;
+    }
+    openDD(false);
+    if (changed) await refreshScheduleForSelection(true);
+    ddTrigger.focus({ preventScroll:true });
   };
   document.addEventListener('click', e => { if (!$('dd').contains(e.target)) openDD(false); });
   $('dd').addEventListener('keydown', e => {
@@ -1107,37 +1224,48 @@ window.Stage3D = (function () {
   });
 
   /* ---------- DOCTORS ---------- */
+  function doctorsForService(serviceId) {
+    return DOCTORS.filter(d => Array.isArray(d.serviceIds) && d.serviceIds.includes(serviceId));
+  }
   function renderDoctors() {
     const box = $('doctor-chips');
+    const docs = doctorsForService(state.serviceId);
     box.innerHTML = `
       <button type="button" class="doc" data-doc="any" aria-pressed="${state.doctorId === 'any'}">
         <span class="avatar"><span class="ms">bolt</span></span><b>أي طبيب متاح</b><small>أقرب موعد تلقائياً</small>
-      </button>` + DOCTORS.filter(d => d.service === state.serviceId).map(d => `
-      <button type="button" class="doc" data-doc="${d.id}" aria-pressed="${state.doctorId === d.id}">
-        <span class="avatar">${avatarHTML(d)}</span><b>${d.name}</b><small>${d.title}</small>
+      </button>` + docs.map(d => `
+      <button type="button" class="doc" data-doc="${esc(d.id)}" aria-pressed="${state.doctorId === d.id}">
+        <span class="avatar">${avatarHTML(d)}</span><b>${esc(d.name)}</b><small>${esc(d.title)}</small>
       </button>`).join('');
     guardImages(box);
   }
-  $('doctor-chips').onclick = e => {
+  $('doctor-chips').onclick = async e => {
     const b = e.target.closest('[data-doc]'); if (!b || b.dataset.doc === state.doctorId) return;
-    state.doctorId = b.dataset.doc; state.slot = null; fitSelection(); renderAll();
+    state.doctorId = b.dataset.doc;
+    state.slot = null;
+    await refreshScheduleForSelection(true);
     refocus($('doctor-chips'), 'data-doc', state.doctorId);
   };
 
   /* ---------- 14-DAY STRIP ---------- */
-  function renderStrip() {
-    const days = Array.from({ length:14 }, (_, i) => addDays(today, i));
+  function stripDays() {
+    const days = Array.from({ length: 14 }, (_, i) => addDays(today, i));
     if (!days.some(d => keyOf(d) === state.dateKey)) days.unshift(dateOf(state.dateKey));
+    return days;
+  }
+  function renderStrip() {
+    const days = stripDays();
     const label = d => `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
     const a = days[0], z = days[days.length - 1];
     $('strip-month').textContent = label(a) === label(z) ? label(a)
       : a.getFullYear() === z.getFullYear() ? `${MONTHS[a.getMonth()]} / ${label(z)}` : `${label(a)} / ${label(z)}`;
     $('date-strip').innerHTML = days.map(d => {
       const k = keyOf(d), dens = density(k);
-      const word = dens === 'open' ? 'متاح' : dens === 'limited' ? 'محدود' : d.getDay() === 5 ? 'إجازة' : 'لا مواعيد';
+      const word = dens === 'loading' ? '...' : dens === 'open' ? 'متاح' : dens === 'limited' ? 'محدود' : d.getDay() === 5 ? 'إجازة' : 'لا مواعيد';
+      const dotCls = dens === 'loading' ? 'limited' : dens;
       return `<button type="button" class="key day" data-date="${k}" aria-pressed="${k === state.dateKey}" aria-label="${fullDate(d)}، ${word}" ${dens === 'off' ? 'disabled' : ''}>
         <span>${dayName(d)}</span><strong>${d.getDate()}</strong><span>${MONTHS[d.getMonth()]}</span>
-        <em><i class="dot ${dens}"></i>${word}</em></button>`;
+        <em><i class="dot ${dotCls}"></i>${word}</em></button>`;
     }).join('');
   }
   function revealSelectedDay() {
@@ -1146,10 +1274,10 @@ window.Stage3D = (function () {
     const r = rail.getBoundingClientRect(), b = el.getBoundingClientRect();
     if (b.left < r.left || b.right > r.right) rail.scrollBy({ left: (b.left + b.width/2) - (r.left + r.width/2) });
   }
-  $('date-strip').onclick = e => {
+  $('date-strip').onclick = async e => {
     const b = e.target.closest('[data-date]'); if (!b || b.disabled) return;
     const left = $('date-strip').scrollLeft;
-    pickDate(b.dataset.date);
+    await pickDate(b.dataset.date);
     $('date-strip').style.scrollBehavior = 'auto'; $('date-strip').scrollLeft = left; $('date-strip').style.scrollBehavior = '';
     refocus($('date-strip'), 'data-date', state.dateKey);
   };
@@ -1159,14 +1287,18 @@ window.Stage3D = (function () {
   /* ---------- PERIODS + SLOTS ---------- */
   let currentSlots = [];
   function renderSlots() {
-    currentSlots = slotsFor(state.dateKey, state.serviceId, state.doctorId);
+    currentSlots = state.serviceId ? cachedSlotsFor(state.dateKey, state.serviceId, state.doctorId) : [];
     $('date-readable').textContent = shortDate(dateOf(state.dateKey));
-    $('slot-count').textContent = `المواعيد المتاحة: ${currentSlots.length}`;
+    $('slot-count').textContent = state.loadingSlots ? 'جاري التحميل...' : `المواعيد المتاحة: ${currentSlots.length}`;
     all('.tab').forEach(t => {
       const on = t.dataset.period === state.period;
       t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
       t.querySelector('i').textContent = currentSlots.filter(s => s.period === t.dataset.period).length;
     });
+    if (state.loadingSlots) {
+      $('slots').innerHTML = `<div class="empty"><span class="ms spin">progress_activity</span><b>جاري جلب المواعيد المتاحة من النظام...</b></div>`;
+      return;
+    }
     const list = currentSlots.filter(s => s.period === state.period);
     if (!list.length) {
       const alt = currentSlots[0] && currentSlots[0].period;
@@ -1175,10 +1307,10 @@ window.Stage3D = (function () {
       return;
     }
     $('slots').innerHTML = list.map(s => `
-      <button type="button" class="key slot" data-slot="${s.id}" aria-pressed="${!!state.slot && state.slot.id === s.id}">
+      <button type="button" class="key slot" data-slot="${esc(s.id)}" aria-pressed="${!!state.slot && state.slot.id === s.id}">
         ${s.id === currentSlots[0].id ? '<span class="earliest">الأقرب</span>' : ''}
-        <strong><bdi>${s.time}</bdi></strong>
-        ${state.doctorId === 'any' ? `<small>${s.doctorShort}</small>` : ''}
+        <strong><bdi>${esc(s.time)}</bdi></strong>
+        ${state.doctorId === 'any' ? `<small>${esc(s.doctorShort)}</small>` : ''}
       </button>`).join('');
   }
   $('slots').onclick = e => {
@@ -1186,6 +1318,7 @@ window.Stage3D = (function () {
     if (alt) { state.period = alt.dataset.alt; renderSlots(); return; }
     const b = e.target.closest('[data-slot]'); if (!b) return;
     state.slot = currentSlots.find(s => s.id === b.dataset.slot) || null;
+    state.idemKey = typeof newKey === 'function' ? newKey() : ('bk_' + Date.now());
     feedback(''); renderSlots(); renderTicket();
     flash($('t-time-row'));
     refocus($('slots'), 'data-slot', b.dataset.slot);
@@ -1205,31 +1338,51 @@ window.Stage3D = (function () {
     $('cal-title').textContent = `${MONTHS[m]} ${y}`;
     $('cal-prev').disabled = y === today.getFullYear() && m === today.getMonth();
     let html = '<span></span>'.repeat(new Date(y, m, 1).getDay());
+    const maxDate = addDays(today, 60);
     for (let n = 1; n <= new Date(y, m+1, 0).getDate(); n++) {
-      const d = new Date(y, m, n), k = keyOf(d), dens = density(k);
-      const word = dens === 'open' ? 'متاح' : dens === 'limited' ? 'محدود' : 'غير متاح';
+      const d = new Date(y, m, n), k = keyOf(d);
+      const outOfRange = d < today || d > maxDate;
+      const dens = outOfRange ? 'off' : density(k);
+      const word = dens === 'loading' ? 'انقر للتحقق' : dens === 'open' ? 'متاح' : dens === 'limited' ? 'محدود' : 'غير متاح';
+      const dotCls = dens === 'loading' ? 'limited' : dens;
       html += `<button type="button" class="key cal-day" data-cal="${k}" aria-pressed="${k === state.dateKey}" aria-label="${fullDate(d)}، ${word}" ${dens === 'off' ? 'disabled' : ''}>
-        <span>${n}</span>${dens === 'off' ? '' : `<i class="dot ${dens}"></i>`}</button>`;
+        <span>${n}</span>${dens === 'off' ? '' : `<i class="dot ${dotCls}"></i>`}</button>`;
     }
     $('cal-grid').innerHTML = html;
+  }
+  async function prefetchCalendarMonth() {
+    if (!state.month || !state.serviceId) return;
+    const y = state.month.getFullYear(), m = state.month.getMonth();
+    const maxDate = addDays(today, 60);
+    const keys = [];
+    for (let n = 1; n <= new Date(y, m+1, 0).getDate(); n++) {
+      const d = new Date(y, m, n);
+      if (d >= today && d <= maxDate) keys.push(keyOf(d));
+    }
+    await prefetchDates(keys);
+    if (!modal.classList.contains('hidden')) renderCalendar();
   }
   function openCal() {
     opener = document.activeElement;
     const d = dateOf(state.dateKey); state.month = new Date(d.getFullYear(), d.getMonth(), 1);
     renderCalendar(); show(modal, true); document.body.style.overflow = 'hidden'; $('close-cal').focus();
+    prefetchCalendarMonth();
   }
   function closeCal() { show(modal, false); document.body.style.overflow = ''; if (opener) opener.focus({ preventScroll:true }); }
   function turnMonth(step) {
     state.month = new Date(state.month.getFullYear(), state.month.getMonth() + step, 1);
     renderCalendar(); flash($('cal-grid'), 'flip');
+    prefetchCalendarMonth();
   }
   $('open-cal').onclick = openCal;
   $('close-cal').onclick = closeCal;
   $('cal-prev').onclick = () => turnMonth(-1);
   $('cal-next').onclick = () => turnMonth(1);
-  $('cal-grid').onclick = e => {
+  $('cal-grid').onclick = async e => {
     const b = e.target.closest('[data-cal]'); if (!b || b.disabled) return;
-    pickDate(b.dataset.cal); closeCal(); revealSelectedDay();
+    closeCal();
+    await pickDate(b.dataset.cal);
+    revealSelectedDay();
   };
   modal.onclick = e => { if (e.target === modal) closeCal(); };
   modal.addEventListener('keydown', e => {
@@ -1247,13 +1400,14 @@ window.Stage3D = (function () {
     return DOCTORS.find(d => d.id === id) || null;
   }
   function renderTicket() {
-    const s = service(), doc = chosenDoctor(), date = dateOf(state.dateKey), price = `${s.price} ر.س`;
-    const done = state.slot ? 4 : 3;
+    const s = service(), doc = chosenDoctor(), date = dateOf(state.dateKey);
+    const price = s ? formatPrice(s.price, s.currency) : '—';
+    const done = s ? (state.slot ? 4 : 3) : 0;
     $('t-progress').textContent = `اكتمل ${done} من 4`;
     $('t-bar').style.width = `${done * 25}%`;
-    $('t-icon').textContent = s.icon;
-    $('t-service').textContent = s.name;
-    $('t-duration').textContent = `مدة الجلسة: ${s.duration}`;
+    $('t-icon').textContent = s ? s.icon : 'health_and_safety';
+    $('t-service').textContent = s ? s.name : 'جاري التحميل...';
+    $('t-duration').textContent = s ? `مدة الجلسة: ${s.duration}` : '—';
     $('t-avatar').innerHTML = doc ? avatarHTML(doc) : '<span class="ms">bolt</span>';
     guardImages($('t-avatar'));
     $('t-doctor').textContent = doc ? doc.name : 'أي طبيب متاح (أقرب موعد)';
@@ -1264,7 +1418,7 @@ window.Stage3D = (function () {
     $('t-time').textContent = state.slot ? state.slot.time : 'لم يُحدد بعد';
     $('t-price').textContent = price;
 
-    const ready = !!state.slot && !state.submitting;
+    const ready = state.ready && !!s && !!state.slot && !state.submitting;
     const label = state.submitting ? 'جارٍ إرسال الطلب…' : state.step === 2 ? 'إرسال طلب الحجز' : state.slot ? 'متابعة لإدخال البيانات' : 'اختر الوقت للمتابعة';
     $('cta-label').textContent = label;
     $('cta-icon').textContent = state.submitting ? 'progress_activity' : 'arrow_back';
@@ -1273,16 +1427,16 @@ window.Stage3D = (function () {
     $('m-label').textContent = state.submitting ? 'جارٍ الإرسال…' : state.step === 2 ? 'إرسال الطلب' : state.slot ? 'متابعة' : 'اختر وقتاً';
     $('m-price').textContent = price;
     $('m-status').textContent = state.slot ? `${shortDate(date)}، ${state.slot.time}` : 'اختر الوقت للمتابعة';
-    $('m-service').textContent = s.name;
+    $('m-service').textContent = s ? s.name : '—';
 
     $('fb-month').textContent = MONTHS[date.getMonth()];
     $('fb-day').textContent = date.getDate();
     $('fb-weekday').textContent = DAYS[date.getDay()];
-    $('stage').setAttribute('aria-label', `عرض ثلاثي الأبعاد: ${s.name}، ${shortDate(date)}${state.slot ? '، ' + state.slot.time : ''}`);
-    if (window.Stage3D) {
-      Stage3D.setService(s.id);
+    $('stage').setAttribute('aria-label', `عرض ثلاثي الأبعاد: ${s ? s.name : ''}، ${shortDate(date)}${state.slot ? '، ' + state.slot.time : ''}`);
+    if (window.Stage3D && s) {
+      Stage3D.setService(s.model);
       Stage3D.setDate({ day:String(date.getDate()), weekday:DAYS[date.getDay()], month:MONTHS[date.getMonth()] });
-      Stage3D.setTime(state.slot ? clockOf(state.slot.time) : null);
+      Stage3D.setTime(state.slot ? state.slot.clock : null);
     }
   }
 
@@ -1290,7 +1444,7 @@ window.Stage3D = (function () {
   const aside = $('aside'), ticket = $('ticket');
   aside.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
-    if (e.target.closest('.cta')) return; // hold still while aiming at the button
+    if (e.target.closest('.cta')) return;
     const r = aside.getBoundingClientRect();
     ticket.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - .5) * 9}deg`);
     ticket.style.setProperty('--rx', `${((e.clientY - r.top) / r.height - .5) * -6}deg`);
@@ -1314,9 +1468,10 @@ window.Stage3D = (function () {
   }
 
   function validate() {
+    const cleanPhone = v => String(v || '').replace(/[\s()-]/g, '');
     const checks = [
-      ['p-name','err-name', v => v.trim().length >= 3],
-      ['p-phone','err-phone', v => /^(05\d{8}|(\+?966)?5\d{8}|01\d{9})$/.test(v.replace(/\s+/g,''))],
+      ['p-name','err-name', v => v.trim().length >= 2],
+      ['p-phone','err-phone', v => /^\+?\d{8,15}$/.test(cleanPhone(v))],
       ['p-email','err-email', v => !v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())]
     ];
     let first = null;
@@ -1329,19 +1484,47 @@ window.Stage3D = (function () {
     return !first;
   }
 
-  /* Integration point for WF-07. This demo simulates the HTTP 202 response. */
-  function submitBooking() {
-    return new Promise(res => setTimeout(() => res({ status:'PENDING_CALENDAR_SYNC', reference:'DEMO-2048' }), 1200));
+  /* ---------- REAL BOOKING SUBMISSION (WF-07) ---------- */
+  async function submitBooking() {
+    const doctorId = state.doctorId !== 'any' ? state.doctorId : (state.slot && state.slot.doctorId);
+    const res = await Api.book({
+      serviceId: state.serviceId,
+      doctorId,
+      startsAt: state.slot.startsAt,
+      patientName: $('p-name').value.trim(),
+      patientPhone: $('p-phone').value.trim(),
+      patientEmail: $('p-email').value.trim(),
+      visitType: state.visit,
+      paymentMethod: $('p-insurance').value,
+      notes: $('p-notes').value.trim(),
+    }, state.idemKey || (state.idemKey = newKey()));
+
+    if (res.status === 401) {
+      window.location.replace('login.html?next=book.html');
+      throw new Error('AUTH_REQUIRED');
+    }
+    if (!res.ok) {
+      const err = new Error(res.message || 'تعذر إرسال الطلب.');
+      err.code = res.code;
+      err.status = res.status;
+      throw err;
+    }
+    const a = res.data || {};
+    return {
+      status: String(a.status || 'pending_calendar_sync').toUpperCase(),
+      reference: a.id || '',
+      appointment: a,
+    };
   }
 
   function renderResult(res) {
-    const s = service(), doc = chosenDoctor();
+    const s = service(), doc = chosenDoctor(), a = res.appointment || {};
     const pending = res.status !== 'CONFIRMED';
     $('step-3').dataset.status = res.status;
     $('r-icon').textContent = pending ? 'hourglass_top' : 'check';
     $('r-title').textContent = pending ? 'استلمنا طلبك، والموعد بانتظار المزامنة' : 'تم تأكيد موعدك';
     $('r-text').textContent = pending
-      ? 'لم يتأكد الموعد بعد. نزامنه الآن مع تقويم العيادة، ويمكنك متابعة حالته من صفحة مواعيدي.'
+      ? 'تم تسجيل الموعد في النظام وبانتظار مزامنته مع تقويم العيادة، ويمكنك متابعته الآن من صفحة مواعيدي أو لوحة الإدارة.'
       : 'تمت مزامنة الموعد مع تقويم العيادة. يمكنك مراجعته من صفحة مواعيدي.';
     $('track-sync').className = pending ? 'now' : 'done';
     $('track-done').className = pending ? '' : 'done';
@@ -1350,30 +1533,54 @@ window.Stage3D = (function () {
     $('r-visit').textContent = state.visit;
     $('r-patient').textContent = $('p-name').value.trim();
     $('r-insurance').textContent = $('p-insurance').value;
-    $('r-service').textContent = s.name;
-    $('r-doctor').textContent = doc ? doc.name : '—';
+    $('r-service').textContent = a.serviceName || (s ? s.name : '—');
+    $('r-doctor').textContent = a.doctorName || (doc ? doc.name : '—');
     $('r-date').textContent = fullDate(dateOf(state.dateKey));
-    $('r-time').textContent = `${state.slot.time}، ${s.duration}`;
-    $('r-price').textContent = `${s.price} ر.س`;
+    const timeText = typeof formatClinicTimeOnly === 'function' ? formatClinicTimeOnly(a.startsAt, state.slot.time) : state.slot.time;
+    $('r-time').textContent = `${timeText}${s ? '، ' + s.duration : ''}`;
+    $('r-clinic-address').textContent = CLINIC.address || 'العيادة';
+    $('r-price').textContent = a.price != null ? formatPrice(a.price, a.currency) : (s ? formatPrice(s.price, s.currency) : '—');
   }
 
   async function primary() {
-    if (state.submitting) return;
+    if (state.submitting || !state.ready) return;
     if (state.step === 1) { if (state.slot) setStep(2); return; }
     if (!validate()) return;
-    // re-check availability right before sending
-    if (!slotsFor(state.dateKey, state.serviceId, state.doctorId).some(s => s.id === state.slot.id)) {
-      state.slot = null; fitSelection(); setStep(1); renderAll();
-      feedback('هذا الوقت لم يعد متاحاً. اختر وقتاً آخر.'); return;
-    }
+
     state.submitting = true; $('back').disabled = true; renderTicket();
     try {
+      const liveSlots = await fetchAvailability(state.dateKey, state.serviceId, state.doctorId, true);
+      if (!liveSlots.some(s => s.startsAt === state.slot.startsAt && (state.doctorId !== 'any' || s.doctorId === state.slot.doctorId))) {
+        state.slot = null;
+        state.submitting = false;
+        setStep(1);
+        fitPeriodFromSlots(liveSlots);
+        renderAll();
+        feedback('هذا الوقت لم يعد متاحاً. اختر وقتاً آخر.');
+        return;
+      }
+
       const res = await submitBooking();
-      renderResult(res); state.submitting = false; setStep(3); $('r-title').focus({ preventScroll:true });
+      renderResult(res);
+      state.submitting = false;
+      setStep(3);
+      $('r-title').focus({ preventScroll:true });
     } catch (err) {
-      state.submitting = false; renderTicket();
-      feedback('تعذر إرسال الطلب. تحقق من اتصالك ثم حاول مرة أخرى.');
-    } finally { state.submitting = false; $('back').disabled = false; }
+      state.submitting = false;
+      if (err && (err.status === 409 || err.code === 'SLOT_UNAVAILABLE')) {
+        availCache.delete(cacheKey(state.dateKey, state.serviceId, state.doctorId));
+        state.slot = null;
+        setStep(1);
+        await refreshScheduleForSelection(false);
+        feedback(err.message || 'هذا الوقت لم يعد متاحاً. اختر وقتاً آخر.');
+        return;
+      }
+      renderTicket();
+      feedback((err && err.message) || 'تعذر إرسال الطلب. تحقق من اتصالك ثم حاول مرة أخرى.');
+    } finally {
+      state.submitting = false;
+      $('back').disabled = false;
+    }
   }
   $('cta').onclick = primary; $('m-cta').onclick = primary;
   $('patient-form').addEventListener('submit', e => { e.preventDefault(); primary(); });
@@ -1398,10 +1605,13 @@ window.Stage3D = (function () {
     if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => done(true), legacy); else legacy();
   };
   $('print').onclick = () => window.print();
-  $('again').onclick = () => {
+  $('again').onclick = async () => {
     state.slot = null; $('patient-form').reset(); setVisit('كشف جديد');
     all('[aria-invalid]').forEach(i => i.removeAttribute('aria-invalid'));
-    fitSelection(); setStep(1); renderAll();
+    availCache.clear();
+    setStep(1);
+    await refreshScheduleForSelection(true);
+    prefillAuthUser();
   };
 
   function prefillAuthUser() {
@@ -1417,8 +1627,81 @@ window.Stage3D = (function () {
 
   function renderAll() { renderService(); renderDoctors(); renderStrip(); renderSlots(); renderTicket(); prefillAuthUser(); }
 
-  state.dateKey = firstOpenDate();
-  fitSelection(); renderAll(); setStep(1); revealSelectedDay(); prefillAuthUser();
+  async function refreshScheduleForSelection(autoPickFirstOpen) {
+    state.loadingSlots = true;
+    renderAll();
+    const keys = stripDays().map(keyOf);
+    await prefetchDates(keys);
+    let current = cachedSlotsFor(state.dateKey, state.serviceId, state.doctorId);
+    if (autoPickFirstOpen && !current.length) {
+      const openKey = keys.find(k => cachedSlotsFor(k, state.serviceId, state.doctorId).length > 0);
+      if (openKey) {
+        state.dateKey = openKey;
+        current = cachedSlotsFor(openKey, state.serviceId, state.doctorId);
+      }
+    }
+    state.loadingSlots = false;
+    fitPeriodFromSlots(current);
+    renderAll();
+    revealSelectedDay();
+  }
+
+  async function initBookingApp() {
+    renderAll();
+    const res = await Api.publicInfo();
+    if (!res.ok || !res.data || !Array.isArray(res.data.services) || !res.data.services.length) {
+      feedback((res && res.message) || 'تعذر تحميل خدمات وأطباء العيادة. تأكد من تشغيل n8n.');
+      return;
+    }
+
+    CLINIC = res.data.clinic || CLINIC;
+    if (CLINIC.phone) {
+      const hp = $('header-phone'), hpt = $('header-phone-text');
+      if (hp) hp.href = `tel:${CLINIC.phone}`;
+      if (hpt) hpt.textContent = CLINIC.phone;
+    }
+    if (CLINIC.openingHours && $('clinic-hours-note')) {
+      $('clinic-hours-note').textContent = `مواعيد العمل: ${CLINIC.openingHours}`;
+    }
+
+    SERVICES = res.data.services.map(s => {
+      const vis = inferServiceVisual(s);
+      return {
+        id: s.id,
+        name: s.name,
+        desc: s.description || '',
+        icon: vis.icon,
+        model: vis.model,
+        duration: `${s.durationMinutes} دقيقة`,
+        price: s.price,
+        currency: s.currency || 'EGP',
+        prep: s.preparation || 'لا توجد تعليمات تحضير خاصة.',
+        doctorIds: s.doctorIds || [],
+      };
+    });
+
+    DOCTORS = (res.data.doctors || []).map(d => ({
+      id: d.id,
+      name: d.fullName,
+      short: d.fullName,
+      title: d.specialty || '',
+      serviceIds: d.serviceIds || [],
+      initials: initialsOf(d.fullName),
+      avatar: '',
+    }));
+
+    if ($('services-count-hint')) {
+      $('services-count-hint').textContent = `${SERVICES.length} خدمات متاحة`;
+    }
+
+    state.serviceId = SERVICES[0].id;
+    state.ready = true;
+    await refreshScheduleForSelection(true);
+    setStep(1);
+    prefillAuthUser();
+  }
+
+  initBookingApp();
 })();
 </script>
 </body>

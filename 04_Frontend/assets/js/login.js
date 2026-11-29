@@ -82,6 +82,9 @@
       } else if (role === 'patient') {
         $('#le').value = 'patient@clinic.local';
         $('#lp').value = 'PatientDemo#2026';
+      } else if (role === 'patient2') {
+        $('#le').value = 'omared12zxs23@gmail.com';
+        $('#lp').value = 'PatientDemo#2026';
       }
     });
   });

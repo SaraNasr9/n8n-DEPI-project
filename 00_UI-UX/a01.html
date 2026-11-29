@@ -1,0 +1,1832 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>لوحة التحكم الإدارية — عيادة الرعاية المتكاملة</title>
+
+  <!-- Google Fonts: Mandatory Cairo & Material Symbols -->
+  <link href="https://fonts.googleapis.com" rel="preconnect" />
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#0F766E",
+            "primary-hover": "#0B5E58",
+            "secondary": "#0D9488",
+            "medical-blue": "#1E40AF",
+            "soft-blue": "#DBEAFE",
+            "soft-mint": "#F0FDFA",
+            "main-bg": "#F8FAFC",
+            "surface": "#FFFFFF",
+            "rail-bg": "#F1F5F9",
+            "main-text": "#102A43",
+            "secondary-text": "#64748B",
+            "border-subtle": "#E2E8F0",
+            "success": "#15803D",
+            "success-soft": "#DCFCE7",
+            "warning": "#B45309",
+            "warning-soft": "#FEF3C7",
+            "error": "#B91C1C",
+            "error-soft": "#FEE2E2",
+            "slate-teal": "#133238",
+            "slate-teal-mid": "#184047",
+            "slate-teal-deep": "#0F292E",
+            "sidebar-accent": "#A8E1D9",
+            "sidebar-muted": "#B8D0D1"
+          },
+          fontFamily: {
+            "sans": ["Cairo", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    @layer base {
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: 'Cairo', sans-serif;
+        background-color: #F8FAFC;
+        color: #102A43;
+        overscroll-behavior: none;
+      }
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Desktop Sidebar Collapsible Transitions */
+    .admin-sidebar {
+      width: 260px;
+      transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .admin-main-shell {
+      transition: padding-right 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (min-width: 1024px) {
+      .admin-main-shell {
+        padding-right: 260px;
+      }
+      body.sidebar-collapsed .admin-sidebar {
+        width: 78px;
+      }
+      body.sidebar-collapsed .admin-main-shell {
+        padding-right: 78px;
+      }
+      body.sidebar-collapsed .sidebar-label,
+      body.sidebar-collapsed .sidebar-brand-text,
+      body.sidebar-collapsed .sidebar-badge,
+      body.sidebar-collapsed .sidebar-footer-meta {
+        display: none;
+      }
+      body.sidebar-collapsed .sidebar-nav-link,
+      body.sidebar-collapsed .sidebar-brand-row,
+      body.sidebar-collapsed .sidebar-footer-card {
+        justify-content: center;
+        padding-right: 0;
+        padding-left: 0;
+      }
+    }
+
+    /* Subtle reveal animation */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 220ms ease-out;
+    }
+
+    /* Accessible Focus Ring */
+    :focus-visible {
+      outline: 2px solid #0F766E;
+      outline-offset: 2px;
+    }
+
+    /* Clean thin scrollbar inside sidebar if short screen */
+    .sidebar-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .sidebar-scroll::-webkit-scrollbar-thumb {
+      background: rgba(168, 225, 217, 0.25);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+
+<body class="bg-main-bg text-main-text antialiased min-h-screen overflow-x-hidden">
+
+  <!-- ==================== UNAUTHORIZED / SESSION EXPIRED ACCESS GUARD (HTTP 401 / 403) ==================== -->
+  <div id="access-guard-screen" class="hidden fixed inset-0 z-[100] bg-main-bg flex items-center justify-center p-5" role="alertdialog" aria-modal="true" aria-labelledby="guard-title">
+    <div class="w-full max-w-md rounded-2xl bg-surface border border-border-subtle shadow-lg p-7 sm:p-8 text-center flex flex-col items-center gap-4 animate-fade-up">
+      <div id="guard-icon-wrap" class="w-14 h-14 rounded-2xl bg-error-soft text-error flex items-center justify-center">
+        <span id="guard-icon" class="material-symbols-outlined text-3xl">gpp_bad</span>
+      </div>
+      <h1 id="guard-title" class="text-xl font-extrabold text-main-text">غير مصرح بالوصول إلى لوحة الإدارة</h1>
+      <p id="guard-desc" class="text-sm text-secondary-text leading-relaxed">
+        هذه الصفحة مخصصة لموظفي العيادة المصرح لهم فقط. يرجى تسجيل الدخول بحساب موظف معتمد للمتابعة.
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2 w-full">
+        <a id="guard-primary-cta" href="auth.html" class="flex-1 min-w-[150px] min-h-[44px] px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors">
+          <span class="material-symbols-outlined text-lg">login</span>
+          <span id="guard-primary-label">تسجيل الدخول</span>
+        </a>
+        <a href="index.html" class="min-h-[44px] px-4 py-2.5 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text text-sm font-bold flex items-center justify-center transition-colors">
+          الموقع الرئيسي
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MOBILE / TABLET DRAWER BACKDROP ==================== -->
+  <div id="sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-main-text/45 backdrop-blur-[2px] lg:hidden transition-opacity" aria-hidden="true"></div>
+
+  <!-- ==================== APPLICATION SHELL ==================== -->
+  <div id="admin-app-shell" class="min-h-screen flex flex-col">
+
+    <!-- ==================== SECTION 01: RIGHT-SIDE PERSISTENT CALM SLATE-TEAL SIDEBAR (RTL) ==================== -->
+    <aside
+      id="admin-sidebar"
+      aria-label="القائمة الإدارية الرئيسية"
+      class="admin-sidebar fixed top-0 bottom-0 right-0 z-50 bg-gradient-to-b from-slate-teal via-slate-teal-mid to-slate-teal-deep text-slate-50 border-l border-white/10 shadow-[0_0_40px_rgba(15,41,46,0.22)] flex flex-col justify-between translate-x-full lg:translate-x-0"
+    >
+      <!-- Sidebar Top: Clinic Brand & "لوحة الإدارة" -->
+      <div class="flex flex-col flex-1 min-h-0">
+        <div class="sidebar-brand-row h-16 px-4 border-b border-white/10 flex items-center justify-between gap-2.5 shrink-0">
+          <a href="a01_dashboard.html" class="flex items-center gap-3 min-w-0 rounded-xl focus-visible:outline-sidebar-accent">
+            <div class="w-10 h-10 rounded-xl bg-sidebar-accent/15 border border-sidebar-accent/30 text-sidebar-accent flex items-center justify-center overflow-hidden shrink-0">
+              <img
+                src="https://lh3.googleusercontent.com/aida/ALJJyrBxCd8cQwvJwjJYTiyWlQdFjmaexbULbQjwB8pPluVhUXETxf2BPsma2dpphKEFx4SEgBRpr-0KgJPv2EJdlb_GGx4hBaaglvQhpTgcxWJob_qUUJcCawrxmMMFKd_Im3zRaZ6pOTfzKme2nfKyIVM-yp8IvTZ-0UUE4xqYhX531FaVFThznEo7a59GdAFQNa3H3NOhCaKTe1DTSbX5qrRjoVGTh58OJ5j3RND3fu4"
+                alt="شعار عيادة الرعاية المتكاملة"
+                class="w-full h-full object-cover"
+                onerror="handleLogoError(this)"
+              />
+            </div>
+            <div class="sidebar-brand-text flex flex-col min-w-0">
+              <span class="text-sm font-extrabold text-white leading-tight truncate">عيادة الرعاية المتكاملة</span>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sidebar-accent mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-sidebar-accent"></span>
+                لوحة الإدارة
+              </span>
+            </div>
+          </a>
+
+          <!-- Close button on Mobile/Tablet Drawer -->
+          <button id="close-mobile-sidebar" type="button" aria-label="إغلاق القائمة" class="lg:hidden w-9 h-9 rounded-xl hover:bg-white/10 text-sidebar-muted hover:text-white flex items-center justify-center transition-colors shrink-0">
+            <span class="material-symbols-outlined text-xl">close</span>
+          </button>
+        </div>
+
+        <!-- Main Navigation (Exact 5 items in required order) -->
+        <nav aria-label="أقسام الإدارة" class="sidebar-scroll flex-1 overflow-y-auto px-3 py-5 flex flex-col gap-1.5">
+          <!-- 01 — لوحة التحكم (Active Default) -->
+          <a
+            href="a01_dashboard.html"
+            aria-current="page"
+            title="لوحة التحكم"
+            class="sidebar-nav-link relative flex items-center gap-3 px-3.5 py-3 rounded-xl bg-white/[0.11] text-white font-bold shadow-xs transition-all"
+          >
+            <span aria-hidden="true" class="absolute right-0 top-2.5 bottom-2.5 w-1 rounded-l-full bg-sidebar-accent"></span>
+            <span class="material-symbols-outlined text-[22px] text-sidebar-accent shrink-0" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+            <span class="sidebar-label text-sm truncate">لوحة التحكم</span>
+          </a>
+
+          <!-- 02 — المواعيد -->
+          <a
+            href="a02-appointments.html"
+            title="المواعيد"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">calendar_month</span>
+            <span class="sidebar-label text-sm truncate">المواعيد</span>
+          </a>
+
+          <!-- 03 — مهام الموظفين -->
+          <a
+            href="a03-tasks.html"
+            title="مهام الموظفين"
+            class="sidebar-nav-link flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[22px] shrink-0">assignment</span>
+              <span class="sidebar-label text-sm truncate">مهام الموظفين</span>
+            </div>
+            <!-- Shown ONLY when real unresolved task count > 0 -->
+            <span id="sidebar-tasks-badge" class="sidebar-badge hidden px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/35 text-amber-200 text-[11px] font-extrabold tabular-nums">0</span>
+          </a>
+
+          <!-- 04 — تقييمات المرضى -->
+          <a
+            href="a04-feedback.html"
+            title="تقييمات المرضى"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">reviews</span>
+            <span class="sidebar-label text-sm truncate">تقييمات المرضى</span>
+          </a>
+
+          <!-- 05 — إدارة العيادة -->
+          <a
+            href="a05-catalog.html"
+            title="إدارة العيادة"
+            class="sidebar-nav-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-sidebar-muted hover:text-white hover:bg-white/[0.07] font-medium transition-all"
+          >
+            <span class="material-symbols-outlined text-[22px] shrink-0">stethoscope</span>
+            <span class="sidebar-label text-sm truncate">إدارة العيادة</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer: Staff Profile & Logout -->
+      <div class="p-3 border-t border-white/10 bg-slate-teal-deep/60 flex flex-col gap-2 shrink-0">
+        <div class="sidebar-footer-card flex items-center gap-3 px-2.5 py-2 rounded-xl bg-white/[0.05] border border-white/8">
+          <div id="sidebar-staff-avatar" class="w-9 h-9 rounded-full bg-sidebar-accent/20 border border-sidebar-accent/35 text-sidebar-accent text-xs font-extrabold flex items-center justify-center shrink-0">
+            م إ
+          </div>
+          <div class="sidebar-footer-meta flex flex-col min-w-0">
+            <span id="sidebar-staff-name" class="text-xs font-bold text-white truncate">موظف الإدارة</span>
+            <span id="sidebar-staff-role" class="text-[11px] text-sidebar-muted truncate">فريق إدارة العيادة</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          data-action="logout"
+          title="تسجيل الخروج"
+          class="sidebar-nav-link w-full min-h-[42px] flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-rose-200 hover:text-white hover:bg-rose-500/20 transition-colors cursor-pointer"
+        >
+          <span class="material-symbols-outlined text-lg shrink-0">logout</span>
+          <span class="sidebar-label truncate">تسجيل الخروج</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN WORKSPACE SHELL (TOPBAR + CONTENT + FOOTER) ==================== -->
+    <div class="admin-main-shell flex-1 flex flex-col min-w-0">
+
+      <!-- ==================== SECTION 02: COMPACT ADMINISTRATIVE TOPBAR ==================== -->
+      <header class="sticky top-0 z-30 h-16 bg-surface/92 backdrop-blur-md border-b border-border-subtle">
+        <div class="h-full max-w-[1450px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+
+          <!-- Right: Sidebar Controls + Breadcrumb -->
+          <div class="flex items-center gap-3 min-w-0">
+            <!-- Mobile/Tablet Drawer Button -->
+            <button
+              id="open-mobile-sidebar"
+              type="button"
+              aria-label="فتح القائمة الجانبية"
+              class="lg:hidden w-10 h-10 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-main-text flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              <span class="material-symbols-outlined text-xl">menu</span>
+            </button>
+
+            <!-- Desktop Sidebar Collapse/Expand Button -->
+            <button
+              id="toggle-desktop-sidebar"
+              type="button"
+              aria-label="طي أو توسيع القائمة الجانبية"
+              aria-expanded="true"
+              class="hidden lg:flex w-9 h-9 rounded-xl border border-border-subtle bg-surface hover:bg-rail-bg text-secondary-text hover:text-main-text items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              <span id="collapse-icon" class="material-symbols-outlined text-xl">dock_to_left</span>
+            </button>
+
+            <!-- Breadcrumb -->
+            <nav aria-label="مسار الصفحة" class="flex items-center gap-1.5 text-xs sm:text-sm min-w-0">
+              <span class="font-bold text-primary truncate">لوحة التحكم</span>
+              <span class="text-border-subtle font-bold">/</span>
+              <span class="font-semibold text-secondary-text truncate">الرئيسية</span>
+            </nav>
+          </div>
+
+          <!-- Left: Dynamic Clinic Date + Real Task Indicator + Staff Profile Dropdown -->
+          <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <!-- Dynamic Clinic-Local Date Pill -->
+            <div class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-main-bg border border-border-subtle text-xs font-semibold text-secondary-text tabular-nums">
+              <span class="material-symbols-outlined text-base text-primary">today</span>
+              <span id="topbar-date-label">—</span>
+            </div>
+
+            <!-- Real Unresolved Tasks Indicator (Shown ONLY when tasks > 0, no fake notification bell) -->
+            <a
+              id="topbar-tasks-indicator"
+              href="a03-tasks.html"
+              class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-warning-soft/80 border border-warning/20 text-warning hover:bg-warning-soft text-xs font-bold transition-colors"
+              title="مهام تحتاج متابعة"
+            >
+              <span class="material-symbols-outlined text-base">assignment_late</span>
+              <span id="topbar-tasks-count" class="tabular-nums">0</span>
+              <span class="hidden sm:inline">مهام مفتوحة</span>
+            </a>
+
+            <!-- Staff Profile Dropdown -->
+            <div class="relative" id="topbar-profile-wrap">
+              <button
+                id="topbar-profile-btn"
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded="false"
+                class="inline-flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-full border border-border-subtle bg-surface hover:bg-main-bg transition-colors cursor-pointer"
+              >
+                <span id="topbar-staff-avatar" class="w-8 h-8 rounded-full bg-slate-teal text-sidebar-accent text-xs font-extrabold flex items-center justify-center shrink-0">
+                  م إ
+                </span>
+                <div class="hidden sm:flex flex-col text-right leading-tight max-w-[130px]">
+                  <span id="topbar-staff-name" class="text-xs font-bold text-main-text truncate">موظف الإدارة</span>
+                  <span id="topbar-staff-role" class="text-[10px] font-medium text-secondary-text truncate">فريق إدارة العيادة</span>
+                </div>
+                <span id="topbar-profile-chevron" class="material-symbols-outlined text-lg text-secondary-text transition-transform">expand_more</span>
+              </button>
+
+              <div
+                id="topbar-profile-menu"
+                role="menu"
+                class="hidden absolute left-0 top-[calc(100%+8px)] w-56 rounded-2xl bg-surface border border-border-subtle shadow-[0_18px_38px_-14px_rgba(16,42,67,0.18)] p-2 z-50 animate-fade-up"
+              >
+                <div class="px-3 py-2 border-b border-border-subtle mb-1">
+                  <span id="menu-staff-name" class="block text-xs font-extrabold text-main-text truncate">موظف الإدارة</span>
+                  <span id="menu-staff-role" class="block text-[11px] text-secondary-text truncate mt-0.5">فريق إدارة العيادة</span>
+                </div>
+                <button
+                  type="button"
+                  data-action="refresh-all"
+                  role="menuitem"
+                  class="w-full text-right flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-main-text hover:bg-rail-bg transition-colors cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-lg text-primary">refresh</span>
+                  <span>تحديث بيانات اللوحة</span>
+                </button>
+                <div class="my-1 border-t border-border-subtle"></div>
+                <button
+                  type="button"
+                  data-action="logout"
+                  role="menuitem"
+                  class="w-full text-right flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-error hover:bg-error-soft/70 transition-colors cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-lg">logout</span>
+                  <span>تسجيل الخروج</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </header>
+
+      <!-- ==================== MAIN CONTENT AREA ==================== -->
+      <main class="flex-1 w-full max-w-[1450px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 flex flex-col gap-7 lg:gap-8">
+
+        <!-- ==================== SECTION 03: DASHBOARD INTRODUCTION (Canvas-First — No Card) ==================== -->
+        <section aria-labelledby="dashboard-welcome-title" class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-1">
+          <div class="flex flex-col gap-1.5">
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-primary">
+              <span class="w-2 h-2 rounded-full bg-primary"></span>
+              <span>نظرة عامة على عمليات العيادة</span>
+            </span>
+            <h1 id="dashboard-welcome-title" class="text-2xl sm:text-[1.95rem] font-extrabold text-main-text leading-tight">
+              مرحباً بك في لوحة إدارة العيادة
+            </h1>
+            <p class="text-sm sm:text-[0.95rem] text-secondary-text leading-relaxed max-w-2xl">
+              تابع المواعيد ومهام الفريق وتقييمات المرضى من مكان واحد.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface border border-border-subtle text-xs sm:text-sm font-semibold text-main-text tabular-nums">
+              <span class="material-symbols-outlined text-lg text-primary">calendar_today</span>
+              <span id="intro-date-label">اليوم: —</span>
+            </div>
+
+            <button
+              id="refresh-dashboard-btn"
+              type="button"
+              data-action="refresh-all"
+              class="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer"
+            >
+              <span id="refresh-icon" class="material-symbols-outlined text-lg">refresh</span>
+              <span>تحديث</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Global Error Alert (Shown only when admin dashboard request fails) -->
+        <div id="dashboard-global-alert" class="hidden rounded-2xl border border-error/25 bg-error-soft/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-up" role="alert">
+          <div class="flex items-start gap-3">
+            <span class="material-symbols-outlined text-error text-xl mt-0.5 shrink-0">error</span>
+            <div>
+              <p id="global-alert-title" class="text-sm font-extrabold text-error">تعذر تحميل بيانات لوحة التحكم</p>
+              <p id="global-alert-msg" class="text-xs text-main-text/80 mt-0.5">يرجى التحقق من الاتصال والمحاولة مرة أخرى.</p>
+            </div>
+          </div>
+          <button type="button" data-action="refresh-all" class="self-start sm:self-center px-4 py-2 rounded-xl bg-surface border border-error/25 text-error hover:bg-error hover:text-white text-xs font-bold transition-colors cursor-pointer">
+            إعادة المحاولة
+          </button>
+        </div>
+
+        <!-- ==================== SECTION 04: OPERATIONAL KPIs — UNIFIED SEGMENTED METRIC RIBBON ==================== -->
+        <section aria-labelledby="sec-kpi-title" class="flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h2 id="sec-kpi-title" class="text-base sm:text-lg font-bold text-main-text">نظرة عامة</h2>
+            <span id="kpi-updated-meta" class="text-[11px] font-medium text-secondary-text tabular-nums"></span>
+          </div>
+
+          <!-- KPI Loading Skeleton -->
+          <div id="kpi-skeleton" class="rounded-2xl bg-surface border border-border-subtle grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-border-subtle overflow-hidden">
+            <div class="p-5 animate-pulse flex flex-col gap-3">
+              <div class="w-24 h-3.5 rounded bg-rail-bg"></div>
+              <div class="w-16 h-8 rounded bg-rail-bg"></div>
+            </div>
+            <div class="p-5 animate-pulse flex flex-col gap-3">
+              <div class="w-28 h-3.5 rounded bg-rail-bg"></div>
+              <div class="w-16 h-8 rounded bg-rail-bg"></div>
+            </div>
+            <div class="p-5 animate-pulse flex flex-col gap-3">
+              <div class="w-28 h-3.5 rounded bg-rail-bg"></div>
+              <div class="w-16 h-8 rounded bg-rail-bg"></div>
+            </div>
+            <div class="p-5 animate-pulse flex flex-col gap-3">
+              <div class="w-24 h-3.5 rounded bg-rail-bg"></div>
+              <div class="w-16 h-8 rounded bg-rail-bg"></div>
+            </div>
+          </div>
+
+          <!-- KPI Populated Unified Strip (Breaks 4-Box Fatigue) -->
+          <div id="kpi-ribbon" class="hidden rounded-2xl bg-surface border border-border-subtle shadow-[0_2px_10px_rgba(16,42,67,0.03)] overflow-hidden">
+            <div id="kpi-ribbon-grid" class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-border-subtle">
+              <!-- Populated dynamically ONLY for metrics returned by backend -->
+            </div>
+          </div>
+
+          <!-- KPI Empty / Error Fallback -->
+          <div id="kpi-empty" class="hidden rounded-2xl bg-surface border border-dashed border-border-subtle p-6 text-center text-sm text-secondary-text">
+            لا تتوفر إحصائيات تشغيلية للعرض حالياً.
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 08 (REPOSITIONED): COMPACT QUICK ACTIONS BAR ABOVE APPOINTMENTS ==================== -->
+        <section aria-labelledby="sec-quick-actions-title" class="flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="sec-quick-actions-title" class="text-base sm:text-lg font-bold text-main-text">الوصول السريع</h2>
+            <span class="text-xs text-secondary-text hidden sm:inline">انتقال مباشر لأقسام التشغيل اليومي</span>
+          </div>
+
+          <!-- Open Compact Interactive Strip directly on Canvas (No Heavy Box Wrapper) -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <!-- 01 — إدارة المواعيد (A02) -->
+            <a href="a02-appointments.html" class="group rounded-xl bg-surface/85 hover:bg-surface border border-border-subtle hover:border-primary/45 px-4 py-3.5 transition-all flex items-center justify-between gap-3 shadow-[0_1px_4px_rgba(16,42,67,0.02)] hover:shadow-sm">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-10 h-10 rounded-xl bg-soft-mint text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                  <span class="material-symbols-outlined text-xl">calendar_month</span>
+                </span>
+                <div class="min-w-0">
+                  <span class="block text-sm font-bold text-main-text group-hover:text-primary transition-colors truncate">إدارة المواعيد</span>
+                  <span class="block text-[11px] sm:text-xs text-secondary-text truncate mt-0.5">عرض المواعيد وتحديث حالاتها.</span>
+                </div>
+              </div>
+              <span class="hidden sm:inline-flex material-symbols-outlined text-lg text-secondary-text group-hover:text-primary group-hover:-translate-x-0.5 transition-all shrink-0">arrow_back</span>
+            </a>
+
+            <!-- 02 — مهام الموظفين (A03) -->
+            <a href="a03-tasks.html" class="group rounded-xl bg-surface/85 hover:bg-surface border border-border-subtle hover:border-warning/45 px-4 py-3.5 transition-all flex items-center justify-between gap-3 shadow-[0_1px_4px_rgba(16,42,67,0.02)] hover:shadow-sm">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-10 h-10 rounded-xl bg-warning-soft/75 text-warning group-hover:bg-warning group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                  <span class="material-symbols-outlined text-xl">assignment</span>
+                </span>
+                <div class="min-w-0">
+                  <span class="block text-sm font-bold text-main-text group-hover:text-warning transition-colors truncate">مهام الموظفين</span>
+                  <span class="block text-[11px] sm:text-xs text-secondary-text truncate mt-0.5">متابعة المهام المفتوحة وحلها.</span>
+                </div>
+              </div>
+              <span class="hidden sm:inline-flex material-symbols-outlined text-lg text-secondary-text group-hover:text-warning group-hover:-translate-x-0.5 transition-all shrink-0">arrow_back</span>
+            </a>
+
+            <!-- 03 — تقييمات المرضى (A04) -->
+            <a href="a04-feedback.html" class="group rounded-xl bg-surface/85 hover:bg-surface border border-border-subtle hover:border-medical-blue/40 px-4 py-3.5 transition-all flex items-center justify-between gap-3 shadow-[0_1px_4px_rgba(16,42,67,0.02)] hover:shadow-sm">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-10 h-10 rounded-xl bg-soft-blue/70 text-medical-blue group-hover:bg-medical-blue group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                  <span class="material-symbols-outlined text-xl">reviews</span>
+                </span>
+                <div class="min-w-0">
+                  <span class="block text-sm font-bold text-main-text group-hover:text-medical-blue transition-colors truncate">تقييمات المرضى</span>
+                  <span class="block text-[11px] sm:text-xs text-secondary-text truncate mt-0.5">مراجعة تقييمات وتجارب المرضى.</span>
+                </div>
+              </div>
+              <span class="hidden sm:inline-flex material-symbols-outlined text-lg text-secondary-text group-hover:text-medical-blue group-hover:-translate-x-0.5 transition-all shrink-0">arrow_back</span>
+            </a>
+
+            <!-- 04 — إدارة الأطباء والخدمات (A05) -->
+            <a href="a05-catalog.html" class="group rounded-xl bg-surface/85 hover:bg-surface border border-border-subtle hover:border-primary/45 px-4 py-3.5 transition-all flex items-center justify-between gap-3 shadow-[0_1px_4px_rgba(16,42,67,0.02)] hover:shadow-sm">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-10 h-10 rounded-xl bg-rail-bg text-main-text group-hover:bg-slate-teal group-hover:text-sidebar-accent flex items-center justify-center shrink-0 transition-colors">
+                  <span class="material-symbols-outlined text-xl">stethoscope</span>
+                </span>
+                <div class="min-w-0">
+                  <span class="block text-sm font-bold text-main-text group-hover:text-primary transition-colors truncate">إدارة الأطباء والخدمات</span>
+                  <span class="block text-[11px] sm:text-xs text-secondary-text truncate mt-0.5">إدارة بيانات الأطباء والخدمات الطبية.</span>
+                </div>
+              </div>
+              <span class="hidden sm:inline-flex material-symbols-outlined text-lg text-secondary-text group-hover:text-primary group-hover:-translate-x-0.5 transition-all shrink-0">arrow_back</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- ==================== MAIN OPERATIONAL SPLIT (8 COLS APPOINTMENTS + 4 COLS STAFF TASKS) ==================== -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 lg:gap-7 items-start">
+
+          <!-- ========== SECTION 05: APPOINTMENTS OVERVIEW (Clean Operational Table Sheet — 8 Cols) ========== -->
+          <section aria-labelledby="sec-appointments-title" class="xl:col-span-8 rounded-2xl bg-surface border border-border-subtle shadow-[0_2px_12px_rgba(16,42,67,0.03)] overflow-hidden flex flex-col">
+            <!-- Panel Header -->
+            <div class="px-5 py-4 sm:px-6 sm:py-5 border-b border-border-subtle flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 id="sec-appointments-title" class="text-lg sm:text-xl font-bold text-main-text leading-snug">
+                  نظرة عامة على المواعيد
+                </h2>
+                <p class="text-xs sm:text-sm text-secondary-text mt-0.5">
+                  تابع المواعيد المسجلة في العيادة.
+                </p>
+              </div>
+
+              <a
+                href="a02-appointments.html"
+                class="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl border border-primary/30 bg-soft-mint/70 hover:bg-primary text-primary hover:text-white text-xs sm:text-sm font-bold transition-colors shrink-0"
+              >
+                <span>عرض المواعيد</span>
+                <span class="material-symbols-outlined text-base">arrow_back</span>
+              </a>
+            </div>
+
+            <!-- Appointments Loading Skeleton -->
+            <div id="appointments-skeleton" class="p-5 sm:p-6 flex flex-col gap-3">
+              <div class="h-11 rounded-xl bg-rail-bg animate-pulse"></div>
+              <div class="h-11 rounded-xl bg-rail-bg animate-pulse"></div>
+              <div class="h-11 rounded-xl bg-rail-bg animate-pulse"></div>
+              <div class="h-11 rounded-xl bg-rail-bg animate-pulse"></div>
+            </div>
+
+            <!-- Desktop Clean Table Layout -->
+            <div id="appointments-table-wrap" class="hidden md:block overflow-x-auto">
+              <table class="w-full text-right border-collapse">
+                <thead>
+                  <tr class="bg-main-bg border-b border-border-subtle text-xs font-semibold text-secondary-text">
+                    <th class="py-3.5 px-5 whitespace-nowrap">التاريخ</th>
+                    <th class="py-3.5 px-4 whitespace-nowrap">الوقت</th>
+                    <th class="py-3.5 px-4 whitespace-nowrap">الخدمة</th>
+                    <th class="py-3.5 px-4 whitespace-nowrap">الطبيب</th>
+                    <th class="py-3.5 px-4 whitespace-nowrap">الحالة</th>
+                    <th class="py-3.5 px-5 text-left whitespace-nowrap">الإجراء</th>
+                  </tr>
+                </thead>
+                <tbody id="appointments-table-body" class="divide-y divide-border-subtle/80 text-sm">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Stacked Appointment Cards (No compressed table) -->
+            <div id="appointments-mobile-cards" class="hidden md:hidden p-4 flex-col gap-3">
+              <!-- Populated via JS -->
+            </div>
+
+            <!-- Appointments Empty State -->
+            <div id="appointments-empty" class="hidden p-10 text-center flex-col items-center gap-2.5">
+              <span class="w-12 h-12 rounded-2xl bg-rail-bg text-secondary-text flex items-center justify-center">
+                <span class="material-symbols-outlined text-2xl">event_available</span>
+              </span>
+              <h3 class="text-sm sm:text-base font-bold text-main-text">لا توجد مواعيد مسجلة للعرض حالياً</h3>
+              <p class="text-xs sm:text-sm text-secondary-text max-w-sm">
+                ستظهر المواعيد القادمة والحالية هنا تلقائياً فور توفرها، أو يمكنك استعراض جميع التواريخ من صفحة إدارة المواعيد.
+              </p>
+              <a href="a02-appointments.html" class="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-hover transition-colors">
+                <span>فتح إدارة المواعيد</span>
+                <span class="material-symbols-outlined text-base">arrow_back</span>
+              </a>
+            </div>
+
+            <!-- Appointments Error State -->
+            <div id="appointments-error" class="hidden p-8 text-center flex-col items-center gap-2.5">
+              <span class="w-11 h-11 rounded-2xl bg-error-soft text-error flex items-center justify-center">
+                <span class="material-symbols-outlined text-2xl">cloud_off</span>
+              </span>
+              <p class="text-sm font-bold text-error">تعذر تحميل قائمة المواعيد</p>
+              <button type="button" data-action="retry-appointments" class="px-4 py-2 rounded-xl border border-border-subtle hover:bg-rail-bg text-xs font-bold text-main-text cursor-pointer">
+                إعادة المحاولة
+              </button>
+            </div>
+          </section>
+
+          <!-- ========== SECTION 06: STAFF TASKS OVERVIEW (Structured Priority Action Rail — 4 Cols) ========== -->
+          <section aria-labelledby="sec-tasks-title" class="xl:col-span-4 rounded-2xl bg-rail-bg/85 border border-border-subtle p-5 flex flex-col gap-4">
+            <!-- Header -->
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="sec-tasks-title" class="text-lg font-bold text-main-text leading-snug">
+                  مهام تحتاج متابعة
+                </h2>
+                <p class="text-xs text-secondary-text mt-0.5">
+                  راجع المهام التي تتطلب متابعة من فريق العيادة.
+                </p>
+              </div>
+              <span id="tasks-header-pill" class="hidden px-2.5 py-1 rounded-full bg-warning-soft text-warning border border-warning/20 text-xs font-extrabold tabular-nums shrink-0">0</span>
+            </div>
+
+            <!-- Tasks Loading Skeleton -->
+            <div id="tasks-skeleton" class="flex flex-col gap-3">
+              <div class="h-24 rounded-xl bg-surface animate-pulse border border-border-subtle"></div>
+              <div class="h-24 rounded-xl bg-surface animate-pulse border border-border-subtle"></div>
+              <div class="h-24 rounded-xl bg-surface animate-pulse border border-border-subtle"></div>
+            </div>
+
+            <!-- Tasks List (Accent-bordered action strips — visually distinct from table) -->
+            <div id="tasks-list" class="hidden flex-col gap-3">
+              <!-- Populated via JS -->
+            </div>
+
+            <!-- Tasks Empty State (Exact required Arabic copy) -->
+            <div id="tasks-empty" class="hidden rounded-xl bg-surface border border-border-subtle p-6 text-center flex-col items-center gap-2">
+              <span class="w-11 h-11 rounded-2xl bg-soft-mint text-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-2xl">task_alt</span>
+              </span>
+              <h3 class="text-sm font-bold text-main-text">لا توجد مهام تحتاج إلى متابعة</h3>
+              <p class="text-xs text-secondary-text">لا توجد مهام متاحة للعرض حالياً.</p>
+            </div>
+
+            <!-- Tasks Error State -->
+            <div id="tasks-error" class="hidden rounded-xl bg-surface border border-error/25 p-5 text-center flex-col items-center gap-2">
+              <span class="material-symbols-outlined text-error text-2xl">error_outline</span>
+              <p class="text-xs font-bold text-error">تعذر تحميل مهام الموظفين</p>
+              <button type="button" data-action="retry-tasks" class="px-3.5 py-1.5 rounded-lg border border-border-subtle text-xs font-bold text-main-text hover:bg-rail-bg cursor-pointer">
+                إعادة المحاولة
+              </button>
+            </div>
+
+            <!-- Primary Action Footer -->
+            <a
+              href="a03-tasks.html"
+              class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs transition-colors mt-1"
+            >
+              <span>عرض جميع المهام</span>
+              <span class="material-symbols-outlined text-base">arrow_back</span>
+            </a>
+          </section>
+
+        </div>
+
+        <!-- ==================== SECTION 07: PATIENT FEEDBACK OVERVIEW (Soft Mint Analytical Band) ==================== -->
+        <section aria-labelledby="sec-feedback-title" class="rounded-2xl bg-soft-mint border border-primary/20 p-5 sm:p-6 lg:p-7 flex flex-col gap-6">
+          <!-- Section Header -->
+          <div class="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-primary/12">
+            <div class="flex items-start gap-3">
+              <span class="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 shadow-xs">
+                <span class="material-symbols-outlined text-xl">reviews</span>
+              </span>
+              <div>
+                <h2 id="sec-feedback-title" class="text-lg sm:text-xl font-bold text-main-text leading-snug">
+                  تقييمات المرضى
+                </h2>
+                <p class="text-xs sm:text-sm text-secondary-text mt-0.5">
+                  تعرف على آراء المرضى حول تجربتهم في العيادة.
+                </p>
+              </div>
+            </div>
+
+            <a
+              href="a04-feedback.html"
+              class="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors shrink-0"
+            >
+              <span>عرض جميع التقييمات</span>
+              <span class="material-symbols-outlined text-base">arrow_back</span>
+            </a>
+          </div>
+
+          <!-- Feedback Loading Skeleton -->
+          <div id="feedback-skeleton" class="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse">
+            <div class="lg:col-span-3 h-36 rounded-2xl bg-surface/80"></div>
+            <div class="lg:col-span-4 h-36 rounded-2xl bg-surface/80"></div>
+            <div class="lg:col-span-5 h-36 rounded-2xl bg-surface/80"></div>
+          </div>
+
+          <!-- Feedback Populated Content (3 Balanced Zones inside Soft Mint Band) -->
+          <div id="feedback-content" class="hidden grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Zone 1: Average Rating & Response Count Spotlight (3 Cols) -->
+            <div class="lg:col-span-3 rounded-2xl bg-surface border border-primary/15 p-5 flex flex-col items-center text-center gap-2 shadow-[0_2px_8px_rgba(15,118,110,0.05)]">
+              <span class="text-xs font-semibold text-secondary-text">متوسط التقييم</span>
+              <div class="flex items-baseline gap-1">
+                <span id="fb-average-value" class="text-4xl font-extrabold text-primary tabular-nums leading-none">—</span>
+                <span class="text-sm font-bold text-secondary-text">/ 5</span>
+              </div>
+              <div id="fb-stars-row" class="flex items-center gap-0.5 text-amber-500 my-0.5" aria-hidden="true">
+                <!-- Stars injected dynamically -->
+              </div>
+              <span id="fb-total-responses" class="text-xs font-semibold text-secondary-text tabular-nums">بناءً على — تقييم</span>
+            </div>
+
+            <!-- Zone 2: Horizontal Rating Distribution Bars (4 Cols — shown only when distribution is returned) -->
+            <div id="fb-distribution-wrap" class="lg:col-span-4 flex flex-col gap-2.5 px-1">
+              <span class="text-xs font-bold text-main-text mb-0.5">توزيع التقييمات</span>
+              <div id="fb-distribution-bars" class="flex flex-col gap-2">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Zone 3: Recent Patient Comments Stream (5 Cols — no invented patient names) -->
+            <div id="fb-comments-wrap" class="lg:col-span-5 flex flex-col gap-2.5">
+              <span class="text-xs font-bold text-main-text mb-0.5">أحدث ملاحظات المرضى</span>
+              <div id="fb-comments-list" class="flex flex-col gap-2.5">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Feedback Unavailable / Empty Fallback (Links directly to A04 — zero fabricated charts) -->
+          <div id="feedback-empty" class="hidden rounded-xl bg-surface/85 border border-primary/15 p-6 flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <span class="w-10 h-10 rounded-xl bg-soft-mint text-primary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined">rate_review</span>
+              </span>
+              <div>
+                <h3 class="text-sm font-bold text-main-text">لا توجد بيانات تقييمات فورية للعرض حالياً</h3>
+                <p class="text-xs text-secondary-text mt-0.5">يمكنك مراجعة سجل تقييمات المرضى والتفاصيل الكاملة من صفحة إدارة التقييمات.</p>
+              </div>
+            </div>
+            <a href="a04-feedback.html" class="self-start sm:self-center inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-primary/30 text-primary hover:bg-primary hover:text-white text-xs font-bold transition-colors shrink-0">
+              <span>الانتقال إلى التقييمات</span>
+              <span class="material-symbols-outlined text-base">arrow_back</span>
+            </a>
+          </div>
+
+          <!-- Feedback Error State -->
+          <div id="feedback-error" class="hidden rounded-xl bg-surface border border-error/25 p-5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-error text-xs sm:text-sm font-bold">
+              <span class="material-symbols-outlined">error_outline</span>
+              <span>تعذر تحميل ملخص تقييمات المرضى حالياً.</span>
+            </div>
+            <button type="button" data-action="retry-feedback" class="px-3.5 py-1.5 rounded-lg border border-border-subtle text-xs font-bold text-main-text hover:bg-rail-bg cursor-pointer shrink-0">
+              إعادة المحاولة
+            </button>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- ==================== SECTION 09: COMPACT ADMINISTRATIVE FOOTER ==================== -->
+      <footer class="w-full border-t border-border-subtle bg-surface/75 mt-auto">
+        <div class="max-w-[1450px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-secondary-text">
+          <div class="flex items-center gap-2 font-semibold text-main-text/80">
+            <span class="material-symbols-outlined text-primary text-base">local_hospital</span>
+            <span>عيادة الرعاية المتكاملة — لوحة الإدارة</span>
+          </div>
+          <p class="text-center sm:text-left">جميع الحقوق محفوظة © <span id="footer-year" class="tabular-nums">2026</span> عيادة الرعاية المتكاملة.</p>
+        </div>
+      </footer>
+
+    </div>
+  </div>
+
+  <!-- ==================== INLINE LOGOUT CONFIRMATION DIALOG (No window.confirm) ==================== -->
+  <div id="logout-modal" class="hidden fixed inset-0 z-[90] bg-main-text/45 backdrop-blur-[2px] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="logout-modal-title">
+    <div class="w-full max-w-sm rounded-2xl bg-surface border border-border-subtle shadow-2xl p-6 flex flex-col gap-4 animate-fade-up">
+      <div class="flex items-center gap-3">
+        <span class="w-10 h-10 rounded-xl bg-error-soft text-error flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined">logout</span>
+        </span>
+        <h3 id="logout-modal-title" class="text-base font-extrabold text-main-text">تسجيل الخروج من لوحة الإدارة</h3>
+      </div>
+      <p class="text-sm text-secondary-text leading-relaxed">
+        هل ترغب بإنهاء جلسة العمل الحالية وتسجيل الخروج؟
+      </p>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button id="cancel-logout-btn" type="button" class="px-4 py-2 rounded-xl border border-border-subtle text-sm font-bold text-main-text hover:bg-rail-bg transition-colors cursor-pointer">
+          إلغاء
+        </button>
+        <button id="confirm-logout-btn" type="button" class="px-4 py-2 rounded-xl bg-error hover:bg-red-800 text-white text-sm font-bold transition-colors flex items-center gap-1.5 cursor-pointer">
+          <span id="logout-spinner" class="hidden animate-spin material-symbols-outlined text-base">progress_activity</span>
+          <span>تأكيد الخروج</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN DASHBOARD APPLICATION SCRIPT (POST /webhook/v1/admin) ==================== -->
+  <script>
+    /**
+     * Safe logo image fallback without nested inline quotes.
+     */
+    window.handleLogoError = function (imgEl) {
+      try {
+        const parent = imgEl && imgEl.parentElement;
+        if (!parent) return;
+        parent.textContent = '';
+        const span = document.createElement('span');
+        span.className = 'material-symbols-outlined text-xl text-sidebar-accent';
+        span.textContent = 'local_hospital';
+        parent.appendChild(span);
+      } catch (err) {
+        console.error('Logo fallback error:', err);
+      }
+    };
+
+    (function initAdminDashboardA01() {
+      try {
+        /* ==================== ENDPOINTS & CONFIGURATION ==================== */
+        const ADMIN_ENDPOINT = '/webhook/v1/admin';
+        const LOGOUT_ENDPOINT = '/webhook/v1/auth/logout';
+        const CLINIC_TIMEZONE = 'Asia/Riyadh';
+
+        const AR_MONTHS = [
+          'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+          'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+        ];
+        const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+        /* ==================== DYNAMIC CLINIC-LOCAL DATE UTILITIES ==================== */
+        function getClinicTodayParts() {
+          const now = new Date();
+          try {
+            const fmt = new Intl.DateTimeFormat('en-US', {
+              timeZone: CLINIC_TIMEZONE,
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+              weekday: 'short'
+            });
+            const map = {};
+            fmt.formatToParts(now).forEach(p => { map[p.type] = p.value; });
+            const wdMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+            const weekdayAr = AR_DAYS[wdMap[map.weekday]] || '';
+            const dayNum = Number(map.day);
+            const monthName = AR_MONTHS[Number(map.month) - 1] || '';
+            return {
+              isoDate: `${map.year}-${map.month}-${map.day}`,
+              year: map.year,
+              fullArabic: `${weekdayAr}، ${dayNum} ${monthName} ${map.year}`,
+              shortArabic: `${dayNum} ${monthName} ${map.year}`
+            };
+          } catch (e) {
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return {
+              isoDate: `${y}-${m}-${d}`,
+              year: String(y),
+              fullArabic: `${AR_DAYS[now.getDay()]}، ${now.getDate()} ${AR_MONTHS[now.getMonth()]} ${y}`,
+              shortArabic: `${now.getDate()} ${AR_MONTHS[now.getMonth()]} ${y}`
+            };
+          }
+        }
+
+        function formatClinicTime(isoOrString) {
+          if (!isoOrString) return '—';
+          // If already formatted short clinic time (e.g. "10:30 ص")
+          if (!isoOrString.includes('T') && !isoOrString.includes('-')) return isoOrString;
+          const dt = new Date(isoOrString);
+          if (Number.isNaN(dt.getTime())) return isoOrString;
+          try {
+            const fmt = new Intl.DateTimeFormat('en-US', {
+              timeZone: CLINIC_TIMEZONE,
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: true
+            });
+            const map = {};
+            fmt.formatToParts(dt).forEach(p => { map[p.type] = p.value; });
+            return `${map.hour}:${map.minute} ${map.dayPeriod === 'AM' ? 'ص' : 'م'}`;
+          } catch (e) {
+            return isoOrString;
+          }
+        }
+
+        function formatClinicDate(isoOrString) {
+          if (!isoOrString) return '—';
+          const dt = new Date(isoOrString);
+          if (Number.isNaN(dt.getTime())) return isoOrString;
+          try {
+            const fmt = new Intl.DateTimeFormat('en-US', {
+              timeZone: CLINIC_TIMEZONE,
+              year: 'numeric',
+              month: 'numeric',
+              day: 'numeric'
+            });
+            const map = {};
+            fmt.formatToParts(dt).forEach(p => { map[p.type] = p.value; });
+            return `${Number(map.day)} ${AR_MONTHS[Number(map.month) - 1]} ${map.year}`;
+          } catch (e) {
+            return isoOrString;
+          }
+        }
+
+        function escapeHtml(str) {
+          return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function getInitials(name) {
+          const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+          if (parts.length === 0) return 'م إ';
+          if (parts.length === 1) return parts[0].charAt(0);
+          return `${parts[0].charAt(0)} ${parts[parts.length - 1].charAt(0)}`;
+        }
+
+        /* ==================== STATUS VISUALIZATION MAP (Icon + Label, Never Color Alone) ==================== */
+        const APPOINTMENT_STATUS_MAP = {
+          PENDING_CALENDAR_SYNC: {
+            label: 'قيد المزامنة',
+            icon: 'sync',
+            classes: 'bg-soft-blue text-medical-blue border-medical-blue/20'
+          },
+          CALENDAR_SYNC_FAILED: {
+            label: 'يحتاج إلى مراجعة',
+            icon: 'error_outline',
+            classes: 'bg-error-soft text-error border-error/25'
+          },
+          CONFIRMED: {
+            label: 'مؤكد',
+            icon: 'event_available',
+            classes: 'bg-soft-mint text-primary border-primary/20'
+          },
+          COMPLETED: {
+            label: 'مكتمل',
+            icon: 'check_circle',
+            classes: 'bg-success-soft text-success border-success/20'
+          },
+          NO_SHOW: {
+            label: 'لم يتم الحضور',
+            icon: 'person_off',
+            classes: 'bg-rail-bg text-secondary-text border-border-subtle'
+          },
+          CANCELLED: {
+            label: 'ملغي',
+            icon: 'cancel',
+            classes: 'bg-error-soft/65 text-error border-error/20'
+          }
+        };
+
+        function getStatusMeta(rawStatus) {
+          const key = String(rawStatus || '').toUpperCase().trim();
+          if (APPOINTMENT_STATUS_MAP[key]) return APPOINTMENT_STATUS_MAP[key];
+          return {
+            label: rawStatus || 'غير محدد',
+            icon: 'info',
+            classes: 'bg-rail-bg text-main-text border-border-subtle'
+          };
+        }
+
+        const TASK_TYPE_MAP = {
+          URGENT_MESSAGE: { label: 'رسالة عاجلة', icon: 'priority_high', border: 'border-r-error', badge: 'bg-error-soft text-error' },
+          HUMAN_HANDOVER: { label: 'تحويل لموظف', icon: 'support_agent', border: 'border-r-warning', badge: 'bg-warning-soft text-warning' },
+          CALENDAR_SYNC_FAILURE: { label: 'فشل مزامنة تقويم', icon: 'sync_problem', border: 'border-r-error', badge: 'bg-error-soft text-error' },
+          APPOINTMENT_FOLLOW_UP: { label: 'متابعة موعد', icon: 'event_repeat', border: 'border-r-medical-blue', badge: 'bg-soft-blue text-medical-blue' }
+        };
+
+        function getTaskTypeMeta(rawType) {
+          const key = String(rawType || '').toUpperCase().trim();
+          if (TASK_TYPE_MAP[key]) return TASK_TYPE_MAP[key];
+          return {
+            label: rawType || 'مهمة تشغيلية',
+            icon: 'assignment',
+            border: 'border-r-primary',
+            badge: 'bg-soft-mint text-primary'
+          };
+        }
+
+        /* ==================== SANDBOX LOCAL PREVIEW FALLBACK DATA (ONLY when backend unreachable locally) ==================== */
+        function buildLocalPreviewPayload(todayIso) {
+          return {
+            staff: {
+              name: 'أ. فيصل الحربي',
+              role: 'منسّق عمليات العيادة'
+            },
+            dashboard: {
+              totalAppointments: 24,
+              upcomingAppointments: 11,
+              pendingTasks: 3,
+              averageRating: 4.8,
+              totalFeedbackResponses: 38
+            },
+            appointments: [
+              {
+                id: 'apt-101',
+                startsAt: `${todayIso}T06:30:00.000Z`,
+                serviceName: 'طب الأسرة والطب العام',
+                doctorName: 'د. عبد الرحمن الفهد',
+                status: 'COMPLETED'
+              },
+              {
+                id: 'apt-102',
+                startsAt: `${todayIso}T07:30:00.000Z`,
+                serviceName: 'استشارات طب الأطفال',
+                doctorName: 'د. سارة الأحمد',
+                status: 'PENDING_CALENDAR_SYNC'
+              },
+              {
+                id: 'apt-103',
+                startsAt: `${todayIso}T08:15:00.000Z`,
+                serviceName: 'عيادة الباطنية والسكري',
+                doctorName: 'د. طارق المنصوري',
+                status: 'CALENDAR_SYNC_FAILED'
+              },
+              {
+                id: 'apt-104',
+                startsAt: `${todayIso}T10:00:00.000Z`,
+                serviceName: 'الأمراض الجلدية والعناية',
+                doctorName: 'د. نورة العتيبي',
+                status: 'NO_SHOW'
+              },
+              {
+                id: 'apt-105',
+                startsAt: `${todayIso}T13:30:00.000Z`,
+                serviceName: 'طب الأسنان العلاجي',
+                doctorName: 'د. خالد الزهراني',
+                status: 'CANCELLED'
+              }
+            ],
+            tasks: [
+              {
+                id: 'tsk-201',
+                type: 'CALENDAR_SYNC_FAILURE',
+                description: 'تعذر مزامنة موعد عيادة الباطنية والسكري مع تقويم العيادة ويحتاج مراجعة يدوية.',
+                status: 'مفتوحة',
+                createdAt: `${todayIso}T07:40:00.000Z`
+              },
+              {
+                id: 'tsk-202',
+                type: 'HUMAN_HANDOVER',
+                description: 'طلب مراجع التحدث مع موظف الاستقبال للاستفسار عن تغطية التأمين الطبي.',
+                status: 'قيد المتابعة',
+                createdAt: `${todayIso}T08:05:00.000Z`
+              },
+              {
+                id: 'tsk-203',
+                type: 'APPOINTMENT_FOLLOW_UP',
+                description: 'متابعة تأكيد حضور موعد طب الأطفال للفترة المسائية.',
+                status: 'مفتوحة',
+                createdAt: `${todayIso}T08:20:00.000Z`
+              }
+            ],
+            feedback: {
+              averageRating: 4.8,
+              totalResponses: 38,
+              distribution: [
+                { stars: 5, count: 31 },
+                { stars: 4, count: 5 },
+                { stars: 3, count: 1 },
+                { stars: 2, count: 1 },
+                { stars: 1, count: 0 }
+              ],
+              recentComments: [
+                {
+                  rating: 5,
+                  serviceName: 'استشارات طب الأطفال',
+                  comment: 'التزام ممتاز بالموعد ووضوح كامل في الشرح من الاستقبال حتى انتهاء الكشف.'
+                },
+                {
+                  rating: 4,
+                  serviceName: 'طب الأسرة والطب العام',
+                  comment: 'تجربة منظمة وسريعة عبر الحجز الإلكتروني، شكراً لفريق العيادة.'
+                }
+              ]
+            }
+          };
+        }
+
+        function isSandboxedPreviewEnv() {
+          return !window.location.hostname ||
+            window.location.protocol === 'about:' ||
+            window.location.protocol === 'blob:' ||
+            window.location.protocol === 'file:';
+        }
+
+        /* ==================== API CLIENT (POST /webhook/v1/admin) ==================== */
+        async function callAdminOp(payload) {
+          const response = await fetch(ADMIN_ENDPOINT, {
+            method: 'POST',
+            credentials: 'include', // Staff HttpOnly session cookie — never send authoritative userId
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify(payload)
+          });
+
+          if (response.status === 401 || response.status === 403) {
+            const err = new Error('AUTH_GUARD');
+            err.status = response.status;
+            throw err;
+          }
+
+          if (!response.ok) {
+            const err = new Error('HTTP_ERROR');
+            err.status = response.status;
+            throw err;
+          }
+
+          return await response.json();
+        }
+
+        /* ==================== ACCESS GUARD (HTTP 401 / 403) ==================== */
+        function showAccessGuard(statusCode) {
+          document.getElementById('admin-app-shell').classList.add('hidden');
+          const guard = document.getElementById('access-guard-screen');
+          const title = document.getElementById('guard-title');
+          const desc = document.getElementById('guard-desc');
+          const icon = document.getElementById('guard-icon');
+          const iconWrap = document.getElementById('guard-icon-wrap');
+
+          if (statusCode === 401) {
+            title.textContent = 'انتهت جلسة تسجيل الدخول';
+            desc.textContent = 'يرجى تسجيل الدخول مجدداً بحساب موظف معتمد لمتابعة العمل على لوحة الإدارة.';
+            icon.textContent = 'lock_clock';
+            iconWrap.className = 'w-14 h-14 rounded-2xl bg-warning-soft text-warning flex items-center justify-center';
+          } else {
+            title.textContent = 'غير مصرح بالوصول إلى لوحة الإدارة';
+            desc.textContent = 'هذه الواجهة مخصصة لصلاحية موظفي العيادة فقط ولا يمكن عرض البيانات الإدارية لحسابات المرضى.';
+            icon.textContent = 'gpp_bad';
+            iconWrap.className = 'w-14 h-14 rounded-2xl bg-error-soft text-error flex items-center justify-center';
+          }
+
+          guard.classList.remove('hidden');
+        }
+
+        /* ==================== RENDER: STAFF IDENTITY ==================== */
+        function renderStaffIdentity(staff) {
+          if (!staff) return;
+          const name = staff.name || staff.fullName || 'موظف الإدارة';
+          const role = staff.role || 'فريق إدارة العيادة';
+          const initials = getInitials(name);
+
+          ['sidebar-staff-avatar', 'topbar-staff-avatar'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = initials;
+          });
+          ['sidebar-staff-name', 'topbar-staff-name', 'menu-staff-name'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = name;
+          });
+          ['sidebar-staff-role', 'topbar-staff-role', 'menu-staff-role'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = role;
+          });
+        }
+
+        /* ==================== RENDER: SECTION 04 — UNIFIED KPI RIBBON ==================== */
+        function renderKpis(metrics) {
+          const skeleton = document.getElementById('kpi-skeleton');
+          const ribbon = document.getElementById('kpi-ribbon');
+          const grid = document.getElementById('kpi-ribbon-grid');
+          const empty = document.getElementById('kpi-empty');
+
+          skeleton.classList.add('hidden');
+
+          if (!metrics || typeof metrics !== 'object') {
+            ribbon.classList.add('hidden');
+            empty.classList.remove('hidden');
+            return;
+          }
+
+          // Bind ONLY to actual values returned (omit unavailable metrics cleanly)
+          const cards = [];
+
+          if (typeof metrics.totalAppointments === 'number') {
+            cards.push({
+              label: 'المواعيد',
+              value: metrics.totalAppointments,
+              icon: 'calendar_month',
+              iconBox: 'bg-soft-mint text-primary',
+              highlight: '',
+              sub: 'إجمالي المواعيد المسجلة'
+            });
+          }
+
+          if (typeof metrics.upcomingAppointments === 'number') {
+            cards.push({
+              label: 'المواعيد القادمة',
+              value: metrics.upcomingAppointments,
+              icon: 'schedule',
+              iconBox: 'bg-soft-blue/70 text-medical-blue',
+              highlight: '',
+              sub: 'مواعيد نشطة قادمة'
+            });
+          }
+
+          if (typeof metrics.pendingTasks === 'number') {
+            const needsAttention = metrics.pendingTasks > 0;
+            cards.push({
+              label: 'مهام تحتاج متابعة',
+              value: metrics.pendingTasks,
+              icon: 'assignment',
+              iconBox: needsAttention ? 'bg-warning-soft text-warning' : 'bg-rail-bg text-secondary-text',
+              highlight: needsAttention ? 'bg-warning-soft/25' : '',
+              valueCls: needsAttention ? 'text-warning' : 'text-main-text',
+              sub: needsAttention ? 'تتطلب مراجعة الفريق' : 'جميع المهام مكتملة'
+            });
+          }
+
+          if (typeof metrics.averageRating === 'number') {
+            const respSuffix = typeof metrics.totalFeedbackResponses === 'number'
+              ? `من ${metrics.totalFeedbackResponses} تقييم`
+              : 'متوسط تقييم المرضى';
+            cards.push({
+              label: 'متوسط التقييم',
+              value: metrics.averageRating.toFixed(1),
+              suffix: '/ 5',
+              icon: 'star',
+              iconBox: 'bg-amber-50 text-amber-600',
+              highlight: '',
+              sub: respSuffix
+            });
+          }
+
+          if (cards.length === 0) {
+            ribbon.classList.add('hidden');
+            empty.classList.remove('hidden');
+            return;
+          }
+
+          empty.classList.add('hidden');
+          ribbon.classList.remove('hidden');
+
+          const lgColsClass = cards.length === 1
+            ? 'lg:grid-cols-1'
+            : cards.length === 2
+              ? 'lg:grid-cols-2'
+              : cards.length === 3
+                ? 'lg:grid-cols-3'
+                : 'lg:grid-cols-4';
+
+          grid.className = `grid grid-cols-2 ${lgColsClass} divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-border-subtle`;
+
+          grid.innerHTML = cards.map(c => `
+            <div class="p-4 sm:p-5 lg:p-6 flex flex-col justify-between gap-3 transition-colors hover:bg-main-bg/60 ${c.highlight || ''}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs sm:text-sm font-semibold text-secondary-text">${escapeHtml(c.label)}</span>
+                <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${c.iconBox}">
+                  <span class="material-symbols-outlined text-xl">${c.icon}</span>
+                </span>
+              </div>
+              <div class="flex items-baseline gap-1.5">
+                <span class="text-2xl sm:text-[2rem] font-extrabold tabular-nums leading-none ${c.valueCls || 'text-main-text'}">${escapeHtml(c.value)}</span>
+                ${c.suffix ? `<span class="text-xs sm:text-sm font-bold text-secondary-text">${escapeHtml(c.suffix)}</span>` : ''}
+              </div>
+              <span class="text-[11px] sm:text-xs text-secondary-text">${escapeHtml(c.sub)}</span>
+            </div>
+          `).join('');
+        }
+
+        /* ==================== RENDER: SECTION 05 — APPOINTMENTS OVERVIEW ==================== */
+        function renderAppointments(records, isError) {
+          const skeleton = document.getElementById('appointments-skeleton');
+          const tableWrap = document.getElementById('appointments-table-wrap');
+          const tableBody = document.getElementById('appointments-table-body');
+          const mobileCards = document.getElementById('appointments-mobile-cards');
+          const empty = document.getElementById('appointments-empty');
+          const errBox = document.getElementById('appointments-error');
+
+          skeleton.classList.add('hidden');
+          empty.classList.add('hidden');
+          empty.classList.remove('flex');
+          errBox.classList.add('hidden');
+          errBox.classList.remove('flex');
+
+          if (isError) {
+            tableWrap.classList.add('hidden');
+            mobileCards.classList.add('hidden');
+            mobileCards.classList.remove('flex');
+            errBox.classList.remove('hidden');
+            errBox.classList.add('flex');
+            return;
+          }
+
+          if (!Array.isArray(records) || records.length === 0) {
+            tableWrap.classList.add('hidden');
+            mobileCards.classList.add('hidden');
+            mobileCards.classList.remove('flex');
+            empty.classList.remove('hidden');
+            empty.classList.add('flex');
+            return;
+          }
+
+          // Show desktop table & mobile cards appropriately via responsive Tailwind utilities
+          tableWrap.className = 'hidden md:block overflow-x-auto';
+          mobileCards.className = 'flex md:hidden p-4 flex-col gap-3';
+
+          // Desktop Table Rows
+          tableBody.innerHTML = records.map(item => {
+            const st = getStatusMeta(item.status);
+            const dateDisplay = item.date || formatClinicDate(item.startsAt);
+            const timeDisplay = item.time || formatClinicTime(item.startsAt);
+            const serviceDisplay = item.serviceName || item.service || '—';
+            const doctorDisplay = item.doctorName || item.doctor || '—';
+            const detailUrl = item.id ? `a02-appointments.html?id=${encodeURIComponent(item.id)}` : 'a02-appointments.html';
+
+            return `
+              <tr class="hover:bg-main-bg/75 transition-colors">
+                <td class="py-3.5 px-5 text-xs sm:text-sm font-medium text-main-text tabular-nums whitespace-nowrap">${escapeHtml(dateDisplay)}</td>
+                <td class="py-3.5 px-4 whitespace-nowrap">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-rail-bg text-main-text text-xs font-bold tabular-nums" dir="ltr">${escapeHtml(timeDisplay)}</span>
+                </td>
+                <td class="py-3.5 px-4 font-semibold text-main-text">${escapeHtml(serviceDisplay)}</td>
+                <td class="py-3.5 px-4 text-secondary-text">${escapeHtml(doctorDisplay)}</td>
+                <td class="py-3.5 px-4 whitespace-nowrap">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold ${st.classes}">
+                    <span class="material-symbols-outlined text-[15px]">${st.icon}</span>
+                    <span>${escapeHtml(st.label)}</span>
+                  </span>
+                </td>
+                <td class="py-3.5 px-5 text-left whitespace-nowrap">
+                  <a href="${detailUrl}" class="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline">
+                    <span>التفاصيل</span>
+                    <span class="material-symbols-outlined text-sm">arrow_back</span>
+                  </a>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+          // Mobile Stacked Cards
+          mobileCards.innerHTML = records.map(item => {
+            const st = getStatusMeta(item.status);
+            const dateDisplay = item.date || formatClinicDate(item.startsAt);
+            const timeDisplay = item.time || formatClinicTime(item.startsAt);
+            const serviceDisplay = item.serviceName || item.service || '—';
+            const doctorDisplay = item.doctorName || item.doctor || '—';
+            const detailUrl = item.id ? `a02-appointments.html?id=${encodeURIComponent(item.id)}` : 'a02-appointments.html';
+
+            return `
+              <article class="rounded-xl border border-border-subtle bg-main-bg/50 p-4 flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 text-xs font-bold text-main-text tabular-nums">
+                    <span class="px-2 py-0.5 rounded-md bg-surface border border-border-subtle" dir="ltr">${escapeHtml(timeDisplay)}</span>
+                    <span class="text-secondary-text font-medium">${escapeHtml(dateDisplay)}</span>
+                  </div>
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${st.classes}">
+                    <span class="material-symbols-outlined text-[14px]">${st.icon}</span>
+                    <span>${escapeHtml(st.label)}</span>
+                  </span>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-main-text">${escapeHtml(serviceDisplay)}</h3>
+                  <p class="text-xs text-secondary-text mt-0.5">${escapeHtml(doctorDisplay)}</p>
+                </div>
+                <div class="pt-2 border-t border-border-subtle/70 flex justify-end">
+                  <a href="${detailUrl}" class="inline-flex items-center gap-1 text-xs font-bold text-primary">
+                    <span>عرض التفاصيل</span>
+                    <span class="material-symbols-outlined text-sm">arrow_back</span>
+                  </a>
+                </div>
+              </article>
+            `;
+          }).join('');
+        }
+
+        /* ==================== RENDER: SECTION 06 — STAFF TASKS OVERVIEW ==================== */
+        function renderTasks(tasks, isError) {
+          const skeleton = document.getElementById('tasks-skeleton');
+          const list = document.getElementById('tasks-list');
+          const empty = document.getElementById('tasks-empty');
+          const errBox = document.getElementById('tasks-error');
+          const headerPill = document.getElementById('tasks-header-pill');
+          const sidebarBadge = document.getElementById('sidebar-tasks-badge');
+          const topbarIndicator = document.getElementById('topbar-tasks-indicator');
+          const topbarCount = document.getElementById('topbar-tasks-count');
+
+          skeleton.classList.add('hidden');
+          list.classList.add('hidden');
+          list.classList.remove('flex');
+          empty.classList.add('hidden');
+          empty.classList.remove('flex');
+          errBox.classList.add('hidden');
+          errBox.classList.remove('flex');
+
+          if (isError) {
+            errBox.classList.remove('hidden');
+            errBox.classList.add('flex');
+            return;
+          }
+
+          const count = Array.isArray(tasks) ? tasks.length : 0;
+
+          // Sync real task count indicators (hidden if 0)
+          headerPill.classList.toggle('hidden', count === 0);
+          headerPill.textContent = count;
+
+          sidebarBadge.classList.toggle('hidden', count === 0);
+          sidebarBadge.textContent = count;
+
+          topbarIndicator.classList.toggle('hidden', count === 0);
+          topbarIndicator.classList.toggle('inline-flex', count > 0);
+          topbarCount.textContent = count;
+
+          if (count === 0) {
+            empty.classList.remove('hidden');
+            empty.classList.add('flex');
+            return;
+          }
+
+          list.classList.remove('hidden');
+          list.classList.add('flex');
+
+          list.innerHTML = tasks.slice(0, 4).map(task => {
+            const meta = getTaskTypeMeta(task.type);
+            const createdLabel = task.createdAt ? formatClinicTime(task.createdAt) : null;
+            const taskUrl = task.id ? `a03-tasks.html?id=${encodeURIComponent(task.id)}` : 'a03-tasks.html';
+
+            return `
+              <article class="rounded-xl bg-surface border border-border-subtle border-r-4 ${meta.border} p-4 shadow-[0_1px_4px_rgba(16,42,67,0.03)] flex flex-col gap-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold ${meta.badge}">
+                    <span class="material-symbols-outlined text-[14px]">${meta.icon}</span>
+                    <span>${escapeHtml(meta.label)}</span>
+                  </span>
+                  ${task.status ? `<span class="text-[11px] font-semibold text-secondary-text">${escapeHtml(task.status)}</span>` : ''}
+                </div>
+
+                <p class="text-xs sm:text-[13px] font-medium text-main-text leading-relaxed">
+                  ${escapeHtml(task.description || 'مهمة تحتاج مراجعة فريق العيادة.')}
+                </p>
+
+                <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-border-subtle/60">
+                  <span class="text-[11px] text-secondary-text tabular-nums">${createdLabel ? escapeHtml(createdLabel) : ''}</span>
+                  <a href="${taskUrl}" class="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline">
+                    <span>عرض المهمة</span>
+                    <span class="material-symbols-outlined text-sm">arrow_back</span>
+                  </a>
+                </div>
+              </article>
+            `;
+          }).join('');
+        }
+
+        /* ==================== RENDER: SECTION 07 — PATIENT FEEDBACK (Soft Mint Band) ==================== */
+        function renderFeedback(fbData, isError) {
+          const skeleton = document.getElementById('feedback-skeleton');
+          const content = document.getElementById('feedback-content');
+          const empty = document.getElementById('feedback-empty');
+          const errBox = document.getElementById('feedback-error');
+
+          skeleton.classList.add('hidden');
+          content.classList.add('hidden');
+          content.classList.remove('grid');
+          empty.classList.add('hidden');
+          empty.classList.remove('flex');
+          errBox.classList.add('hidden');
+          errBox.classList.remove('flex');
+
+          if (isError) {
+            errBox.classList.remove('hidden');
+            errBox.classList.add('flex');
+            return;
+          }
+
+          if (!fbData || typeof fbData.averageRating !== 'number') {
+            empty.classList.remove('hidden');
+            empty.classList.add('flex');
+            return;
+          }
+
+          content.classList.remove('hidden');
+          content.classList.add('grid');
+
+          // Average & Stars
+          document.getElementById('fb-average-value').textContent = fbData.averageRating.toFixed(1);
+          const rounded = Math.round(fbData.averageRating);
+          document.getElementById('fb-stars-row').innerHTML = [1, 2, 3, 4, 5].map(n => `
+            <span class="material-symbols-outlined text-lg ${n <= rounded ? 'text-amber-500' : 'text-border-subtle'}" style="font-variation-settings: 'FILL' 1;">star</span>
+          `).join('');
+
+          const respEl = document.getElementById('fb-total-responses');
+          if (typeof fbData.totalResponses === 'number') {
+            respEl.textContent = `بناءً على ${fbData.totalResponses} تقييم`;
+            respEl.classList.remove('hidden');
+          } else {
+            respEl.classList.add('hidden');
+          }
+
+          // Rating Distribution Bars (only when available)
+          const distWrap = document.getElementById('fb-distribution-wrap');
+          const distBars = document.getElementById('fb-distribution-bars');
+          if (Array.isArray(fbData.distribution) && fbData.distribution.length > 0) {
+            distWrap.classList.remove('hidden');
+            const total = fbData.distribution.reduce((acc, d) => acc + (Number(d.count) || 0), 0) || 1;
+            distBars.innerHTML = fbData.distribution.map(row => {
+              const pct = Math.round(((Number(row.count) || 0) / total) * 100);
+              return `
+                <div class="flex items-center gap-2.5 text-xs">
+                  <span class="w-12 flex items-center gap-0.5 font-bold text-main-text tabular-nums shrink-0">
+                    <span>${escapeHtml(row.stars)}</span>
+                    <span class="material-symbols-outlined text-sm text-amber-500" style="font-variation-settings: 'FILL' 1;">star</span>
+                  </span>
+                  <div class="flex-1 h-2 rounded-full bg-surface border border-primary/15 overflow-hidden">
+                    <div class="h-full rounded-full bg-primary transition-all duration-300" style="width: ${pct}%;"></div>
+                  </div>
+                  <span class="w-8 text-left text-secondary-text font-semibold tabular-nums shrink-0">${escapeHtml(row.count)}</span>
+                </div>
+              `;
+            }).join('');
+          } else {
+            distWrap.classList.add('hidden');
+          }
+
+          // Recent Patient Comments (only when available, no invented names)
+          const commentsWrap = document.getElementById('fb-comments-wrap');
+          const commentsList = document.getElementById('fb-comments-list');
+          if (Array.isArray(fbData.recentComments) && fbData.recentComments.length > 0) {
+            commentsWrap.classList.remove('hidden');
+            commentsList.innerHTML = fbData.recentComments.slice(0, 2).map(c => `
+              <article class="rounded-xl bg-surface border border-primary/15 p-3.5 flex flex-col gap-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-primary">${escapeHtml(c.serviceName || 'تقييم زيارة')}</span>
+                  ${typeof c.rating === 'number' ? `
+                    <span class="inline-flex items-center gap-0.5 text-xs font-extrabold text-amber-600 tabular-nums">
+                      <span>${escapeHtml(c.rating)}</span>
+                      <span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+                    </span>
+                  ` : ''}
+                </div>
+                <p class="text-xs text-main-text/85 leading-relaxed">${escapeHtml(c.comment)}</p>
+              </article>
+            `).join('');
+          } else {
+            commentsWrap.classList.add('hidden');
+          }
+        }
+
+        /* ==================== DATA ORCHESTRATOR ==================== */
+        function setLoadingState() {
+          document.getElementById('dashboard-global-alert').classList.add('hidden');
+          document.getElementById('kpi-skeleton').classList.remove('hidden');
+          document.getElementById('kpi-ribbon').classList.add('hidden');
+          document.getElementById('kpi-empty').classList.add('hidden');
+
+          document.getElementById('appointments-skeleton').classList.remove('hidden');
+          document.getElementById('appointments-table-wrap').classList.add('hidden');
+          document.getElementById('appointments-mobile-cards').classList.add('hidden');
+          document.getElementById('appointments-empty').classList.add('hidden');
+          document.getElementById('appointments-error').classList.add('hidden');
+
+          document.getElementById('tasks-skeleton').classList.remove('hidden');
+          document.getElementById('tasks-list').classList.add('hidden');
+          document.getElementById('tasks-empty').classList.add('hidden');
+          document.getElementById('tasks-error').classList.add('hidden');
+
+          document.getElementById('feedback-skeleton').classList.remove('hidden');
+          document.getElementById('feedback-content').classList.add('hidden');
+          document.getElementById('feedback-empty').classList.add('hidden');
+          document.getElementById('feedback-error').classList.add('hidden');
+        }
+
+        async function loadAllDashboardData() {
+          const refreshIcon = document.getElementById('refresh-icon');
+          refreshIcon.classList.add('animate-spin');
+          setLoadingState();
+
+          const today = getClinicTodayParts();
+
+          // Local sandboxed preview mode (renders realistic clinic structure cleanly)
+          if (isSandboxedPreviewEnv()) {
+            setTimeout(() => {
+              const preview = buildLocalPreviewPayload(today.isoDate);
+              renderStaffIdentity(preview.staff);
+              renderKpis(preview.dashboard);
+              renderAppointments(preview.appointments, false);
+              renderTasks(preview.tasks, false);
+              renderFeedback(preview.feedback, false);
+              document.getElementById('kpi-updated-meta').textContent = `آخر تحديث: ${formatClinicTime(new Date().toISOString())}`;
+              refreshIcon.classList.remove('animate-spin');
+            }, 350);
+            return;
+          }
+
+          // Production API calls to POST /webhook/v1/admin (WF-11)
+          const [dashRes, aptRes, taskRes, fbRes] = await Promise.allSettled([
+            callAdminOp({ op: 'dashboard' }),
+            callAdminOp({ op: 'appointments', date: today.isoDate }),
+            callAdminOp({ op: 'tasks' }),
+            callAdminOp({ op: 'feedback', days: 7 })
+          ]);
+
+          refreshIcon.classList.remove('animate-spin');
+
+          // Security Gate: If ANY admin call returns 401 or 403, block entire admin UI immediately
+          const allResults = [dashRes, aptRes, taskRes, fbRes];
+          const authFailure = allResults.find(r => r.status === 'rejected' && r.reason && (r.reason.status === 401 || r.reason.status === 403));
+          if (authFailure) {
+            showAccessGuard(authFailure.reason.status);
+            return;
+          }
+
+          // Process Dashboard KPIs
+          if (dashRes.status === 'fulfilled' && dashRes.value) {
+            if (dashRes.value.staff) renderStaffIdentity(dashRes.value.staff);
+            renderKpis(dashRes.value.metrics || dashRes.value);
+          } else {
+            renderKpis(null);
+            document.getElementById('dashboard-global-alert').classList.remove('hidden');
+          }
+
+          // Process Appointments
+          if (aptRes.status === 'fulfilled') {
+            const list = Array.isArray(aptRes.value) ? aptRes.value : (aptRes.value && aptRes.value.appointments);
+            renderAppointments(list || [], false);
+          } else {
+            renderAppointments([], true);
+          }
+
+          // Process Tasks
+          if (taskRes.status === 'fulfilled') {
+            const list = Array.isArray(taskRes.value) ? taskRes.value : (taskRes.value && taskRes.value.tasks);
+            renderTasks(list || [], false);
+          } else {
+            renderTasks([], true);
+          }
+
+          // Process Feedback
+          if (fbRes.status === 'fulfilled') {
+            renderFeedback(fbRes.value && (fbRes.value.feedback || fbRes.value), false);
+          } else {
+            renderFeedback(null, true);
+          }
+
+          document.getElementById('kpi-updated-meta').textContent = `آخر تحديث: ${formatClinicTime(new Date().toISOString())}`;
+        }
+
+        /* ==================== SIDEBAR, DRAWER, PROFILE & LOGOUT INTERACTIONS ==================== */
+        const sidebar = document.getElementById('admin-sidebar');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        const toggleDesktopBtn = document.getElementById('toggle-desktop-sidebar');
+        const collapseIcon = document.getElementById('collapse-icon');
+
+        function openMobileDrawer() {
+          sidebar.classList.remove('translate-x-full');
+          backdrop.classList.remove('hidden');
+          document.body.style.overflow = 'hidden';
+        }
+
+        function closeMobileDrawer() {
+          sidebar.classList.add('translate-x-full');
+          backdrop.classList.add('hidden');
+          document.body.style.overflow = '';
+        }
+
+        document.getElementById('open-mobile-sidebar').addEventListener('click', openMobileDrawer);
+        document.getElementById('close-mobile-sidebar').addEventListener('click', closeMobileDrawer);
+        backdrop.addEventListener('click', closeMobileDrawer);
+
+        toggleDesktopBtn.addEventListener('click', () => {
+          const collapsed = document.body.classList.toggle('sidebar-collapsed');
+          toggleDesktopBtn.setAttribute('aria-expanded', String(!collapsed));
+          collapseIcon.textContent = collapsed ? 'dock_to_right' : 'dock_to_left';
+        });
+
+        // Topbar Profile Menu
+        const profileWrap = document.getElementById('topbar-profile-wrap');
+        const profileBtn = document.getElementById('topbar-profile-btn');
+        const profileMenu = document.getElementById('topbar-profile-menu');
+        const profileChevron = document.getElementById('topbar-profile-chevron');
+
+        function closeProfileMenu() {
+          profileMenu.classList.add('hidden');
+          profileBtn.setAttribute('aria-expanded', 'false');
+          profileChevron.classList.remove('rotate-180');
+        }
+
+        profileBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isHidden = profileMenu.classList.contains('hidden');
+          if (isHidden) {
+            profileMenu.classList.remove('hidden');
+            profileBtn.setAttribute('aria-expanded', 'true');
+            profileChevron.classList.add('rotate-180');
+          } else {
+            closeProfileMenu();
+          }
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!profileWrap.contains(e.target)) closeProfileMenu();
+        });
+
+        // Logout Modal & Operation
+        const logoutModal = document.getElementById('logout-modal');
+        const logoutSpinner = document.getElementById('logout-spinner');
+
+        document.querySelectorAll('[data-action="logout"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            closeProfileMenu();
+            closeMobileDrawer();
+            logoutModal.classList.remove('hidden');
+          });
+        });
+
+        document.getElementById('cancel-logout-btn').addEventListener('click', () => {
+          logoutModal.classList.add('hidden');
+        });
+        logoutModal.addEventListener('click', (e) => {
+          if (e.target === logoutModal) logoutModal.classList.add('hidden');
+        });
+
+        document.getElementById('confirm-logout-btn').addEventListener('click', async () => {
+          logoutSpinner.classList.remove('hidden');
+          try {
+            if (!isSandboxedPreviewEnv()) {
+              await fetch(LOGOUT_ENDPOINT, { method: 'POST', credentials: 'include' });
+            }
+          } catch (e) {
+            console.warn('Logout network note:', e);
+          } finally {
+            window.location.href = 'auth.html';
+          }
+        });
+
+        // Refresh & Section Retry Triggers
+        document.querySelectorAll('[data-action="refresh-all"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            closeProfileMenu();
+            loadAllDashboardData();
+          });
+        });
+
+        document.querySelector('[data-action="retry-appointments"]').addEventListener('click', async () => {
+          document.getElementById('appointments-error').classList.add('hidden');
+          document.getElementById('appointments-skeleton').classList.remove('hidden');
+          try {
+            const res = await callAdminOp({ op: 'appointments', date: getClinicTodayParts().isoDate });
+            renderAppointments(Array.isArray(res) ? res : (res && res.appointments) || [], false);
+          } catch (e) {
+            if (e.status === 401 || e.status === 403) return showAccessGuard(e.status);
+            renderAppointments([], true);
+          }
+        });
+
+        document.querySelector('[data-action="retry-tasks"]').addEventListener('click', async () => {
+          document.getElementById('tasks-error').classList.add('hidden');
+          document.getElementById('tasks-skeleton').classList.remove('hidden');
+          try {
+            const res = await callAdminOp({ op: 'tasks' });
+            renderTasks(Array.isArray(res) ? res : (res && res.tasks) || [], false);
+          } catch (e) {
+            if (e.status === 401 || e.status === 403) return showAccessGuard(e.status);
+            renderTasks([], true);
+          }
+        });
+
+        document.querySelector('[data-action="retry-feedback"]').addEventListener('click', async () => {
+          document.getElementById('feedback-error').classList.add('hidden');
+          document.getElementById('feedback-skeleton').classList.remove('hidden');
+          try {
+            const res = await callAdminOp({ op: 'feedback', days: 7 });
+            renderFeedback(res && (res.feedback || res), false);
+          } catch (e) {
+            if (e.status === 401 || e.status === 403) return showAccessGuard(e.status);
+            renderFeedback(null, true);
+          }
+        });
+
+        /* ==================== INITIALIZE DATES & LOAD ==================== */
+        const todayMeta = getClinicTodayParts();
+        document.getElementById('topbar-date-label').textContent = todayMeta.shortArabic;
+        document.getElementById('intro-date-label').textContent = `اليوم: ${todayMeta.fullArabic}`;
+        document.getElementById('footer-year').textContent = todayMeta.year;
+
+        // Clean programmatic controller for integration testing of all required states
+        window.A01Controller = {
+          reload: loadAllDashboardData,
+          renderKpis,
+          renderAppointments,
+          renderTasks,
+          renderFeedback,
+          showAccessGuard
+        };
+
+        loadAllDashboardData();
+      } catch (err) {
+        console.error('Admin Dashboard A01 initialization error:', err);
+      }
+    })();
+  </script>
+</body>
+</html>
