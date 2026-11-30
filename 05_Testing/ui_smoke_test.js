@@ -261,7 +261,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await page.goto(SITE + '/login.html', { waitUntil: 'networkidle0' });
     await page.waitForSelector('#le', { timeout: 10000 });
     await page.type('#le', process.env.STAFF_EMAIL || 'staff@clinic.local');
-    await page.type('#lp', process.env.STAFF_PASSWORD || 'StaffDemo#2026');
+    await page.type('#lp', process.env.STAFF_PASSWORD || '');
     const loginSubmitSel = '#loginForm button[type="submit"], #loginForm button:not([type="button"])';
     await Promise.all([
       page.waitForNavigation({ waitUntil: 'networkidle0', timeout: 20000 }),

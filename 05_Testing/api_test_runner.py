@@ -20,7 +20,7 @@ p = argparse.ArgumentParser()
 p.add_argument("--base", default="http://localhost:8080/webhook/v1")
 p.add_argument("--origin", default="http://localhost:8080")
 p.add_argument("--staff-email", default="staff@clinic.local")
-p.add_argument("--staff-password", default="StaffDemo#2026")
+p.add_argument("--staff-password", default=os.environ.get("STAFF_PASSWORD", ""))   # never hard-code it
 p.add_argument("--owner-dsn", default=None, help="enables fixture-based tests of scheduled workflows")
 p.add_argument("--n8n-cmd", default="n8n", help="command used to run 'n8n execute --id=...'")
 p.add_argument("--mailbox", default=None, help="folder where a test SMTP sink stores .eml files")

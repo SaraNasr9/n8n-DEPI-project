@@ -56,11 +56,13 @@ INSERT INTO app.faq_items (question, answer, category, sort_order) VALUES
  ('How do I prepare for my visit?', 'Each service has its own preparation instructions, shown when you book and in your reminder e-mail.', 'preparation', 5),
  ('Can I cancel or change my appointment?', 'Yes, from "My appointments" or the chat assistant up to 2 hours before the visit. Later changes: please call the clinic.', 'policy', 6);
 
--- Demo users. Passwords are hashed here with bcrypt. CHANGE THEM before any shared demo.
+-- Demo users. SECURITY FIX (F-01): no known passwords in source control.
+-- Each account gets a random, unknown password. db-init.sh then sets the staff password from STAFF_PASSWORD in .env.
+-- To use a demo patient, set its password yourself (see the UPDATE example at the bottom of this file).
 INSERT INTO app.users (email, full_name, phone, password_hash, role, consent_at) VALUES
- ('staff@clinic.local',     'Reception Staff',       '+20 100 000 0001', crypt('StaffDemo#2026',   gen_salt('bf',10)), 'staff',   now()),
- ('patient@clinic.local',   'Demo Patient',          '+20 100 000 0002', crypt('PatientDemo#2026', gen_salt('bf',10)), 'patient', now()),
- ('omared12zxs23@gmail.com', 'أحمد علي (Ahmed Ali)',  '+20 102 345 6789', crypt('PatientDemo#2026', gen_salt('bf',10)), 'patient', now())
+ ('staff@clinic.local',     'Reception Staff',       '+20 100 000 0001', crypt(encode(gen_random_bytes(24),'hex'), gen_salt('bf',10)), 'staff',   now()),
+ ('patient@clinic.local',   'Demo Patient',          '+20 100 000 0002', crypt(encode(gen_random_bytes(24),'hex'), gen_salt('bf',10)), 'patient', now()),
+ ('omared12zxs23@gmail.com', 'أحمد علي (Ahmed Ali)',  '+20 102 345 6789', crypt(encode(gen_random_bytes(24),'hex'), gen_salt('bf',10)), 'patient', now())
 ON CONFLICT ((lower(email))) DO NOTHING;
 
 COMMIT;

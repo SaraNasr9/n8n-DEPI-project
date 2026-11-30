@@ -71,24 +71,6 @@
     });
   });
 
-  // Demo credentials autofill
-  document.querySelectorAll('.demo-pill').forEach(pill => {
-    pill.addEventListener('click', () => {
-      const role = pill.dataset.demo;
-      setMode('login');
-      if (role === 'staff') {
-        $('#le').value = 'staff@clinic.local';
-        $('#lp').value = 'StaffDemo#2026';
-      } else if (role === 'patient') {
-        $('#le').value = 'patient@clinic.local';
-        $('#lp').value = 'PatientDemo#2026';
-      } else if (role === 'patient2') {
-        $('#le').value = 'omared12zxs23@gmail.com';
-        $('#lp').value = 'PatientDemo#2026';
-      }
-    });
-  });
-
   // Handle Login submission
   if (loginForm) {
     loginForm.addEventListener('submit', async (e) => {
