@@ -1781,13 +1781,10 @@
     }
 
     if (!meRes.ok) {
-      const fallbackUser = typeof Session !== 'undefined' ? Session.get() : null;
-      if (fallbackUser && fallbackUser.role === 'staff') {
-        currentUser = fallbackUser;
-      } else {
-        showAccessGuard(meRes.status === 403 ? 403 : 401);
-        return;
-      }
+      // SECURITY FIX (F-05): never trust the cached sessionStorage user; the server is the only source of truth
+      if (typeof Session !== 'undefined') Session.set(null);
+      showAccessGuard(meRes.status === 403 ? 403 : 401);
+      return;
     } else {
       currentUser = (meRes.data && meRes.data.user) ? meRes.data.user : meRes.data;
       if (!currentUser || currentUser.role !== 'staff') {

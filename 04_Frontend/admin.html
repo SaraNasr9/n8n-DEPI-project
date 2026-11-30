@@ -11,45 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: "class",
-      theme: {
-        extend: {
-          colors: {
-            "primary": "#0F766E",
-            "primary-hover": "#0B5E58",
-            "secondary": "#0D9488",
-            "medical-blue": "#1E40AF",
-            "soft-blue": "#DBEAFE",
-            "soft-mint": "#F0FDFA",
-            "main-bg": "#F8FAFC",
-            "surface": "#FFFFFF",
-            "rail-bg": "#F1F5F9",
-            "main-text": "#102A43",
-            "secondary-text": "#64748B",
-            "border-subtle": "#E2E8F0",
-            "success": "#15803D",
-            "success-soft": "#DCFCE7",
-            "warning": "#B45309",
-            "warning-soft": "#FEF3C7",
-            "error": "#B91C1C",
-            "error-soft": "#FEE2E2",
-            "slate-teal": "#133238",
-            "slate-teal-mid": "#184047",
-            "slate-teal-deep": "#0F292E",
-            "sidebar-accent": "#A8E1D9",
-            "sidebar-muted": "#B8D0D1"
-          },
-          fontFamily: {
-            "sans": ["Cairo", "sans-serif"]
-          }
-        }
-      }
-    };
-  </script>
+  <!-- SECURITY FIX (F-04): local Tailwind build instead of the runtime CDN script (see build/tailwind.config.js) -->
+  <link rel="stylesheet" href="assets/css/admin-tailwind.css">
 
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/admin.css">
@@ -71,7 +34,7 @@
         هذه الصفحة مخصصة لموظفي العيادة المصرح لهم فقط. يرجى تسجيل الدخول بحساب موظف معتمد للمتابعة.
       </p>
       <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2 w-full">
-        <a id="guard-primary-cta" href="auth.html" class="flex-1 min-w-[150px] min-h-[44px] px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors">
+        <a id="guard-primary-cta" href="login.html?next=admin.html" class="flex-1 min-w-[150px] min-h-[44px] px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors">
           <span class="material-symbols-outlined text-lg">login</span>
           <span id="guard-primary-label">تسجيل الدخول</span>
         </a>

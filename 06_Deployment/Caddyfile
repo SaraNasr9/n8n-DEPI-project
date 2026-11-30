@@ -9,11 +9,17 @@
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
 		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# SECURITY FIX (F-04): Content-Security-Policy. Only our own scripts/CSS + Google Fonts are allowed.
+		# 'unsafe-inline' is still needed because some pages have inline <script>/onclick handlers.
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://lh3.googleusercontent.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		# Browsers only honour HSTS over HTTPS, so this is harmless on plain http://localhost
+		Strict-Transport-Security "max-age=31536000"
 		-Server
 	}
 
 	# SECURITY FIX (F-04): never serve local dev tooling from the web root
-	@devfiles path /dev-server.js /package.json /package-lock.json
+	@devfiles path /dev-server.js /package.json /package-lock.json /build/*
 	handle @devfiles {
 		respond 404
 	}

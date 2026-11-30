@@ -27,17 +27,9 @@
     }
   } catch (e) {}
 
+  // SECURITY FIX (F-05): no fallback to the cached sessionStorage user; if /me fails, clear it and go to login
   if (!user) {
-    try {
-      const saved = sessionStorage.getItem('cb_user');
-      if (saved) {
-        const u = JSON.parse(saved);
-        if (u && (u.email || u.id)) user = u;
-      }
-    } catch (e) {}
-  }
-
-  if (!user) {
+    try { sessionStorage.removeItem('cb_user'); } catch (e) {}
     window.location.replace('login.html?next=book.html');
     return;
   }
@@ -721,7 +713,7 @@ button.chip{min-height:44px}
 </div>
 
 <!-- Three.js (3D stage). The booking flow still works if this fails to load. -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="assets/vendor/three.min.js"></script>
 
 <!-- ==================== 3D STAGE ==================== -->
 <script>
