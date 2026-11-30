@@ -36,7 +36,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Normalise the HTTP request. Authorization is NOT decided here (SUB-01 does it).\nconst req = $input.first().json;\nconst h = req.headers || {};\n// session token comes ONLY from the HttpOnly cookie, never from the JSON body\nconst m = /(?:^|;\\s*)cb_sid=([a-f0-9]{64})/.exec(h.cookie || '');\nconst body = (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};\nif (JSON.stringify(body).length > 20000) throw new Error('Request body too large');\nreturn [{ json: { token: m ? m[1] : '', origin: h.origin || '', requiredRole: 'patient', body, query: req.query || {} } }];"
+        "jsCode": "// Normalise the HTTP request. Authorization is NOT decided here (SUB-01 does it).\nconst req = $input.first().json;\nconst h = req.headers || {};\n// SECURITY FIX (F-03): if Origin is missing, fall back to the Referer's origin so _origin_ok() still checks it\nconst refOrigin = (() => { try { return h.referer ? new URL(h.referer).origin : ''; } catch (e) { return 'invalid-referer'; } })();\n// session token comes ONLY from the HttpOnly cookie, never from the JSON body\nconst m = /(?:^|;\\s*)cb_sid=([a-f0-9]{64})/.exec(h.cookie || '');\nconst body = (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};\nif (JSON.stringify(body).length > 20000) throw new Error('Request body too large');\nreturn [{ json: { token: m ? m[1] : '', origin: h.origin || refOrigin, requiredRole: 'patient', body, query: req.query || {} } }];"
       },
       "id": "e0fbd3f6-ae7e-537d-8152-a739b1994e57",
       "name": "Prepare Request",

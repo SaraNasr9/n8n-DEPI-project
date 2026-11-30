@@ -29,6 +29,16 @@ LANGUAGE sql VOLATILE SET search_path = app, public AS $$ SELECT encode(gen_rand
 CREATE OR REPLACE FUNCTION app._uuid(p text) RETURNS uuid LANGUAGE plpgsql IMMUTABLE AS $$
 BEGIN RETURN p::uuid; EXCEPTION WHEN others THEN RETURN NULL; END $$;
 
+-- SECURITY FIX (F-05): safe casts for user input -> NULL instead of an uncaught SQL error (HTTP 500 / WF-24 alert flood)
+CREATE OR REPLACE FUNCTION app._bool(p text) RETURNS boolean LANGUAGE plpgsql IMMUTABLE AS $$
+BEGIN RETURN p::boolean; EXCEPTION WHEN others THEN RETURN NULL; END $$;
+
+CREATE OR REPLACE FUNCTION app._int(p text) RETURNS int LANGUAGE plpgsql IMMUTABLE AS $$
+BEGIN RETURN p::int; EXCEPTION WHEN others THEN RETURN NULL; END $$;
+
+CREATE OR REPLACE FUNCTION app._bigint(p text) RETURNS bigint LANGUAGE plpgsql IMMUTABLE AS $$
+BEGIN RETURN p::bigint; EXCEPTION WHEN others THEN RETURN NULL; END $$;
+
 CREATE OR REPLACE FUNCTION app._ts(p text) RETURNS timestamptz LANGUAGE plpgsql STABLE AS $$
 BEGIN
   IF p IS NULL OR p !~ '^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}' THEN RETURN NULL; END IF;
@@ -149,7 +159,7 @@ BEGIN
   IF v_name IS NULL OR length(v_name) NOT BETWEEN 2 AND 100 THEN
     RETURN app._r(false,400,'INVALID_NAME','Please enter your full name.'); END IF;
   IF v_phone !~ '^[0-9+ ()-]{0,20}$' THEN RETURN app._r(false,400,'INVALID_PHONE','Please enter a valid phone number.'); END IF;
-  IF coalesce((p->>'consent')::boolean, false) IS NOT TRUE THEN
+  IF coalesce(app._bool(p->>'consent'), false) IS NOT TRUE THEN
     RETURN app._r(false,400,'CONSENT_REQUIRED','Please accept the privacy notice.'); END IF;
   BEGIN
     INSERT INTO app.users(email, full_name, phone, password_hash, role, consent_at)
@@ -604,7 +614,7 @@ END $$;
 
 CREATE OR REPLACE FUNCTION app.api_weekly_summary(p jsonb) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = app, public AS $$
-DECLARE c app.clinic; v_days int := coalesce((p->>'days')::int, 7); v_from timestamptz := now() - make_interval(days => v_days);
+DECLARE c app.clinic; v_days int := greatest(1, least(coalesce(app._int(p->>'days'), 7), 365)); v_from timestamptz := now() - make_interval(days => v_days);
 BEGIN
   SELECT * INTO c FROM app.clinic;
   RETURN app._r(true,200,'OK','OK', jsonb_build_object(
@@ -643,7 +653,7 @@ BEGIN
   ELSE
     UPDATE app.chat_sessions SET user_id = coalesce(user_id, v_user), last_seen_at = now() WHERE id = cs.id RETURNING * INTO cs;
   END IF;
-  IF coalesce((p->>'clearPending')::boolean,false) THEN   -- a new message invalidates an older unconfirmed proposal
+  IF coalesce(app._bool(p->>'clearPending'),false) THEN   -- a new message invalidates an older unconfirmed proposal
     UPDATE app.chat_sessions SET pending_action = NULL, pending_action_id = NULL, pending_action_expires = NULL WHERE id = cs.id;
   END IF;
 
@@ -819,16 +829,16 @@ BEGIN
            FROM app.staff_tasks t LEFT JOIN app.users u ON u.id=t.user_id WHERE t.status = coalesce(nullif(p->>'status',''),'open')),'[]'));
 
   ELSIF v_op = 'resolve_task' THEN
-    UPDATE app.staff_tasks SET status='resolved', resolved_at=now(), resolved_by=v_user WHERE id = (p->>'taskId')::bigint AND status='open';
+    UPDATE app.staff_tasks SET status='resolved', resolved_at=now(), resolved_by=v_user WHERE id = app._bigint(p->>'taskId') AND status='open';
     IF NOT FOUND THEN RETURN app._r(false,404,'NOT_FOUND','Task not found or already resolved.'); END IF;
     RETURN app._r(true,200,'OK','Task resolved.');
 
   ELSIF v_op = 'feedback' THEN
-    RETURN app._r(true,200,'OK','OK', jsonb_build_object('summary', app.api_weekly_summary(jsonb_build_object('days',coalesce((p->>'days')::int,30)))->'data',
+    RETURN app._r(true,200,'OK','OK', jsonb_build_object('summary', app.api_weekly_summary(jsonb_build_object('days',coalesce(app._int(p->>'days'),30)))->'data',
       'items', coalesce((SELECT jsonb_agg(jsonb_build_object('rating',f.rating,'comment',f.comment,'submittedLocal',app._local(f.submitted_at),
                'serviceName',s.name,'doctorName',d.full_name) ORDER BY f.submitted_at DESC)
         FROM app.feedback f JOIN app.appointments a ON a.id=f.appointment_id JOIN app.services s ON s.id=a.service_id JOIN app.doctors d ON d.id=a.doctor_id
-        WHERE f.submitted_at > now() - make_interval(days => coalesce((p->>'days')::int,30))),'[]')));
+        WHERE f.submitted_at > now() - make_interval(days => coalesce(app._int(p->>'days'),30))),'[]')));
 
   ELSIF v_op = 'catalog' THEN
     RETURN app._r(true,200,'OK','OK', jsonb_build_object(
@@ -843,9 +853,9 @@ BEGIN
     IF length(trim(coalesce(p->>'fullName',''))) < 2 THEN RETURN app._r(false,400,'INVALID_NAME','Doctor name is required.'); END IF;
     v_id := app._uuid(p->>'id');
     IF v_id IS NULL THEN
-      INSERT INTO app.doctors(full_name, specialty, bio, active) VALUES (trim(p->>'fullName'), coalesce(p->>'specialty',''), coalesce(p->>'bio',''), coalesce((p->>'active')::boolean,true)) RETURNING id INTO v_id;
+      INSERT INTO app.doctors(full_name, specialty, bio, active) VALUES (trim(p->>'fullName'), coalesce(p->>'specialty',''), coalesce(p->>'bio',''), coalesce(app._bool(p->>'active'),true)) RETURNING id INTO v_id;
     ELSE
-      UPDATE app.doctors SET full_name=trim(p->>'fullName'), specialty=coalesce(p->>'specialty',''), bio=coalesce(p->>'bio',''), active=coalesce((p->>'active')::boolean,true) WHERE id=v_id;
+      UPDATE app.doctors SET full_name=trim(p->>'fullName'), specialty=coalesce(p->>'specialty',''), bio=coalesce(p->>'bio',''), active=coalesce(app._bool(p->>'active'),true) WHERE id=v_id;
       IF NOT FOUND THEN RETURN app._r(false,404,'NOT_FOUND','Doctor not found.'); END IF;
     END IF;
     IF jsonb_typeof(p->'serviceIds') = 'array' THEN
@@ -862,11 +872,11 @@ BEGIN
       v_id := app._uuid(p->>'id');
       IF v_id IS NULL THEN
         INSERT INTO app.services(name, description, price, duration_minutes, preparation, active)
-        VALUES (trim(p->>'name'), coalesce(p->>'description',''), (p->>'price')::numeric, (p->>'durationMinutes')::int, coalesce(p->>'preparation',''), coalesce((p->>'active')::boolean,true))
+        VALUES (trim(p->>'name'), coalesce(p->>'description',''), (p->>'price')::numeric, (p->>'durationMinutes')::int, coalesce(p->>'preparation',''), coalesce(app._bool(p->>'active'),true))
         RETURNING id INTO v_id;
       ELSE
         UPDATE app.services SET name=trim(p->>'name'), description=coalesce(p->>'description',''), price=(p->>'price')::numeric,
-               duration_minutes=(p->>'durationMinutes')::int, preparation=coalesce(p->>'preparation',''), active=coalesce((p->>'active')::boolean,true) WHERE id=v_id;
+               duration_minutes=(p->>'durationMinutes')::int, preparation=coalesce(p->>'preparation',''), active=coalesce(app._bool(p->>'active'),true) WHERE id=v_id;
         IF NOT FOUND THEN RETURN app._r(false,404,'NOT_FOUND','Service not found.'); END IF;
       END IF;
     EXCEPTION WHEN unique_violation THEN RETURN app._r(false,409,'DUPLICATE_NAME','A service with this name exists.');

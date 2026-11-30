@@ -36,7 +36,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const req = $input.first().json;\nconst h = req.headers || {};\nconst m = /(?:^|;\\s*)cb_sid=([a-f0-9]{64})/.exec(h.cookie || '');\nconst b = (req.body && typeof req.body === 'object') ? req.body : {};\nconst message = String(b.message || '').trim().slice(0, 1000);\nconst route = b.actionId ? 'confirm' : (message ? 'message' : 'empty');\nreturn [{ json: { token: m ? m[1] : '', origin: h.origin || '', chatSessionId: b.chatSessionId || null,\n                  message, actionId: b.actionId || null, decision: b.decision === 'reject' ? 'reject' : 'confirm', route } }];"
+        "jsCode": "const req = $input.first().json;\nconst h = req.headers || {};\n// SECURITY FIX (F-03): if Origin is missing, fall back to the Referer's origin so _origin_ok() still checks it\nconst refOrigin = (() => { try { return h.referer ? new URL(h.referer).origin : ''; } catch (e) { return 'invalid-referer'; } })();\nconst m = /(?:^|;\\s*)cb_sid=([a-f0-9]{64})/.exec(h.cookie || '');\nconst b = (req.body && typeof req.body === 'object') ? req.body : {};\nconst message = String(b.message || '').trim().slice(0, 1000);\nconst route = b.actionId ? 'confirm' : (message ? 'message' : 'empty');\nreturn [{ json: { token: m ? m[1] : '', origin: h.origin || refOrigin, chatSessionId: b.chatSessionId || null,\n                  message, actionId: b.actionId || null, decision: b.decision === 'reject' ? 'reject' : 'confirm', route } }];"
       },
       "id": "398193bb-5afd-5e24-9e33-91746f318c33",
       "name": "Prepare Chat",

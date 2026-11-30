@@ -4,28 +4,39 @@
 {$SITE_ADDRESS} {
 	encode gzip
 
+	# SECURITY FIX (F-04): headers at site level so /webhook/* API responses get them too
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# SECURITY FIX (F-04): never serve local dev tooling from the web root
+	@devfiles path /dev-server.js /package.json /package-lock.json
+	handle @devfiles {
+		respond 404
+	}
+
 	# Only the production webhooks are public. /webhook-test/, /rest/ and the editor are not exposed.
 	handle /webhook/* {
+		# SECURITY FIX (F-05): Caddy answers 413 itself for bodies > 20KB,
+		# so oversized requests never reach n8n and never trigger WF-24 alert e-mails
 		request_body {
-			max_size 64KB
+			max_size 20KB
 		}
 		reverse_proxy n8n:5678
 	}
 
-	# Forward the OAuth2 callback when N8N_WEBHOOK_URL points to Caddy's public URL
-	handle /rest/oauth2-credential/callback {
-		reverse_proxy n8n:5678
-	}
+	# SECURITY FIX (F-03): OAuth2 callback is closed after Google Calendar is connected.
+	# Uncomment TEMPORARILY only if you need to re-connect the Google credential, then comment it again.
+	# handle /rest/oauth2-credential/callback {
+	# 	reverse_proxy n8n:5678
+	# }
 
 	handle {
 		root * /srv
 		try_files {path} {path}.html /index.html
 		file_server
-		header {
-			X-Content-Type-Options nosniff
-			X-Frame-Options DENY
-			Referrer-Policy strict-origin-when-cross-origin
-			-Server
-		}
 	}
 }
